@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "atlasId": "prototype.pixelart.v1",
   "image": "prototype.pixelart.v1.png",
-  "size": { "width": 118, "height": 128 },
+  "size": { "width": 126, "height": 128 },
   "pixelRatio": 1,
   "regions": {
     "corner_store": {
       "atlasPosition": { "x": 0, "y": 0 },
-      "packedSize": { "width": 118, "height": 128 },
-      "logicalSize": { "width": 118, "height": 128 },
+      "packedSize": { "width": 126, "height": 128 },
+      "logicalSize": { "width": 126, "height": 128 },
       "sourceOffset": { "x": 0, "y": 0 },
       "rotated": false
     }
