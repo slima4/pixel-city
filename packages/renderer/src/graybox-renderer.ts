@@ -39,6 +39,7 @@ import type {
 import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './graybox-contracts.js';
 import {
   convexHull,
+  emissiveDayNightFactor,
   encodeCeilingColor,
   encodeSurfaceColor,
   lightWorldPolygon,
@@ -58,6 +59,7 @@ import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.
 import {
   createShadowApplyFilter,
   type ShadowApplyFilter,
+  setShadowApplyFaceShading,
   setShadowApplyMapSize,
 } from './shadow-apply-filter.js';
 
@@ -80,6 +82,9 @@ export interface GrayboxRenderer {
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const visibleChunkRadius = 2;
 const cullingPaddingPixels = 64;
+
+// Portion of the sun's light a wall loses when it faces away from the sun.
+const faceShadingStrength = 0.35;
 
 // Layers that read as flat surfaces: they stay at ground height in the
 // shadow-receiver height map so shadows can fall across them.
@@ -1080,9 +1085,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         }
       }
       const usedEmissiveIds = new Set<string>();
+      // Lit windows only read against darkness: full glow at night, off in
+      // daylight, fading through dusk and dawn.
+      const emissiveFactor = emissiveDayNightFactor(this.#lighting.ambient.intensity);
       for (const { placement, polygon, origin } of emissiveGeometries) {
         const emissive = placement.lighting?.emissive;
-        if (emissive === undefined) {
+        if (emissive === undefined || emissiveFactor <= 0) {
           continue;
         }
         const emissiveRegion =
@@ -1108,12 +1116,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           sprite.scale.set(this.#camera.zoom / emissiveRegion.pixelRatio);
           // The mask covers only the lit openings, a fraction of the old
           // whole-silhouette glow area, so it can burn noticeably brighter.
-          sprite.alpha = Math.min(1, emissive.intensity * 2.5);
+          sprite.alpha = Math.min(1, emissive.intensity * 2.5) * emissiveFactor;
           continue;
         }
         this.#lightMapAdditive.poly(polygonPoints(polygon)).fill({
           color: emissive.color,
-          alpha: emissive.intensity * 0.4,
+          alpha: emissive.intensity * 0.4 * emissiveFactor,
         });
       }
       for (const [id, sprite] of this.#emissiveSpritePool) {
@@ -1397,6 +1405,18 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           target: this.#lightScratchTexture,
           clear: true,
         });
+        if (light.kind === 'directional') {
+          const direction = light.direction ?? { x: Math.SQRT1_2, y: Math.SQRT1_2 };
+          const magnitude = Math.hypot(direction.x, direction.y) || 1;
+          setShadowApplyFaceShading(
+            this.#shadowApplyFilter,
+            direction.x / magnitude,
+            direction.y / magnitude,
+            faceShadingStrength,
+          );
+        } else {
+          setShadowApplyFaceShading(this.#shadowApplyFilter, 0, 0, 0);
+        }
         this.#app.renderer.render({
           container: this.#lightScratchBlit,
           target: this.#lightMapTexture,

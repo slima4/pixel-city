@@ -68,6 +68,17 @@ export function encodeCeilingColor(
   );
 }
 
+/**
+ * How strongly emissive surfaces (lit windows) glow for a given ambient
+ * brightness: fully on at night ambient (~0.25 and below), fully off in
+ * daylight (~0.6 and above), linear through dusk and dawn between.
+ */
+export function emissiveDayNightFactor(ambientIntensity: number): number {
+  const daylight = 0.4;
+  const night = 0.24;
+  return Math.min(1, Math.max(0, (daylight - ambientIntensity) / (daylight - night)));
+}
+
 const colorPattern = /^#[0-9a-fA-F]{6}$/;
 
 function isFinitePoint(point: Readonly<WorldPoint>): boolean {

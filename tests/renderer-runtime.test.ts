@@ -5,6 +5,7 @@ import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixtur
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
 import {
   convexHull,
+  emissiveDayNightFactor,
   encodeCeilingColor,
   encodeHeightColor,
   encodeSurfaceColor,
@@ -188,6 +189,14 @@ describe('renderer runtime rules', () => {
     expect(createLightingFixtureState(0, 8, 'sunset').ambient.color).toBe('#d98262');
     expect(createLightingGrayboxFixture({ stress: true })[0]?.placements).toHaveLength(256);
     expect(createLightingFixtureState(0, 32).lights).toHaveLength(32);
+  });
+
+  it('scales emissive glow by darkness', () => {
+    expect(emissiveDayNightFactor(0.22)).toBe(1);
+    expect(emissiveDayNightFactor(0)).toBe(1);
+    expect(emissiveDayNightFactor(0.4)).toBe(0);
+    expect(emissiveDayNightFactor(1)).toBe(0);
+    expect(emissiveDayNightFactor(0.32)).toBeCloseTo(0.5, 5);
   });
 
   it('encodes heights and owner tags into shadow-map channels', () => {

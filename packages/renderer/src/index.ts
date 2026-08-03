@@ -35,6 +35,7 @@ export {
 } from './graybox-renderer.js';
 export {
   convexHull,
+  emissiveDayNightFactor,
   encodeCeilingColor,
   encodeHeightColor,
   encodeSurfaceColor,
