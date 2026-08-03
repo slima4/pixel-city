@@ -99,6 +99,7 @@ let renderStats: GrayboxRenderStats = {
   shadowPolygons: 0,
 };
 let interactiveLighting: GrayboxLightingState | undefined;
+let lightFollowEnabled = debugScene;
 
 function setDebugValue(key: string, value: string): void {
   const element = document.querySelector<HTMLElement>(`[data-debug-value="${key}"]`);
@@ -216,6 +217,7 @@ try {
     target: loadedWorld.index.initialView.position,
     zoom: loadedWorld.index.initialView.zoom,
   };
+  const initialCamera = camera;
   const renderer = await createGrayboxRenderer(viewportElement, camera);
   let debugOverlays: GrayboxDebugOverlays = debugScene
     ? {
@@ -269,7 +271,11 @@ try {
     }
     if (fixtureName === 'lighting') {
       camera = {
-        target: benchmarkRequested ? { x: 15, y: 15, z: 0 } : { x: 7, y: 7, z: 0 },
+        target: benchmarkRequested
+          ? { x: 15, y: 15, z: 0 }
+          : debugScene
+            ? { x: 7, y: 10, z: 0 }
+            : { x: 7, y: 7, z: 0 },
         zoom: 1,
       };
       renderer.setCamera(camera);
@@ -401,7 +407,13 @@ try {
     const world = viewportToWorld(pointer, 0, camera, renderer.viewport, projection);
     updateStatus(world.x, world.y);
 
-    if (debugScene && fixtureName === 'lighting' && !benchmarkRequested && interactiveLighting) {
+    if (
+      debugScene &&
+      fixtureName === 'lighting' &&
+      !benchmarkRequested &&
+      lightFollowEnabled &&
+      interactiveLighting
+    ) {
       const [cursorLight, ...otherLights] = interactiveLighting.lights;
       if (cursorLight !== undefined) {
         const nextLighting: GrayboxLightingState = {
@@ -502,6 +514,55 @@ try {
         case 'zoom-out':
           zoomAt({ x: renderer.viewport.width / 2, y: renderer.viewport.height / 2 }, -1);
           break;
+      }
+    });
+  }
+
+  if (debugScene) {
+    const overlayHotkeys: Readonly<Record<string, keyof GrayboxDebugOverlays>> = {
+      g: 'coordinates',
+      c: 'chunks',
+      a: 'anchors',
+      f: 'footprints',
+      b: 'bounds',
+      s: 'sortOrder',
+      l: 'lighting',
+    };
+    window.addEventListener('keydown', (event) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      const overlayKey = overlayHotkeys[key];
+      if (overlayKey !== undefined) {
+        const input = document.querySelector<HTMLInputElement>(
+          `[data-debug-overlay="${overlayKey}"]`,
+        );
+        if (input !== null) {
+          input.checked = !input.checked;
+          input.dispatchEvent(new Event('change'));
+          updateDebugScene();
+        }
+        event.preventDefault();
+        return;
+      }
+      if (key === 'h') {
+        lightFollowEnabled = !lightFollowEnabled;
+        debugSceneStatus.textContent = lightFollowEnabled
+          ? 'live · pointer light on'
+          : 'live · pointer light off';
+        event.preventDefault();
+        return;
+      }
+      if (key === 'r' || event.key === '0') {
+        applyCamera(initialCamera);
+        event.preventDefault();
       }
     });
   }

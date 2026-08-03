@@ -10,10 +10,11 @@ export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
         {
           id: 'pixel-art.corner-store',
           assetId: 'prototype.corner-store.v1',
-          position: { x: 7, y: 7, z: 0 },
+          // Reserved foreground cell: keeps the authored sprite clear of the stress grid.
+          position: { x: 7, y: 11, z: 0 },
           kind: 'building',
           renderLayer: 'structure',
-          sortBias: 0,
+          sortBias: 100,
           footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
           logicalSize: { width: 118, height: 128 },
           anchor: { x: 59, y: 120 },
