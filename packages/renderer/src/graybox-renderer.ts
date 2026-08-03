@@ -1068,15 +1068,26 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       for (const { light } of shadowLights) {
         this.#lightScratchLight.clear();
         drawLightBands(this.#lightScratchLight, light);
-        const influence = lightWorldPolygon(light).map(({ x, y }) => ({ x, y }));
+        // Spot cones keep the polygon test; point lights use the exact radius,
+        // since the inscribed influence polygon undershoots the circle near
+        // chord midpoints and casters at the rim would pop their shadows.
+        const spotInfluence =
+          light.kind === 'spot'
+            ? lightWorldPolygon(light).map(({ x, y }) => ({ x, y }))
+            : undefined;
         let usedShadowSlots = 0;
         for (const { placement, polygon, origin } of placements) {
           const material = placement.lighting;
-          if (
-            material?.castsShadow !== true ||
-            material.shadowHeightSteps === undefined ||
-            !pointInPolygon(footprintCentroid(placement), influence)
-          ) {
+          if (material?.castsShadow !== true || material.shadowHeightSteps === undefined) {
+            continue;
+          }
+          const centroid = footprintCentroid(placement);
+          const withinInfluence =
+            spotInfluence === undefined
+              ? Math.hypot(centroid.x - light.position.x, centroid.y - light.position.y) <=
+                light.radiusCells
+              : pointInPolygon(centroid, spotInfluence);
+          if (!withinInfluence) {
             continue;
           }
           const shadow = convexHull(
