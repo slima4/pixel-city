@@ -18,6 +18,15 @@ const manifest: AssetManifest = {
   frame: { atlasId: 'fixture.atlas.v1', regionId: 'cafe' },
   logicalSize: { width: 64, height: 96 },
   anchor: { x: 32, y: 80 },
+  renderParts: [
+    {
+      partId: 'back',
+      frame: { atlasId: 'fixture.atlas.v1', regionId: 'cafe-back' },
+      logicalSize: { width: 64, height: 96 },
+      anchor: { x: 32, y: 80 },
+      sortOffset: { x: 0, y: 0, z: 0 },
+    },
+  ],
   footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
   orientations: ['se'],
   variants: [],
@@ -70,6 +79,7 @@ describe('render view-model adapter', () => {
       logicalSize: manifest.logicalSize,
       anchor: manifest.anchor,
       frame: manifest.frame,
+      renderParts: manifest.renderParts,
       tags: ['commerce', 'corner'],
     });
   });

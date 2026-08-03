@@ -11,6 +11,7 @@ export type {
   GrayboxPixelSize,
   GrayboxPlacement,
   GrayboxRenderLayer,
+  GrayboxRenderPart,
   GrayboxRenderStats,
   GrayboxTextureAtlas,
   GrayboxTextureBundle,

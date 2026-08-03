@@ -7,6 +7,7 @@ export type {
   AssetFootprintCell,
   AssetKind,
   AssetManifest,
+  AssetRenderPart,
   FootprintOccupancy,
   LoadedAssetCatalog,
   LoadedWorldIndex,

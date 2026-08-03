@@ -23,7 +23,7 @@ function placement(id: string, overrides: Partial<GrayboxPlacement> = {}): Grayb
 }
 
 describe('renderer runtime rules', () => {
-  it('sorts one global placement list by layer, depth, bias, and stable ID', () => {
+  it('sorts one global placement list by phase, depth, bias, layer, and stable ID', () => {
     const placements = [
       placement('chunk-b.near', { position: { x: 1, y: 1, z: 0 } }),
       placement('chunk-a.far', { position: { x: 8, y: 8, z: 0 } }),
@@ -41,6 +41,32 @@ describe('renderer runtime rules', () => {
       'chunk-b.bias-high',
       'chunk-b.near',
       'chunk-a.far',
+    ]);
+  });
+
+  it('depth-sorts props, structures, vehicles, and actors as one world-object phase', () => {
+    const placements = [
+      placement('actor.behind', {
+        kind: 'actor',
+        renderLayer: 'actor',
+        position: { x: 0, y: 0, z: 0 },
+      }),
+      placement('building.middle', {
+        kind: 'building',
+        renderLayer: 'structure',
+        position: { x: 1, y: 0, z: 0 },
+      }),
+      placement('vehicle.ahead', {
+        kind: 'vehicle',
+        renderLayer: 'vehicle',
+        position: { x: 1, y: 1, z: 0 },
+      }),
+    ];
+
+    expect(placements.toSorted(compareRenderOrder).map(({ id }) => id)).toEqual([
+      'actor.behind',
+      'building.middle',
+      'vehicle.ahead',
     ]);
   });
 
@@ -133,18 +159,22 @@ describe('renderer runtime rules', () => {
     expect(new Set(firstPlacements.map(({ id }) => id))).toHaveProperty('size', 6_400);
   });
 
-  it('orders tall overlap cases across chunks, equal depth, and explicit bias', () => {
+  it('orders tall overlap cases across chunks, moving objects, equal depth, and bias', () => {
     const placements = createOcclusionGrayboxFixture()
       .flatMap(({ placements: chunkPlacements }) => chunkPlacements)
       .toSorted(compareRenderOrder);
 
     expect(placements.map(({ id }) => id)).toEqual([
+      'occlusion.actor.behind',
       'occlusion.cross-chunk.far',
+      'occlusion.vehicle.between',
       'occlusion.bias.behind',
       'occlusion.bias.ahead',
       'occlusion.cross-chunk.near',
+      'occlusion.actor.between',
       'occlusion.equal-depth.north',
       'occlusion.equal-depth.south',
+      'occlusion.vehicle.ahead',
     ]);
   });
 });

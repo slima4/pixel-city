@@ -2,8 +2,36 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-const width = 64;
-const height = 128;
+const logicalWidth = 64;
+const logicalHeight = 128;
+const regions = [
+  {
+    atlasX: 0,
+    sourceX: 1,
+    sourceY: 0,
+    width: 62,
+    height: 127,
+    includes: (surface) => surface !== undefined,
+  },
+  {
+    atlasX: 62,
+    sourceX: 1,
+    sourceY: 0,
+    width: 62,
+    height: 127,
+    includes: (surface) => surface === 'top' || surface === 'left',
+  },
+  {
+    atlasX: 124,
+    sourceX: 32,
+    sourceY: 16,
+    width: 31,
+    height: 111,
+    includes: (surface) => surface === 'right',
+  },
+];
+const width = 155;
+const height = 127;
 const output = resolve(
   import.meta.dirname,
   '../worlds/prototype/assets/atlases/prototype.placeholders.v1.png',
@@ -61,6 +89,21 @@ const right = [
   { x: 63, y: 111 },
   { x: 32, y: 127 },
 ];
+
+function logicalPixel(x, y) {
+  if (x < 0 || x >= logicalWidth || y < 0 || y >= logicalHeight) return undefined;
+  if (pointInPolygon(x + 0.5, y + 0.5, top)) {
+    return { surface: 'top', color: [232, 238, 235, 255] };
+  }
+  if (pointInPolygon(x + 0.5, y + 0.5, left)) {
+    return { surface: 'left', color: [177, 188, 183, 255] };
+  }
+  if (pointInPolygon(x + 0.5, y + 0.5, right)) {
+    return { surface: 'right', color: [132, 145, 140, 255] };
+  }
+  return undefined;
+}
+
 const raw = Buffer.alloc((width * 4 + 1) * height);
 
 for (let y = 0; y < height; y += 1) {
@@ -68,11 +111,16 @@ for (let y = 0; y < height; y += 1) {
   raw[row] = 0;
   for (let x = 0; x < width; x += 1) {
     const offset = row + 1 + x * 4;
-    let color;
-    if (pointInPolygon(x + 0.5, y + 0.5, top)) color = [232, 238, 235, 255];
-    else if (pointInPolygon(x + 0.5, y + 0.5, left)) color = [177, 188, 183, 255];
-    else if (pointInPolygon(x + 0.5, y + 0.5, right)) color = [132, 145, 140, 255];
-    else color = [0, 0, 0, 0];
+    const region = regions.find(
+      (candidate) =>
+        x >= candidate.atlasX && x < candidate.atlasX + candidate.width && y < candidate.height,
+    );
+    const pixel =
+      region === undefined
+        ? undefined
+        : logicalPixel(x - region.atlasX + region.sourceX, y + region.sourceY);
+    const color =
+      pixel !== undefined && region?.includes(pixel.surface) ? pixel.color : [0, 0, 0, 0];
     raw.set(color, offset);
   }
 }

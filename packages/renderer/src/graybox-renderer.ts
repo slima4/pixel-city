@@ -26,6 +26,7 @@ import type {
   GrayboxHitTarget,
   GrayboxPlacement,
   GrayboxRenderLayer,
+  GrayboxRenderPart,
   GrayboxRenderStats,
   GrayboxTextureAtlas,
   GrayboxTextureBundle,
@@ -33,7 +34,7 @@ import type {
 } from './graybox-contracts.js';
 import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS } from './graybox-contracts.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
-import { compareRenderOrder } from './render-order.js';
+import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
 
 export interface GrayboxRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -69,6 +70,29 @@ interface PlacementGeometry {
   readonly polygon: readonly Point2D[];
   readonly visualBounds: ScreenRectangle;
   readonly origin: Point2D;
+}
+
+interface NormalizedRenderPart {
+  readonly partId: string;
+  readonly frame:
+    | {
+        readonly atlasId: string;
+        readonly regionId: string;
+      }
+    | undefined;
+  readonly logicalSize: GrayboxRenderPart['logicalSize'];
+  readonly anchor: GrayboxRenderPart['anchor'];
+  readonly visualBounds: GrayboxRenderPart['visualBounds'];
+  readonly sortOffset: WorldPoint;
+  readonly renderLayer: GrayboxRenderLayer;
+  readonly sortBias: number;
+}
+
+interface RenderEntry {
+  readonly key: string;
+  readonly geometry: PlacementGeometry;
+  readonly part: NormalizedRenderPart;
+  readonly order: GrayboxRenderOrderItem;
 }
 
 interface ScreenRectangle {
@@ -172,15 +196,17 @@ function renderLayerColor(layer: GrayboxRenderLayer): string {
   }
 }
 
-function placementScreenBounds(
-  placement: Readonly<GrayboxPlacement>,
+function screenBounds(
+  logicalSize: Readonly<GrayboxRenderPart['logicalSize']>,
+  anchor: Readonly<GrayboxRenderPart['anchor']>,
+  visualBounds: Readonly<GrayboxRenderPart['visualBounds']>,
   origin: Readonly<Point2D>,
   zoom: number,
 ): ScreenRectangle {
-  const bounds = placement.visualBounds ?? { x: 0, y: 0, ...placement.logicalSize };
+  const bounds = visualBounds ?? { x: 0, y: 0, ...logicalSize };
   return {
-    x: origin.x + (bounds.x - placement.anchor.x) * zoom,
-    y: origin.y + (bounds.y - placement.anchor.y) * zoom,
+    x: origin.x + (bounds.x - anchor.x) * zoom,
+    y: origin.y + (bounds.y - anchor.y) * zoom,
     width: bounds.width * zoom,
     height: bounds.height * zoom,
   };
@@ -200,8 +226,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #loadedAreas = new Graphics();
   readonly #fineGrid = new Graphics();
   readonly #chunkGrid = new Graphics();
-  readonly #content = new Graphics();
-  readonly #spriteContent = new Container();
+  readonly #content = new Container();
   readonly #debug = new Graphics();
   readonly #selection = new Graphics();
   readonly #focusCell = new Graphics();
@@ -210,6 +235,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #textureBundles = new Map<string, LoadedTextureBundle>();
   readonly #textureInFlight = new Map<string, Promise<void>>();
   readonly #sprites = new Map<string, Sprite>();
+  readonly #fallbacks = new Map<string, Graphics>();
   #camera: Readonly<CameraState>;
   #chunks: readonly GrayboxChunk[] = [];
   #hitTargets: readonly GrayboxHitTarget[] = [];
@@ -238,7 +264,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#fineGrid,
       this.#chunkGrid,
       this.#content,
-      this.#spriteContent,
       this.#debug,
       this.#selection,
       this.#focusCell,
@@ -440,8 +465,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#loadedAreas.clear();
     this.#fineGrid.clear();
     this.#chunkGrid.clear();
-    this.#content.clear();
-    this.#spriteContent.removeChildren();
+    this.#content.removeChildren();
     this.#debug.clear();
     this.#selection.clear();
     this.#focusCell.clear();
@@ -557,7 +581,13 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           top,
           origin,
           polygon: cuboidSilhouette(base, top),
-          visualBounds: placementScreenBounds(placement, origin, this.#camera.zoom),
+          visualBounds: screenBounds(
+            placement.logicalSize,
+            placement.anchor,
+            placement.visualBounds,
+            origin,
+            this.#camera.zoom,
+          ),
         };
       })
       .filter(({ polygon, visualBounds }) =>
@@ -566,20 +596,66 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           viewport,
           cullingPaddingPixels,
         ),
-      )
-      .toSorted((left, right) => compareRenderOrder(left.placement, right.placement));
+      );
 
     const hitTargets: GrayboxHitTarget[] = [];
     const activeSpriteIds = new Set<string>();
-    let texturedPlacements = 0;
-    let fallbackPlacements = 0;
+    const activeFallbackIds = new Set<string>();
+    const texturedPlacementIds = new Set<string>();
+    const fallbackPlacementIds = new Set<string>();
+    const renderEntries = placements
+      .flatMap((geometry): readonly RenderEntry[] => {
+        const { placement } = geometry;
+        const parts: readonly NormalizedRenderPart[] = placement.renderParts?.map((part) => ({
+          ...part,
+          visualBounds: part.visualBounds,
+          renderLayer: part.renderLayer ?? placement.renderLayer,
+          sortBias: placement.sortBias + (part.sortBias ?? 0),
+        })) ?? [
+          {
+            partId: 'default',
+            frame: placement.frame,
+            logicalSize: placement.logicalSize,
+            anchor: placement.anchor,
+            visualBounds: placement.visualBounds,
+            sortOffset: { x: 0, y: 0, z: 0 },
+            renderLayer: placement.renderLayer,
+            sortBias: placement.sortBias,
+          },
+        ];
 
-    for (const { placement, style, base, top, polygon, visualBounds, origin } of placements) {
-      const textureRegion =
-        placement.frame === undefined ? undefined : this.#textureRegion(placement.frame);
+        return parts.map((part) => ({
+          key: `${placement.id}:${part.partId}`,
+          geometry,
+          part,
+          order: {
+            id: `${placement.id}:${part.partId}`,
+            position: {
+              x: placement.position.x + part.sortOffset.x,
+              y: placement.position.y + part.sortOffset.y,
+              z: placement.position.z + part.sortOffset.z,
+            },
+            renderLayer: part.renderLayer,
+            sortBias: part.sortBias,
+          },
+        }));
+      })
+      .toSorted((left, right) => compareRenderOrder(left.order, right.order));
+    const orderedGeometries = new Map<string, PlacementGeometry>();
+
+    for (const { key, geometry, part } of renderEntries) {
+      const { placement, style, base, top, polygon, origin } = geometry;
+      const textureRegion = part.frame === undefined ? undefined : this.#textureRegion(part.frame);
       if (textureRegion === undefined) {
-        fallbackPlacements += 1;
-        this.#content
+        fallbackPlacementIds.add(placement.id);
+        activeFallbackIds.add(key);
+        let fallback = this.#fallbacks.get(key);
+        if (fallback === undefined) {
+          fallback = new Graphics();
+          this.#fallbacks.set(key, fallback);
+        }
+        fallback
+          .clear()
           .poly(polygonPoints([base[1], base[2], top[2], top[1]]))
           .fill({ color: style.color, alpha: 0.58 })
           .poly(polygonPoints([base[2], base[3], top[3], top[2]]))
@@ -587,25 +663,33 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           .poly(polygonPoints(top))
           .fill({ color: style.color, alpha: 1 })
           .stroke({ color: '#0b1216', alpha: 0.8, width: 1 });
+        this.#content.addChild(fallback);
       } else {
-        texturedPlacements += 1;
-        activeSpriteIds.add(placement.id);
-        let sprite = this.#sprites.get(placement.id);
+        texturedPlacementIds.add(placement.id);
+        activeSpriteIds.add(key);
+        let sprite = this.#sprites.get(key);
         if (sprite === undefined) {
           sprite = new Sprite({ roundPixels: true });
-          this.#sprites.set(placement.id, sprite);
+          this.#sprites.set(key, sprite);
         }
         sprite.texture = textureRegion.texture;
         sprite.position.set(origin.x, origin.y);
         sprite.anchor.set(
-          placement.anchor.x / placement.logicalSize.width,
-          placement.anchor.y / placement.logicalSize.height,
+          part.anchor.x / part.logicalSize.width,
+          part.anchor.y / part.logicalSize.height,
         );
         sprite.scale.set(this.#camera.zoom / textureRegion.pixelRatio);
         sprite.tint = style.color;
-        this.#spriteContent.addChild(sprite);
+        this.#content.addChild(sprite);
       }
 
+      const partBounds = screenBounds(
+        part.logicalSize,
+        part.anchor,
+        part.visualBounds,
+        origin,
+        this.#camera.zoom,
+      );
       hitTargets.push({
         result: {
           id: placement.id,
@@ -615,9 +699,17 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           renderLayer: placement.renderLayer,
           sortBias: placement.sortBias,
         },
-        polygon,
+        polygon:
+          placement.renderParts === undefined || textureRegion === undefined
+            ? polygon
+            : rectangleCorners(partBounds),
       });
 
+      orderedGeometries.delete(placement.id);
+      orderedGeometries.set(placement.id, geometry);
+    }
+
+    for (const { placement, polygon, visualBounds, origin } of orderedGeometries.values()) {
       if (placement.id === this.#selectedPlacementId) {
         this.#selection
           .poly(polygonPoints(polygon))
@@ -677,10 +769,16 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       }
     }
 
-    for (const [placementId, sprite] of this.#sprites) {
-      if (!activeSpriteIds.has(placementId)) {
-        this.#sprites.delete(placementId);
+    for (const [renderPartId, sprite] of this.#sprites) {
+      if (!activeSpriteIds.has(renderPartId)) {
+        this.#sprites.delete(renderPartId);
         sprite.destroy(false);
+      }
+    }
+    for (const [renderPartId, fallback] of this.#fallbacks) {
+      if (!activeFallbackIds.has(renderPartId)) {
+        this.#fallbacks.delete(renderPartId);
+        fallback.destroy();
       }
     }
 
@@ -722,8 +820,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       visiblePlacements: placements.length,
       culledPlacements: sourcePlacements.length - placements.length,
       redrawDurationMs: performance.now() - redrawStarted,
-      texturedPlacements,
-      fallbackPlacements,
+      texturedPlacements: texturedPlacementIds.size,
+      fallbackPlacements: fallbackPlacementIds.size,
       textureBundles: this.#textureBundles.size,
       textureAtlases,
       estimatedTextureBytes,

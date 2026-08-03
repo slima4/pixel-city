@@ -40,6 +40,20 @@ export interface GrayboxPixelSize {
 
 export interface GrayboxPixelRectangle extends GrayboxPixelPoint, GrayboxPixelSize {}
 
+export interface GrayboxRenderPart {
+  readonly partId: string;
+  readonly frame: {
+    readonly atlasId: string;
+    readonly regionId: string;
+  };
+  readonly logicalSize: GrayboxPixelSize;
+  readonly anchor: GrayboxPixelPoint;
+  readonly visualBounds?: GrayboxPixelRectangle;
+  readonly sortOffset: WorldPoint;
+  readonly renderLayer?: GrayboxRenderLayer;
+  readonly sortBias?: number;
+}
+
 export interface GrayboxPlacement {
   readonly id: string;
   readonly assetId: string;
@@ -52,6 +66,7 @@ export interface GrayboxPlacement {
   readonly anchor: GrayboxPixelPoint;
   readonly visualBounds?: GrayboxPixelRectangle;
   readonly interactionBounds?: GrayboxPixelRectangle;
+  readonly renderParts?: readonly GrayboxRenderPart[];
   readonly frame?: {
     readonly atlasId: string;
     readonly regionId: string;

@@ -99,6 +99,20 @@ export interface AssetFootprintCell {
   readonly occupancy: FootprintOccupancy;
 }
 
+export interface AssetRenderPart {
+  readonly partId: string;
+  readonly frame: {
+    readonly atlasId: string;
+    readonly regionId: string;
+  };
+  readonly logicalSize: PixelSize;
+  readonly anchor: PixelPoint;
+  readonly visualBounds?: PixelRectangle;
+  readonly sortOffset: WorldPosition;
+  readonly renderLayer?: RenderLayer;
+  readonly sortBias?: number;
+}
+
 export interface AssetManifest {
   readonly schemaVersion: 1;
   readonly assetId: string;
@@ -114,6 +128,7 @@ export interface AssetManifest {
   readonly anchor: PixelPoint;
   readonly visualBounds?: PixelRectangle;
   readonly interactionBounds?: PixelRectangle;
+  readonly renderParts?: readonly AssetRenderPart[];
   readonly footprint: readonly AssetFootprintCell[];
   readonly orientations: readonly Orientation[];
   readonly mirrorSafe?: boolean;

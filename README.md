@@ -2,7 +2,7 @@
 
 Pixme City is a planned, browser-based, explorable pixel-art city inspired by New York in 1987. The goal is a dense living diorama: streets, parks, shops, offices, homes, schools, traffic, and small human stories that reward hours of observation.
 
-The project is currently in **Phase 1: gray-box technical prototype**. The architecture gate is complete, but production art remains blocked until the placement, overlap, debug-overlay, and measured performance gates in [`docs/ROADMAP.md`](docs/ROADMAP.md) pass.
+The project has completed **Phase 1: gray-box technical prototype**. Projection, placement, overlap, texture lifecycle, and measured performance gates are accepted; the next bounded step is the Phase 2 art-direction scale kit in [`docs/ROADMAP.md`](docs/ROADMAP.md), not full city production.
 
 ## Start here
 
@@ -15,6 +15,7 @@ The project is currently in **Phase 1: gray-box technical prototype**. The archi
 7. [`docs/architecture/decisions/0001-technology-stack.md`](docs/architecture/decisions/0001-technology-stack.md) — approved technology stack and version policy.
 8. [`docs/architecture/decisions/0002-projection-scale-and-camera.md`](docs/architecture/decisions/0002-projection-scale-and-camera.md) — accepted coordinates, scale, chunks, and camera contract.
 9. [`docs/PERFORMANCE_BUDGETS.md`](docs/PERFORMANCE_BUDGETS.md) — provisional budgets and repeatable measurement records.
+10. [`docs/architecture/decisions/0003-world-object-depth-and-occlusion-parts.md`](docs/architecture/decisions/0003-world-object-depth-and-occlusion-parts.md) — accepted world-object depth and multi-part occlusion contract.
 
 ## Machine-readable contracts
 
@@ -53,7 +54,7 @@ pnpm dev
 
 Open `http://localhost:5173/?fixture=dense` to run the deterministic 6,400-object gray-box stress scene. Add `&benchmark=1` for the 30-redraw measurement. The debug panel independently switches the coordinate grid, chunk boundaries, anchors, footprints, visual/interaction bounds, and sort markers.
 
-Open `http://localhost:5173/?fixture=occlusion` for the cross-chunk tall-object ordering scene. Regenerate the deterministic technical PNG with `pnpm generate:placeholders`; its dimensions and SHA-256 are enforced by tests.
+Open `http://localhost:5173/?fixture=occlusion` for the cross-chunk structure/actor/vehicle ordering scene. Regenerate the deterministic trimmed technical PNG with `pnpm generate:placeholders`; its dimensions, regions, and SHA-256 are enforced by tests.
 
 Quality checks:
 
@@ -61,4 +62,4 @@ Quality checks:
 pnpm check
 ```
 
-`pnpm check` runs formatting/lint checks, strict TypeScript checks, automated content/domain/world/renderer tests, and the production build. The current browser app lazily resolves validated asset metadata for visible chunks, applies deterministic global sorting and picking, and renders only interactive gray-box geometry; it contains no production city artwork.
+`pnpm check` runs formatting/lint checks, strict TypeScript checks, automated content/domain/world/renderer tests, and the production build. The browser app lazily resolves validated asset metadata, depth-sorts textured sprites and fallbacks in one display stream, and retains no distant-world texture bundles. It contains no production city artwork.

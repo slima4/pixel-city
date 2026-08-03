@@ -2,15 +2,29 @@
   "schemaVersion": 1,
   "atlasId": "prototype.placeholders.v1",
   "image": "prototype.placeholders.v1.png",
-  "size": { "width": 64, "height": 128 },
+  "size": { "width": 155, "height": 127 },
   "pixelRatio": 1,
-  "contentHash": "50ad63d291d5b24ebf0b4a5234dc706d4da1516fd780030de113bacff26d53cf",
+  "contentHash": "e478a7d7d68122e054d4f281fc9baae62291e1b547873292b45d8660c7a21387",
   "regions": {
     "block_marker": {
       "atlasPosition": { "x": 0, "y": 0 },
-      "packedSize": { "width": 64, "height": 128 },
+      "packedSize": { "width": 62, "height": 127 },
       "logicalSize": { "width": 64, "height": 128 },
-      "sourceOffset": { "x": 0, "y": 0 },
+      "sourceOffset": { "x": 1, "y": 0 },
+      "rotated": false
+    },
+    "block_marker_back": {
+      "atlasPosition": { "x": 62, "y": 0 },
+      "packedSize": { "width": 62, "height": 127 },
+      "logicalSize": { "width": 64, "height": 128 },
+      "sourceOffset": { "x": 1, "y": 0 },
+      "rotated": false
+    },
+    "block_marker_front": {
+      "atlasPosition": { "x": 124, "y": 0 },
+      "packedSize": { "width": 31, "height": 111 },
+      "logicalSize": { "width": 64, "height": 128 },
+      "sourceOffset": { "x": 32, "y": 16 },
       "rotated": false
     }
   }

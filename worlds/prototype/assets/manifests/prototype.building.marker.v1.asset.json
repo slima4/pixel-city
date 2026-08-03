@@ -10,6 +10,24 @@
   "anchor": { "x": 32, "y": 112 },
   "visualBounds": { "x": 0, "y": 0, "width": 64, "height": 128 },
   "interactionBounds": { "x": 0, "y": 0, "width": 64, "height": 128 },
+  "renderParts": [
+    {
+      "partId": "back",
+      "frame": { "atlasId": "prototype.placeholders.v1", "regionId": "block_marker_back" },
+      "logicalSize": { "width": 64, "height": 128 },
+      "anchor": { "x": 32, "y": 112 },
+      "visualBounds": { "x": 0, "y": 0, "width": 64, "height": 128 },
+      "sortOffset": { "x": 0, "y": 0, "z": 0 }
+    },
+    {
+      "partId": "front",
+      "frame": { "atlasId": "prototype.placeholders.v1", "regionId": "block_marker_front" },
+      "logicalSize": { "width": 64, "height": 128 },
+      "anchor": { "x": 32, "y": 112 },
+      "visualBounds": { "x": 32, "y": 16, "width": 31, "height": 111 },
+      "sortOffset": { "x": 0, "y": 1, "z": 0 }
+    }
+  ],
   "footprint": [{ "x": 0, "y": 0, "occupancy": "solid" }],
   "orientations": ["ne", "se", "sw", "nw"],
   "mirrorSafe": false,

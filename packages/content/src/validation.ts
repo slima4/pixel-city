@@ -48,6 +48,25 @@ function findDuplicates(values: readonly string[]): readonly string[] {
   return [...duplicates];
 }
 
+function frameGeometryIssues(
+  label: string,
+  logicalSize: Readonly<{ width: number; height: number }>,
+  anchor: Readonly<{ x: number; y: number }>,
+  bounds: Readonly<{ x: number; y: number; width: number; height: number }> | undefined,
+): readonly string[] {
+  const issues: string[] = [];
+  if (anchor.x > logicalSize.width || anchor.y > logicalSize.height) {
+    issues.push(`${label} anchor exceeds its logical frame`);
+  }
+  if (
+    bounds !== undefined &&
+    (bounds.x + bounds.width > logicalSize.width || bounds.y + bounds.height > logicalSize.height)
+  ) {
+    issues.push(`${label} bounds exceed its logical frame`);
+  }
+  return issues;
+}
+
 export function validateWorldIndex(document: unknown, source: string): WorldIndex {
   if (!validateWorldDocument(document)) {
     throw new ContentValidationError(source, formatIssues(validateWorldDocument.errors));
@@ -157,11 +176,53 @@ export function validateAssetManifest(document: unknown, source: string): AssetM
   }
 
   const duplicateFootprintCells = findDuplicates(document.footprint.map(({ x, y }) => `${x},${y}`));
-  if (duplicateFootprintCells.length > 0) {
-    throw new ContentValidationError(
-      source,
-      duplicateFootprintCells.map((coordinate) => `duplicate footprint cell ${coordinate}`),
+  const duplicatePartIds = findDuplicates(document.renderParts?.map(({ partId }) => partId) ?? []);
+  const issues = [
+    ...duplicateFootprintCells.map((coordinate) => `duplicate footprint cell ${coordinate}`),
+    ...duplicatePartIds.map((partId) => `duplicate render part ID ${partId}`),
+    ...frameGeometryIssues(
+      `asset ${document.assetId}`,
+      document.logicalSize,
+      document.anchor,
+      document.visualBounds,
+    ),
+    ...(document.interactionBounds !== undefined &&
+    (document.interactionBounds.x + document.interactionBounds.width > document.logicalSize.width ||
+      document.interactionBounds.y + document.interactionBounds.height >
+        document.logicalSize.height)
+      ? [`asset ${document.assetId} interaction bounds exceed its logical frame`]
+      : []),
+  ];
+  const overallBounds = document.visualBounds ?? { x: 0, y: 0, ...document.logicalSize };
+  const overallFrame = {
+    left: overallBounds.x - document.anchor.x,
+    top: overallBounds.y - document.anchor.y,
+    right: overallBounds.x - document.anchor.x + overallBounds.width,
+    bottom: overallBounds.y - document.anchor.y + overallBounds.height,
+  };
+  for (const part of document.renderParts ?? []) {
+    const partLabel = `asset ${document.assetId} render part ${part.partId}`;
+    issues.push(
+      ...frameGeometryIssues(partLabel, part.logicalSize, part.anchor, part.visualBounds),
     );
+    const partBounds = part.visualBounds ?? { x: 0, y: 0, ...part.logicalSize };
+    const partFrame = {
+      left: partBounds.x - part.anchor.x,
+      top: partBounds.y - part.anchor.y,
+      right: partBounds.x - part.anchor.x + partBounds.width,
+      bottom: partBounds.y - part.anchor.y + partBounds.height,
+    };
+    if (
+      partFrame.left < overallFrame.left ||
+      partFrame.top < overallFrame.top ||
+      partFrame.right > overallFrame.right ||
+      partFrame.bottom > overallFrame.bottom
+    ) {
+      issues.push(`${partLabel} visual bounds exceed the asset's overall visual bounds`);
+    }
+  }
+  if (issues.length > 0) {
+    throw new ContentValidationError(source, issues);
   }
 
   return document;
@@ -212,23 +273,35 @@ export function validateResolvedAssetBundle(
     if (manifest.bundleId !== bundle.bundleId) {
       issues.push(`asset ${manifest.assetId} belongs to bundle ${manifest.bundleId}`);
     }
-    const atlas = atlasesById.get(manifest.frame.atlasId);
-    if (atlas === undefined) {
-      issues.push(`asset ${manifest.assetId} references missing atlas ${manifest.frame.atlasId}`);
-      continue;
-    }
-    const region = atlas.regions[manifest.frame.regionId];
-    if (region === undefined) {
-      issues.push(
-        `asset ${manifest.assetId} references missing region ${manifest.frame.regionId} in ${atlas.atlasId}`,
-      );
-      continue;
-    }
-    if (
-      manifest.logicalSize.width !== region.logicalSize.width ||
-      manifest.logicalSize.height !== region.logicalSize.height
-    ) {
-      issues.push(`asset ${manifest.assetId} logical size does not match its atlas region`);
+    const frames = [
+      {
+        label: `asset ${manifest.assetId}`,
+        frame: manifest.frame,
+        logicalSize: manifest.logicalSize,
+      },
+      ...(manifest.renderParts ?? []).map((part) => ({
+        label: `asset ${manifest.assetId} render part ${part.partId}`,
+        frame: part.frame,
+        logicalSize: part.logicalSize,
+      })),
+    ];
+    for (const { label, frame, logicalSize } of frames) {
+      const atlas = atlasesById.get(frame.atlasId);
+      if (atlas === undefined) {
+        issues.push(`${label} references missing atlas ${frame.atlasId}`);
+        continue;
+      }
+      const region = atlas.regions[frame.regionId];
+      if (region === undefined) {
+        issues.push(`${label} references missing region ${frame.regionId} in ${atlas.atlasId}`);
+        continue;
+      }
+      if (
+        logicalSize.width !== region.logicalSize.width ||
+        logicalSize.height !== region.logicalSize.height
+      ) {
+        issues.push(`${label} logical size does not match its atlas region`);
+      }
     }
   }
 

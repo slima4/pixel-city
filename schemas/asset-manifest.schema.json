@@ -54,6 +54,11 @@
     "anchor": { "$ref": "#/$defs/pixelPoint" },
     "visualBounds": { "$ref": "#/$defs/rectangle" },
     "interactionBounds": { "$ref": "#/$defs/rectangle" },
+    "renderParts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/renderPart" }
+    },
     "footprint": {
       "type": "array",
       "minItems": 1,
@@ -101,6 +106,42 @@
         "effect",
         "annotation"
       ]
+    },
+    "renderPart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["partId", "frame", "logicalSize", "anchor", "sortOffset"],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+        },
+        "frame": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["atlasId", "regionId"],
+          "properties": {
+            "atlasId": { "type": "string", "minLength": 1 },
+            "regionId": { "type": "string", "minLength": 1 }
+          }
+        },
+        "logicalSize": { "$ref": "#/$defs/positiveSize" },
+        "anchor": { "$ref": "#/$defs/pixelPoint" },
+        "visualBounds": { "$ref": "#/$defs/rectangle" },
+        "sortOffset": { "$ref": "#/$defs/worldOffset" },
+        "renderLayer": { "$ref": "#/$defs/renderLayer" },
+        "sortBias": { "type": "integer", "minimum": -100, "maximum": 100 }
+      }
+    },
+    "worldOffset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" },
+        "z": { "type": "integer" }
+      }
     },
     "pixelPoint": {
       "type": "object",

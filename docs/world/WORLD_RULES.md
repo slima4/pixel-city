@@ -1,6 +1,6 @@
 # World Rules
 
-Status: Proposed, with projection and scale accepted in [`ADR 0002`](../architecture/decisions/0002-projection-scale-and-camera.md)
+Status: Accepted for Phase 1, with projection/scale in [`ADR 0002`](../architecture/decisions/0002-projection-scale-and-camera.md) and depth ordering in [`ADR 0003`](../architecture/decisions/0003-world-object-depth-and-occlusion-parts.md)
 
 ## 1. Coordinate spaces
 
@@ -46,7 +46,7 @@ Camera translation and zoom are applied after projection. The prototype must ver
 
 ## 4. Render layers
 
-Use this global order. New layers require an architecture decision because inconsistent local layers create overlap bugs.
+Use this global layer vocabulary. New layers require an architecture decision because inconsistent local layers create overlap bugs.
 
 | Order | Layer ID | Typical content |
 |---:|---|---|
@@ -62,6 +62,16 @@ Use this global order. New layers require an architecture decision because incon
 | 90 | `annotation` | In-world highlights used by UI/debugging |
 
 An asset declares its default layer. A placement may override it only when the asset explicitly allows an override.
+
+Layers are grouped into ordered render phases. `ground`, `ground_detail`, and `infrastructure` retain separate early phases. `ground_prop`, `structure`, `vehicle`, and `actor` share one world-object phase and compare depth before layer, allowing a person or car to pass behind a structure. `overhead`, `effect`, and `annotation` retain separate late phases.
+
+The accepted stable tuple is:
+
+```text
+(renderPhase, x + y, z, y, sortBias, renderLayer, stableRenderId)
+```
+
+Manifest-authored render parts may add integer sort offsets for tall or multi-cell assets. They align to the same placement origin and do not create extra world entities.
 
 ## 5. Placement model
 

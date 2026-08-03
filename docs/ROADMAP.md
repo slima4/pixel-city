@@ -24,7 +24,7 @@ Resolved approval gate:
 
 ## Phase 1 — Gray-box technical prototype
 
-Status: In progress
+Status: Complete
 
 Use geometric placeholder textures only.
 
@@ -59,13 +59,18 @@ Implemented evidence so far:
 - Reference-counted bundle ownership with verified release after world traversal
 - Repeatable 30-redraw Chrome benchmark and provisional desktop budgets
 - Deterministic hashed PNG atlas rendered through real PixiJS region textures
-- Serialized texture upload/unload with observed 32 KiB-to-zero ownership accounting
-- Cross-chunk tall-structure overlap fixture with depth/bias regression coverage
-- Twenty-cycle traversal run showing bounded forced-GC heap after warm-up
+- Serialized texture upload/unload with observed 77 KiB-to-zero ownership accounting
+- Cross-chunk tall-structure, actor, and vehicle overlap fixture with depth/bias regression coverage
+- Accepted shared world-object depth phase and manifest-authored render parts in ADR 0003
+- Separately trimmed back/front texture parts with stable anchors and placement-level picking
+- Dense fixture upgraded to 334 visible real sprites from 6,400 placements
+- Twenty-cycle traversal run showing 51,016 bytes of forced-GC heap growth during cycles 11–20
 
-The geometric redraw and technical texture lifecycle provisionally pass. Portable GPU allocation, dynamic actor/vehicle occlusion around tall structures, multi-hour stability, and representative animated density remain unapproved.
+Phase 1 exit review: accepted on 2026-08-03. No fundamental anchor or overlap issue remains in the chosen model; distant traversal releases chunk and texture ownership; real-sprite density passes the desktop redraw budget; and invalid content failures are actionable. Portable browser-reported GPU allocation is unavailable, so the accepted technical proxy is atlas RGBA accounting plus release-to-zero verification. Animation cost, simulation cost, production atlases, broader browser coverage, and multi-hour stability remain explicit Phase 3 gates rather than blockers for the static gray-box architecture.
 
 ## Phase 2 — Art-direction scale kit
+
+Status: Next
 
 Deliverables:
 
@@ -120,4 +125,4 @@ Deliverables:
 
 ## Next working session
 
-The next step is not production art. Define and prove explicit occlusion slices for actors and vehicles passing behind tall structures, exercise trimmed atlas regions, then run a Phase 1 exit review before beginning the art-direction scale kit.
+Begin the bounded Phase 2 scale kit without expanding into city production: define scale references and acceptance rules for one person, one vehicle, one sidewalk/lane section, one floor/door module, and one tree. Approve palette and lighting constraints before drawing the intersection and small-building kits.

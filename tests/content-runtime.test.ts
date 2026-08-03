@@ -6,6 +6,7 @@ import {
   ContentValidationError,
   HttpAssetRepository,
   HttpWorldRepository,
+  validateAssetManifest,
   validateWorldChunk,
   validateWorldIndex,
 } from '@pixel-city/content';
@@ -83,6 +84,7 @@ describe('prototype content runtime contracts', () => {
     expect(registry.loadedBundleIds).toEqual(['prototype.placeholders.v1']);
     expect(registry.getBundleReferenceCount('prototype.placeholders.v1')).toBe(1);
     expect(registry.getAsset('prototype.building.marker.v1')?.defaultLayer).toBe('structure');
+    expect(registry.getAsset('prototype.building.marker.v1')?.renderParts).toHaveLength(2);
     expect(requests).toEqual([
       '/prototype/assets/catalog.json',
       '/prototype/assets/bundles/prototype.placeholders.v1.bundle.json',
@@ -134,6 +136,17 @@ describe('prototype content runtime contracts', () => {
     document.chunks.push(document.chunks[0]);
 
     expect(() => validateWorldIndex(document, 'duplicate-world.json')).toThrow(
+      ContentValidationError,
+    );
+  });
+
+  it('rejects duplicate authored render-part IDs', async () => {
+    const document = (await readJson(
+      'worlds/prototype/assets/manifests/prototype.building.marker.v1.asset.json',
+    )) as { renderParts: unknown[] };
+    document.renderParts.push(document.renderParts[0]);
+
+    expect(() => validateAssetManifest(document, 'duplicate-render-parts.json')).toThrow(
       ContentValidationError,
     );
   });

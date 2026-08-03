@@ -78,7 +78,8 @@ let renderStats: GrayboxRenderStats = {
 
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
   if (denseObjectCount !== undefined) {
-    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${fixtureLabel} ${renderStats.visiblePlacements.toLocaleString()}/${denseObjectCount.toLocaleString()} visible · ${renderStats.redrawDurationMs.toFixed(1)} ms`;
+    const textureKiB = renderStats.estimatedTextureBytes / 1024;
+    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${fixtureLabel} ${renderStats.visiblePlacements.toLocaleString()}/${denseObjectCount.toLocaleString()} visible · ${renderStats.texturedPlacements.toLocaleString()} textured · ${textureKiB.toFixed(0)} KiB · ${renderStats.redrawDurationMs.toFixed(1)} ms`;
     return;
   }
 
@@ -150,6 +151,17 @@ try {
     if (fixtureName === 'occlusion') {
       camera = { target: { x: 31, y: 16, z: 0 }, zoom: 2 };
       renderer.setCamera(camera);
+    }
+    if (fixtureName === 'dense') {
+      const assetRegistry = new AssetRegistry(
+        new HttpAssetRepository(),
+        new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
+      );
+      const bundleIds = ['prototype.placeholders.v1'];
+      await assetRegistry.synchronizeBundleOwner('dense-fixture', bundleIds);
+      await renderer.synchronizeTextureBundles(
+        createGrayboxTextureBundles(bundleIds, assetRegistry),
+      );
     }
     fixtureLabel = fixtureName ?? 'fixture';
     denseObjectCount = fixture.reduce((count, chunk) => count + chunk.placements.length, 0);

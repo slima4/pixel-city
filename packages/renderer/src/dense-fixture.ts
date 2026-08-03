@@ -73,6 +73,10 @@ export function createDenseGrayboxFixture(
             anchor: { x: 32, y: 112 },
             visualBounds: { x: 0, y: 0, width: 64, height: 128 },
             interactionBounds: { x: 0, y: 0, width: 64, height: 128 },
+            frame: {
+              atlasId: 'prototype.placeholders.v1',
+              regionId: 'block_marker',
+            },
             tags: ['dense-fixture', kind],
           });
         }

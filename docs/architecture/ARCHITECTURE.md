@@ -122,20 +122,20 @@ The renderer receives projection-neutral world coordinates but the first impleme
 - Camera pan and discrete or constrained zoom levels
 - View-frustum/chunk culling
 - Observable source/visible/culled counts and redraw duration
-- Stable sorting based on layer, ground position, elevation, and explicit local bias
+- Stable sorting based on render phase, ground position, elevation, and explicit local bias
 - Sprite pooling or equivalent low-allocation reuse
 - Texture atlas loading by bundle
 - Explicit bundle owners; resources remain retained while any owner references them and are released at zero owners
 - Serialized texture synchronization so stale camera snapshots cannot race image upload against unload
 - Debug overlays independent of production art
 
-Suggested sort tuple, compared from left to right:
+Accepted sort tuple, compared from left to right (see [`ADR 0003`](decisions/0003-world-object-depth-and-occlusion-parts.md)):
 
 ```text
-(renderLayer, worldX + worldY, elevation, worldY, sortBias, stableEntityId)
+(renderPhase, worldX + worldY, elevation, worldY, sortBias, renderLayer, stableRenderId)
 ```
 
-This tuple is a baseline. Overlapping tall objects must be tested in the prototype before it becomes final.
+Ground props, structures, vehicles, and actors share the world-object phase so depth can move them behind or in front of one another. Tall or multi-cell assets may contribute manifest-authored render parts at explicit sort offsets while retaining one placement identity.
 
 ## 9. Data pipeline
 
