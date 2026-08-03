@@ -15,9 +15,17 @@ export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
           kind: 'building',
           renderLayer: 'structure',
           sortBias: 100,
-          footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
+          // 126px-wide art spans a 2×2 cell block (2 cells × 64px tile width).
+          footprint: [
+            { x: 0, y: 0, occupancy: 'solid' },
+            { x: 1, y: 0, occupancy: 'solid' },
+            { x: 0, y: 1, occupancy: 'solid' },
+            { x: 1, y: 1, occupancy: 'solid' },
+          ],
           logicalSize: { width: 126, height: 128 },
-          anchor: { x: 63, y: 126 },
+          // Anchor = art pixel over the 2×2 block center: base tip 126 minus
+          // the 32px half-height of a 2×2 iso diamond.
+          anchor: { x: 63, y: 94 },
           visualBounds: { x: 0, y: 0, width: 126, height: 128 },
           interactionBounds: { x: 0, y: 0, width: 126, height: 128 },
           frame: { atlasId: 'prototype.pixelart.v1', regionId: 'corner_store' },
@@ -35,9 +43,16 @@ export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
           kind: 'building',
           renderLayer: 'structure',
           sortBias: 110,
-          footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
+          // Tower art is ~1.7 cells wide; authored as 2×2 until the sprite is
+          // redrawn to the exact 128px block width.
+          footprint: [
+            { x: 0, y: 0, occupancy: 'solid' },
+            { x: 1, y: 0, occupancy: 'solid' },
+            { x: 0, y: 1, occupancy: 'solid' },
+            { x: 1, y: 1, occupancy: 'solid' },
+          ],
           logicalSize: { width: 107, height: 220 },
-          anchor: { x: 53, y: 218 },
+          anchor: { x: 53, y: 186 },
           visualBounds: { x: 0, y: 0, width: 107, height: 220 },
           interactionBounds: { x: 0, y: 0, width: 107, height: 220 },
           frame: {

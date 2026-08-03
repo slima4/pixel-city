@@ -25,6 +25,7 @@ import type {
   GrayboxChunk,
   GrayboxDebugOverlays,
   GrayboxDynamicLight,
+  GrayboxFootprintCell,
   GrayboxHitTarget,
   GrayboxLightingState,
   GrayboxPlacement,
@@ -166,17 +167,56 @@ function footprintCentroid(placement: Readonly<GrayboxPlacement>): Point2D {
   };
 }
 
-function cellCorners(
+function blockCorners(
   origin: Readonly<WorldPoint>,
+  widthCells: number,
+  heightCells: number,
   camera: Readonly<CameraState>,
   viewport: Readonly<ViewportSize>,
 ): CellCorners {
   return [
     worldToViewport(origin, camera, viewport, projection),
-    worldToViewport({ ...origin, x: origin.x + 1 }, camera, viewport, projection),
-    worldToViewport({ ...origin, x: origin.x + 1, y: origin.y + 1 }, camera, viewport, projection),
-    worldToViewport({ ...origin, y: origin.y + 1 }, camera, viewport, projection),
+    worldToViewport({ ...origin, x: origin.x + widthCells }, camera, viewport, projection),
+    worldToViewport(
+      { ...origin, x: origin.x + widthCells, y: origin.y + heightCells },
+      camera,
+      viewport,
+      projection,
+    ),
+    worldToViewport({ ...origin, y: origin.y + heightCells }, camera, viewport, projection),
   ];
+}
+
+function cellCorners(
+  origin: Readonly<WorldPoint>,
+  camera: Readonly<CameraState>,
+  viewport: Readonly<ViewportSize>,
+): CellCorners {
+  return blockCorners(origin, 1, 1, camera, viewport);
+}
+
+interface FootprintBounds {
+  readonly minX: number;
+  readonly minY: number;
+  readonly widthCells: number;
+  readonly heightCells: number;
+}
+
+function footprintBounds(footprint: readonly GrayboxFootprintCell[]): FootprintBounds {
+  if (footprint.length === 0) {
+    return { minX: 0, minY: 0, widthCells: 1, heightCells: 1 };
+  }
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const cell of footprint) {
+    minX = Math.min(minX, cell.x);
+    minY = Math.min(minY, cell.y);
+    maxX = Math.max(maxX, cell.x);
+    maxY = Math.max(maxY, cell.y);
+  }
+  return { minX, minY, widthCells: maxX - minX + 1, heightCells: maxY - minY + 1 };
 }
 
 function groundCirclePolygon(
@@ -656,6 +696,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     const placements = sourcePlacements
       .map((placement): PlacementGeometry => {
         const fallbackStyle = placeholderStyle(placement.kind, placement.tags);
+        const bounds = footprintBounds(placement.footprint);
+        // The anchor is the art pixel resting on the footprint-block center,
+        // so anchor.y approximates the structure height above the ground.
         const style =
           placement.frame === undefined
             ? fallbackStyle
@@ -663,19 +706,29 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
                 ...fallbackStyle,
                 heightSteps: Math.max(
                   1,
-                  Math.round(
-                    (placement.anchor.y - WORLD_PROJECTION_CONFIG.tileHeightPixels / 2) /
-                      WORLD_PROJECTION_CONFIG.elevationStepPixels,
-                  ),
+                  Math.round(placement.anchor.y / WORLD_PROJECTION_CONFIG.elevationStepPixels),
                 ),
               };
-        const base = cellCorners(placement.position, this.#camera, viewport);
+        const blockOrigin = {
+          x: placement.position.x + bounds.minX,
+          y: placement.position.y + bounds.minY,
+          z: placement.position.z,
+        };
+        const base = blockCorners(
+          blockOrigin,
+          bounds.widthCells,
+          bounds.heightCells,
+          this.#camera,
+          viewport,
+        );
         const origin = {
           x: (base[0].x + base[2].x) / 2,
           y: (base[0].y + base[2].y) / 2,
         };
-        const top = cellCorners(
-          { ...placement.position, z: placement.position.z + style.heightSteps },
+        const top = blockCorners(
+          { ...blockOrigin, z: blockOrigin.z + style.heightSteps },
+          bounds.widthCells,
+          bounds.heightCells,
           this.#camera,
           viewport,
         );
