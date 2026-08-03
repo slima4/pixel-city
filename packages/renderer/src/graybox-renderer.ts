@@ -1197,7 +1197,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             continue;
           }
           shadowPolygons += 1;
-          const ownerId = placementOwnerIds.get(placement.id) ?? 0;
+          // Fallback 255 is never assigned as a surface owner (tags cycle
+          // 1-254, ground is 0), so a missing entry can never make the
+          // shader treat ground or another building as this caster's own
+          // pixels and drop the shadow.
+          const ownerId = placementOwnerIds.get(placement.id) ?? 255;
           // The hull carries a sloped "shadow ceiling": caster-top height at
           // the base falling to ground at the tip, quantized to one slab per
           // elevation step and drawn as flat fills — gradients would upload

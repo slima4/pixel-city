@@ -16,9 +16,6 @@ export const MAX_SHADOW_CASTING_LIGHTS = 8;
  */
 export const MAX_LIGHTING_HEIGHT_STEPS = 32;
 
-/** Half an elevation step of tolerance in the shadowed-pixel height test. */
-export const LIGHTING_HEIGHT_EPSILON = 0.5 / MAX_LIGHTING_HEIGHT_STEPS;
-
 /** Encodes a world height in elevation steps as a red-channel color. */
 export function encodeHeightColor(heightSteps: number): number {
   const normalized = Math.min(1, Math.max(0, heightSteps / MAX_LIGHTING_HEIGHT_STEPS));

@@ -38,7 +38,6 @@ export {
   encodeCeilingColor,
   encodeHeightColor,
   encodeSurfaceColor,
-  LIGHTING_HEIGHT_EPSILON,
   type LightingSurfaceFace,
   lightWorldPolygon,
   MAX_LIGHTING_HEIGHT_STEPS,
