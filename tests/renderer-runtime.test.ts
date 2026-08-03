@@ -5,8 +5,9 @@ import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixtur
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
 import {
   convexHull,
+  encodeCeilingColor,
   encodeHeightColor,
-  encodeHeightOwnerColor,
+  encodeSurfaceColor,
   lightWorldPolygon,
   MAX_LIGHTING_HEIGHT_STEPS,
   shadowSlicePoints,
@@ -194,8 +195,13 @@ describe('renderer runtime rules', () => {
     expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS)).toBe(0xff0000);
     expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS / 2)).toBe(0x800000);
     expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS * 4)).toBe(0xff0000);
-    expect(encodeHeightOwnerColor(MAX_LIGHTING_HEIGHT_STEPS, 7)).toBe(0xff0700);
-    expect(encodeHeightOwnerColor(0, 255)).toBe(0x00ff00);
+    expect(encodeSurfaceColor(MAX_LIGHTING_HEIGHT_STEPS, 7, 'flat')).toBe(0xff0700);
+    expect(encodeSurfaceColor(MAX_LIGHTING_HEIGHT_STEPS, 7, 'wallX')).toBe(0xff0780);
+    expect(encodeSurfaceColor(0, 255, 'wallY')).toBe(0x00ffff);
+    expect(encodeCeilingColor(MAX_LIGHTING_HEIGHT_STEPS, 7, -1, -1)).toBe(0xff0700);
+    expect(encodeCeilingColor(MAX_LIGHTING_HEIGHT_STEPS, 7, 1, -0.5)).toBe(0xff0755);
+    expect(encodeCeilingColor(MAX_LIGHTING_HEIGHT_STEPS, 7, -0.5, 1)).toBe(0xff07aa);
+    expect(encodeCeilingColor(MAX_LIGHTING_HEIGHT_STEPS, 7, 0.5, 0.5)).toBe(0xff07ff);
   });
 
   it('sweeps footprint corners between two shadow slice distances', () => {

@@ -35,9 +35,11 @@ export {
 } from './graybox-renderer.js';
 export {
   convexHull,
+  encodeCeilingColor,
   encodeHeightColor,
-  encodeHeightOwnerColor,
+  encodeSurfaceColor,
   LIGHTING_HEIGHT_EPSILON,
+  type LightingSurfaceFace,
   lightWorldPolygon,
   MAX_LIGHTING_HEIGHT_STEPS,
   MAX_SHADOW_CASTING_LIGHTS,

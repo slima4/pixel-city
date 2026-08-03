@@ -20,13 +20,26 @@ void main() {
   vec4 ceiling = texture(uShadowCeiling, mapPosition);
   vec4 surface = texture(uHeightMap, mapPosition);
   bool selfOwned = abs(ceiling.g - surface.g) < 0.002;
-  // Quantize both heights to whole elevation steps before comparing; raw
-  // 8-bit gradient values flip against the slab ceilings every few rows and
-  // striped shadow boundaries across walls.
+  // Quantize both heights to whole elevation steps before comparing so the
+  // test cannot flicker between adjacent rows of the height map.
   float surfaceSteps = floor(surface.r * uShadowParams.y + 0.5);
   float ceilingSteps = floor(ceiling.r * uShadowParams.y + 0.5);
+  // A wall receives a cast shadow only when it faces the light. The visible
+  // walls have +x / +y normals; the ceiling's blue channel carries the
+  // shadow travel-direction sign bits, and light travelling toward positive
+  // x (or y) arrives from behind the matching wall.
+  int directionBits = int(ceiling.b * 3.0 + 0.5);
+  bool travelXPositive = (directionBits & 1) == 1;
+  bool travelYPositive = (directionBits & 2) == 2;
+  bool faceReceives = surface.b < 0.25
+    ? true
+    : surface.b < 0.75
+      ? !travelXPositive
+      : !travelYPositive;
   float shadowed =
-    ceiling.a > 0.001 && !selfOwned && ceilingSteps > surfaceSteps ? uShadowParams.x : 0.0;
+    ceiling.a > 0.001 && !selfOwned && faceReceives && ceilingSteps > surfaceSteps
+      ? uShadowParams.x
+      : 0.0;
   finalColor = light * (1.0 - shadowed);
 }
 `;

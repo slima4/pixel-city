@@ -12,7 +12,6 @@ import {
   Application,
   Assets,
   Container,
-  FillGradient,
   Graphics,
   Rectangle,
   RenderTexture,
@@ -40,7 +39,8 @@ import type {
 import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './graybox-contracts.js';
 import {
   convexHull,
-  encodeHeightOwnerColor,
+  encodeCeilingColor,
+  encodeSurfaceColor,
   lightWorldPolygon,
   MAX_LIGHTING_HEIGHT_STEPS,
   shadowProjection,
@@ -106,6 +106,8 @@ interface PlacementGeometry {
   readonly polygon: readonly Point2D[];
   readonly visualBounds: ScreenRectangle;
   readonly origin: Point2D;
+  readonly blockOrigin: WorldPoint;
+  readonly bounds: FootprintBounds;
 }
 
 interface NormalizedRenderPart {
@@ -355,7 +357,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #heightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #heightMapRoot = new Container();
   readonly #heightMapGeometry = new Graphics();
-  readonly #gradientCache = new Map<string, FillGradient>();
   #heightMapKey: string | undefined;
   #chunkRevision = 0;
   readonly #lightMapRoot = new Container();
@@ -622,17 +623,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     }
   }
 
-  // Gradient fills upload a texture per instance, so per-frame allocation is
-  // a GPU churn hotspot; identical ramps are shared across frames instead.
-  #cachedGradient(key: string, create: () => FillGradient): FillGradient {
-    let gradient = this.#gradientCache.get(key);
-    if (gradient === undefined) {
-      gradient = create();
-      this.#gradientCache.set(key, gradient);
-    }
-    return gradient;
-  }
-
   #textureRegion(
     frame: Readonly<{ atlasId: string; regionId: string }>,
   ): { readonly texture: Texture; readonly pixelRatio: number } | undefined {
@@ -649,14 +639,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   #redraw(): void {
     const redrawStarted = performance.now();
     const viewport = this.viewport;
-    // Purge between frames only, so fills recorded this frame never lose
-    // their gradient texture mid-render.
-    if (this.#gradientCache.size > 384) {
-      for (const gradient of this.#gradientCache.values()) {
-        gradient.destroy();
-      }
-      this.#gradientCache.clear();
-    }
     const centerChunkX = Math.floor(this.#camera.target.x / WORLD_CHUNK_SIZE_CELLS);
     const centerChunkY = Math.floor(this.#camera.target.y / WORLD_CHUNK_SIZE_CELLS);
     const minimumX = (centerChunkX - visibleChunkRadius) * WORLD_CHUNK_SIZE_CELLS;
@@ -798,6 +780,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           base,
           top,
           origin,
+          blockOrigin,
+          bounds,
           polygon: cuboidSilhouette(base, top),
           visualBounds: screenBounds(
             placement.logicalSize,
@@ -1122,45 +1106,47 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         }
       }
 
-      // Screen-space height map: each placement's silhouette is filled with a
-      // vertical gradient encoding world height (ground at the base, top
-      // height at the roof) plus its owner tag, drawn in paint order so the
-      // nearest surface wins per pixel — the receiver term of the shadow
-      // height test. Light changes leave it untouched; only camera, chunk,
-      // or resize invalidate.
+      // Screen-space height map: each placement's cuboid is drawn as flat
+      // per-step wall slabs (a canvas gradient would dither and stripe the
+      // shadow test) plus a top face, encoding surface height, owner tag,
+      // and face orientation, in paint order so the nearest surface wins per
+      // pixel — the receiver term of the shadow height test. Light changes
+      // leave it untouched; only camera, chunk, or resize invalidate.
       const heightMapKey = `${this.#camera.target.x}:${this.#camera.target.y}:${this.#camera.zoom}:${this.#chunkRevision}:${lightMapWidth}:${lightMapHeight}`;
       if (shadowLights.length > 0 && this.#heightMapKey !== heightMapKey) {
         this.#heightMapKey = heightMapKey;
         this.#heightMapGeometry.clear();
-        for (const { placement, style, origin, top, polygon } of orderedGeometries.values()) {
+        for (const { placement, style, top, blockOrigin, bounds } of orderedGeometries.values()) {
           if (heightlessRenderLayers.has(placement.renderLayer)) {
             continue;
           }
           const ownerId = placementOwnerIds.get(placement.id) ?? 0;
-          const topCenterY = (top[0].y + top[2].y) / 2;
-          const gradientKey = `h:${Math.round(origin.x)}:${Math.round(origin.y)}:${Math.round(topCenterY)}:${placement.position.z}:${style.heightSteps}:${ownerId}`;
-          this.#heightMapGeometry.poly(polygonPoints(polygon)).fill(
-            this.#cachedGradient(
-              gradientKey,
-              () =>
-                new FillGradient({
-                  type: 'linear',
-                  textureSpace: 'global',
-                  start: { x: origin.x, y: origin.y },
-                  end: { x: origin.x, y: topCenterY },
-                  colorStops: [
-                    { offset: 0, color: encodeHeightOwnerColor(placement.position.z, ownerId) },
-                    {
-                      offset: 1,
-                      color: encodeHeightOwnerColor(
-                        placement.position.z + style.heightSteps,
-                        ownerId,
-                      ),
-                    },
-                  ],
-                }),
-            ),
+          let lower = blockCorners(
+            blockOrigin,
+            bounds.widthCells,
+            bounds.heightCells,
+            this.#camera,
+            viewport,
           );
+          for (let step = 0; step < style.heightSteps; step += 1) {
+            const upper = blockCorners(
+              { ...blockOrigin, z: blockOrigin.z + step + 1 },
+              bounds.widthCells,
+              bounds.heightCells,
+              this.#camera,
+              viewport,
+            );
+            const slabHeight = blockOrigin.z + step + 1;
+            this.#heightMapGeometry
+              .poly(polygonPoints([lower[1], lower[2], upper[2], upper[1]]))
+              .fill({ color: encodeSurfaceColor(slabHeight, ownerId, 'wallX') })
+              .poly(polygonPoints([lower[2], lower[3], upper[3], upper[2]]))
+              .fill({ color: encodeSurfaceColor(slabHeight, ownerId, 'wallY') });
+            lower = upper;
+          }
+          this.#heightMapGeometry.poly(polygonPoints(top)).fill({
+            color: encodeSurfaceColor(blockOrigin.z + style.heightSteps, ownerId, 'flat'),
+          });
         }
         this.#app.renderer.render({
           container: this.#heightMapRoot,
@@ -1256,7 +1242,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             );
             ceilingSlices.push({
               ceiling: ceilingSteps,
-              color: encodeHeightOwnerColor(ceilingSteps, ownerId),
+              color: encodeCeilingColor(
+                ceilingSteps,
+                ownerId,
+                vector.directionX,
+                vector.directionY,
+              ),
               points: polygonPoints(slicePolygon),
             });
           }

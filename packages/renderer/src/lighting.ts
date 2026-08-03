@@ -26,14 +26,49 @@ export function encodeHeightColor(heightSteps: number): number {
 }
 
 /**
- * Encodes a world height plus an owner tag in the green channel. The shadow
- * shader skips pixels whose surface owner matches the shadow's caster, which
- * replaces per-caster inverse masks for self-shadow exclusion. Tags cycle
- * through 1-254 (0 is reserved for ground), so scenes beyond 254 visible
- * casters may rarely alias two owners.
+ * Surface orientation tags for the height map's blue channel. Walls receive a
+ * cast shadow only when they face the light; the camera-visible wall of a
+ * building whose shadow arrives from behind must stay untouched.
  */
-export function encodeHeightOwnerColor(heightSteps: number, ownerId: number): number {
-  return encodeHeightColor(heightSteps) | ((ownerId & 0xff) << 8);
+export type LightingSurfaceFace = 'flat' | 'wallX' | 'wallY';
+
+const faceChannel: Readonly<Record<LightingSurfaceFace, number>> = {
+  flat: 0x00,
+  wallX: 0x80,
+  wallY: 0xff,
+};
+
+/**
+ * Encodes a visible surface for the height map: world height in red, an
+ * owner tag in green, and the face orientation in blue. The shadow shader
+ * skips pixels whose owner matches the shadow's caster (replacing per-caster
+ * inverse masks) and skips walls that face away from the light. Owner tags
+ * cycle through 1-254 (0 is reserved for ground), so scenes beyond 254
+ * visible casters may rarely alias two owners.
+ */
+export function encodeSurfaceColor(
+  heightSteps: number,
+  ownerId: number,
+  face: LightingSurfaceFace,
+): number {
+  return encodeHeightColor(heightSteps) | ((ownerId & 0xff) << 8) | faceChannel[face];
+}
+
+/**
+ * Encodes a shadow-ceiling slice: ceiling height in red, the caster's owner
+ * tag in green, and the shadow's ground-plane travel-direction sign bits in
+ * blue (bit 0: x positive, bit 1: y positive), quantized to 0, 1/3, 2/3, 1.
+ */
+export function encodeCeilingColor(
+  heightSteps: number,
+  ownerId: number,
+  directionX: number,
+  directionY: number,
+): number {
+  const directionBits = (directionX > 0 ? 1 : 0) | (directionY > 0 ? 2 : 0);
+  return (
+    encodeHeightColor(heightSteps) | ((ownerId & 0xff) << 8) | Math.round((directionBits * 255) / 3)
+  );
 }
 
 const colorPattern = /^#[0-9a-fA-F]{6}$/;
