@@ -179,6 +179,28 @@ function cellCorners(
   ];
 }
 
+function groundCirclePolygon(
+  center: Readonly<WorldPoint>,
+  radiusCells: number,
+  camera: Readonly<CameraState>,
+  viewport: Readonly<ViewportSize>,
+  segments = 16,
+): readonly Point2D[] {
+  return Array.from({ length: segments }, (_, index) => {
+    const angle = (index / segments) * Math.PI * 2;
+    return worldToViewport(
+      {
+        x: center.x + Math.cos(angle) * radiusCells,
+        y: center.y + Math.sin(angle) * radiusCells,
+        z: center.z,
+      },
+      camera,
+      viewport,
+      projection,
+    );
+  });
+}
+
 function placeholderStyle(
   kind: GrayboxAssetKind,
   tags: readonly string[] | undefined,
@@ -265,6 +287,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #loadedAreas = new Graphics();
   readonly #fineGrid = new Graphics();
   readonly #chunkGrid = new Graphics();
+  readonly #contactShadows = new Graphics();
   readonly #content = new Container();
   readonly #lightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #lightScratchTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
@@ -312,7 +335,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   constructor(app: Application, camera: Readonly<CameraState>) {
     this.#app = app;
     this.#camera = camera;
-    this.#scene.addChild(this.#loadedAreas, this.#fineGrid, this.#chunkGrid, this.#content);
+    this.#scene.addChild(
+      this.#loadedAreas,
+      this.#fineGrid,
+      this.#chunkGrid,
+      this.#contactShadows,
+      this.#content,
+    );
+    this.#contactShadows.blendMode = 'multiply';
     this.#app.stage.addChild(this.#scene, this.#debug, this.#selection, this.#focusCell);
 
     // Offscreen light-map scenes; rendered manually into the light-map textures.
@@ -537,6 +567,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#loadedAreas.clear();
     this.#fineGrid.clear();
     this.#chunkGrid.clear();
+    this.#contactShadows.clear();
     this.#content.removeChildren();
     this.#lightMapBase.clear();
     this.#lightMapAdditive.clear();
@@ -841,6 +872,33 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           .lineTo(origin.x + 7 + placement.sortBias, origin.y + 7)
           .stroke({ color: '#edf5f2', alpha: 0.9, width: 1 });
       }
+    }
+
+    // Static contact shadow: grounds every solid caster regardless of the
+    // dynamic lights, drawn beneath sprites so it never covers art.
+    for (const { placement } of placements) {
+      if (placement.lighting?.castsShadow !== true) {
+        continue;
+      }
+      const centroid = footprintCentroid(placement);
+      const center = { x: centroid.x, y: centroid.y, z: placement.position.z };
+      const reach = placement.footprint.reduce(
+        (max, cell) =>
+          Math.max(
+            max,
+            Math.hypot(
+              placement.position.x + cell.x + 0.5 - centroid.x,
+              placement.position.y + cell.y + 0.5 - centroid.y,
+            ),
+          ),
+        0,
+      );
+      const radius = reach + 0.9;
+      this.#contactShadows
+        .poly(polygonPoints(groundCirclePolygon(center, radius, this.#camera, viewport)))
+        .fill({ color: '#101820', alpha: 0.12 })
+        .poly(polygonPoints(groundCirclePolygon(center, radius * 0.62, this.#camera, viewport)))
+        .fill({ color: '#101820', alpha: 0.16 });
     }
 
     const activeLights = this.#lighting.lights
