@@ -253,7 +253,7 @@ try {
               color: sunMode === 'east' ? '#ffd27a' : '#ff9566',
               intensity: 0.78,
               radiusCells: 20,
-              castsShadows: false,
+              castsShadows: true,
             },
           ];
     renderer.setLighting({
@@ -377,6 +377,10 @@ try {
             lights: initialLighting.lights.map((light) => ({
               ...light,
               position: { x: 71, y: 75, z: light.position.z },
+              // Multiply compositing needs stronger key light than the old
+              // additive overlay to read against the night ambient base.
+              intensity: 0.9,
+              radiusCells: 6,
             })),
           }
         : initialLighting;
