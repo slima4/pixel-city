@@ -56,8 +56,29 @@ export function validateLightingState(state: Readonly<GrayboxLightingState>): vo
     if (!Number.isFinite(light.intensity) || light.intensity < 0 || light.intensity > 1) {
       issues.push(`light ${light.id} intensity must be between 0 and 1`);
     }
-    if (!Number.isFinite(light.radiusCells) || light.radiusCells <= 0 || light.radiusCells > 64) {
+    if (
+      light.kind !== 'directional' &&
+      (!Number.isFinite(light.radiusCells) || light.radiusCells <= 0 || light.radiusCells > 64)
+    ) {
       issues.push(`light ${light.id} radius must be greater than 0 and at most 64 cells`);
+    }
+    if (light.kind === 'directional') {
+      if (
+        light.direction === undefined ||
+        !Number.isFinite(light.direction.x) ||
+        !Number.isFinite(light.direction.y) ||
+        Math.hypot(light.direction.x, light.direction.y) === 0
+      ) {
+        issues.push(`directional light ${light.id} requires a finite non-zero direction`);
+      }
+      if (
+        light.elevationDegrees !== undefined &&
+        (!Number.isFinite(light.elevationDegrees) ||
+          light.elevationDegrees < 1 ||
+          light.elevationDegrees > 90)
+      ) {
+        issues.push(`directional light ${light.id} elevation must be between 1 and 90 degrees`);
+      }
     }
     if (light.kind === 'spot') {
       if (
@@ -89,6 +110,10 @@ export function lightWorldPolygon(
   radiusCells = light.radiusCells,
   segments = 16,
 ): readonly WorldPoint[] {
+  if (light.kind === 'directional') {
+    // A directional light covers the whole world; it has no influence polygon.
+    return [];
+  }
   if (light.kind === 'spot') {
     const direction = light.direction ?? { x: 1, y: 0 };
     const centerAngle = Math.atan2(direction.y, direction.x);
@@ -134,6 +159,26 @@ export function shadowProjection(
   );
   center.x = origin.x + center.x / footprint.length;
   center.y = origin.y + center.y / footprint.length;
+
+  if (light.kind === 'directional') {
+    // Parallel rays: same direction for every caster, length driven by the
+    // sun's altitude (long at the horizon, short overhead), clamped so dawn
+    // shadows stay bounded and noon shadows never vanish entirely.
+    const direction = light.direction ?? { x: Math.SQRT1_2, y: Math.SQRT1_2 };
+    const magnitude = Math.hypot(direction.x, direction.y) || 1;
+    const elevationRadians = ((light.elevationDegrees ?? 45) * Math.PI) / 180;
+    const cotangent = Math.cos(elevationRadians) / Math.max(Math.sin(elevationRadians), 1e-3);
+    return {
+      center,
+      directionX: direction.x / magnitude,
+      directionY: direction.y / magnitude,
+      lengthCells: Math.min(
+        shadowHeightSteps * 1.6,
+        Math.max(0.4, shadowHeightSteps * 0.5 * cotangent),
+      ),
+    };
+  }
+
   const deltaX = center.x - light.position.x;
   const deltaY = center.y - light.position.y;
   const distance = Math.hypot(deltaX, deltaY);

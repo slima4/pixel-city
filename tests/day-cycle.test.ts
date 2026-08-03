@@ -22,9 +22,17 @@ describe('sampleDayCycle', () => {
     const noon = sampleDayCycle(12);
     expect(noon.sunAboveHorizon).toBe(true);
     expect(noon.sunAzimuthDegrees).toBeCloseTo(90, 5);
-    expect(noon.sunElevationCells).toBeCloseTo(28, 5);
+    expect(noon.sunElevationDegrees).toBeCloseTo(60, 5);
     expect(noon.sunIntensity).toBeCloseTo(0.85, 5);
     expect(noon.ambientIntensity).toBeCloseTo(0.62, 2);
+  });
+
+  it('keeps sun elevation low near the horizon and symmetric across noon', () => {
+    const morning = sampleDayCycle(8);
+    const afternoon = sampleDayCycle(16);
+    expect(morning.sunElevationDegrees).toBeCloseTo(afternoon.sunElevationDegrees, 5);
+    expect(morning.sunElevationDegrees).toBeLessThan(60);
+    expect(sampleDayCycle(6.2).sunElevationDegrees).toBeLessThan(10);
   });
 
   it('sweeps azimuth east to west across daylight hours', () => {

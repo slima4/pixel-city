@@ -985,12 +985,19 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
 
     const activeLights = this.#lighting.lights
       .map((light) => {
-        const polygon = lightWorldPolygon(light).map((point) =>
-          worldToViewport(point, this.#camera, viewport, projection),
-        );
+        const polygon =
+          light.kind === 'directional'
+            ? undefined
+            : lightWorldPolygon(light).map((point) =>
+                worldToViewport(point, this.#camera, viewport, projection),
+              );
         return { light, polygon };
       })
-      .filter(({ polygon }) => polygonIntersectsViewport(polygon, viewport, cullingPaddingPixels));
+      .filter(
+        ({ polygon }) =>
+          polygon === undefined ||
+          polygonIntersectsViewport(polygon, viewport, cullingPaddingPixels),
+      );
     const shadowLights = activeLights.filter(({ light }) => light.castsShadows);
     const emissiveGeometries = placements.filter(
       ({ placement }) => (placement.lighting?.emissive?.intensity ?? 0) > 0,
@@ -1028,6 +1035,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       });
 
       const drawLightBands = (target: Graphics, light: GrayboxDynamicLight): void => {
+        if (light.kind === 'directional') {
+          // Parallel light has no falloff: one uniform fullscreen layer.
+          target.rect(0, 0, viewport.width, viewport.height).fill({
+            color: light.color,
+            alpha: light.intensity,
+          });
+          return;
+        }
         for (let band = this.#lighting.quantizationBands; band >= 1; band -= 1) {
           const radius = light.radiusCells * (band / this.#lighting.quantizationBands);
           const bandPolygon = lightWorldPolygon(light, radius).map((point) =>
@@ -1083,10 +1098,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           }
           const centroid = footprintCentroid(placement);
           const withinInfluence =
-            spotInfluence === undefined
-              ? Math.hypot(centroid.x - light.position.x, centroid.y - light.position.y) <=
-                light.radiusCells
-              : pointInPolygon(centroid, spotInfluence);
+            light.kind === 'directional'
+              ? true
+              : spotInfluence === undefined
+                ? Math.hypot(centroid.x - light.position.x, centroid.y - light.position.y) <=
+                  light.radiusCells
+                : pointInPolygon(centroid, spotInfluence);
           if (!withinInfluence) {
             continue;
           }
@@ -1158,13 +1175,21 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
               viewport,
               projection,
             );
-            const lightCenter = worldToViewport(light.position, this.#camera, viewport, projection);
             const angle = Math.atan2(to.y - from.y, to.x - from.x);
             const headLength = 6;
+            if (light.kind !== 'directional') {
+              const lightCenter = worldToViewport(
+                light.position,
+                this.#camera,
+                viewport,
+                projection,
+              );
+              this.#debug
+                .moveTo(lightCenter.x, lightCenter.y)
+                .lineTo(from.x, from.y)
+                .stroke({ color: light.color, alpha: 0.3, width: 1 });
+            }
             this.#debug
-              .moveTo(lightCenter.x, lightCenter.y)
-              .lineTo(from.x, from.y)
-              .stroke({ color: light.color, alpha: 0.3, width: 1 })
               .moveTo(from.x, from.y)
               .lineTo(to.x, to.y)
               .moveTo(to.x, to.y)
@@ -1225,6 +1250,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
 
     if (this.#debugOverlays.lighting) {
       for (const { light, polygon } of activeLights) {
+        if (polygon === undefined) {
+          continue;
+        }
         const center = worldToViewport(light.position, this.#camera, viewport, projection);
         this.#debug
           .poly(polygonPoints(polygon))

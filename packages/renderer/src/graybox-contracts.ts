@@ -117,14 +117,22 @@ export interface GrayboxAmbientLight {
 
 export interface GrayboxDynamicLight {
   readonly id: string;
-  readonly kind: 'point' | 'spot';
+  readonly kind: 'point' | 'spot' | 'directional';
+  /** Ignored for directional lights, which have no falloff or origin. */
   readonly position: WorldPoint;
   readonly color: string;
   readonly intensity: number;
+  /** Ignored for directional lights. */
   readonly radiusCells: number;
   readonly castsShadows: boolean;
+  /**
+   * Spot: cone axis. Directional: ground-plane direction the light travels
+   * (shadows extend this way). Required for both kinds.
+   */
   readonly direction?: Readonly<{ x: number; y: number }>;
   readonly coneAngleDegrees?: number;
+  /** Directional only: sun altitude above the horizon, 1-90 degrees. */
+  readonly elevationDegrees?: number;
 }
 
 export interface GrayboxLightingState {

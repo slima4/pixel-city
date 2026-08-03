@@ -12,7 +12,8 @@ export interface DayCycleSample {
   readonly timeHours: number;
   readonly sunAboveHorizon: boolean;
   readonly sunAzimuthDegrees: number;
-  readonly sunElevationCells: number;
+  /** Sun altitude above the horizon for a directional light, 0-60 degrees. */
+  readonly sunElevationDegrees: number;
   readonly sunIntensity: number;
   readonly sunColor: string;
   readonly ambientColor: string;
@@ -37,8 +38,7 @@ const ambientKeyframes: readonly AmbientKeyframe[] = [
 
 const SUN_HORIZON_COLOR = '#ff9566';
 const SUN_NOON_COLOR = '#ffe9b8';
-const SUN_BASE_ELEVATION_CELLS = 4;
-const SUN_NOON_EXTRA_ELEVATION_CELLS = 24;
+const SUN_NOON_ELEVATION_DEGREES = 60;
 const SUN_PEAK_INTENSITY = 0.85;
 
 function hexChannel(color: string, index: number): number {
@@ -107,7 +107,7 @@ export function sampleDayCycle(timeHours: number): DayCycleSample {
     timeHours: time,
     sunAboveHorizon,
     sunAzimuthDegrees: Math.max(0, Math.min(1, dayRatio)) * 180,
-    sunElevationCells: SUN_BASE_ELEVATION_CELLS + arc * SUN_NOON_EXTRA_ELEVATION_CELLS,
+    sunElevationDegrees: arc * SUN_NOON_ELEVATION_DEGREES,
     sunIntensity: Math.min(1, arc * SUN_PEAK_INTENSITY),
     sunColor: mixHexColors(SUN_HORIZON_COLOR, SUN_NOON_COLOR, arc),
     ambientColor: ambient.color,

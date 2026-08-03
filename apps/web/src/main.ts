@@ -119,18 +119,13 @@ let renderStats: GrayboxRenderStats = {
 };
 let interactiveLighting: GrayboxLightingState | undefined;
 let baseFixtureLights: readonly GrayboxDynamicLight[] = [];
-let sunOrbitCenter = { x: 0, y: 0 };
 let interactiveLightBounds = { min: -8, max: 24 };
-const SUN_ORBIT_DISTANCE_CELLS = 21;
 const lightSettings = {
   sun: {
     enabled: initialSunMode !== 'night',
     azimuthDegrees: initialSunMode === 'west' ? 180 : 0,
-    elevationCells: 14,
+    elevationDegrees: 35,
     intensity: 0.78,
-    // Must cover the 21-cell sun orbit plus the scene around its center, or
-    // casters drift out of the sun's influence across the day.
-    radiusCells: 30,
     color: initialSunMode === 'west' ? '#ff9566' : '#ffd27a',
     castsShadows: true,
   },
@@ -177,9 +172,8 @@ function setLightValue(key: string, value: string): void {
 function formatLightSetting(path: string, value: number): string {
   switch (path) {
     case 'sun.azimuthDegrees':
+    case 'sun.elevationDegrees':
       return `${value.toFixed(0)}°`;
-    case 'sun.elevationCells':
-    case 'sun.radiusCells':
     case 'quantizationBands':
       return value.toFixed(0);
     case 'cursor.radiusCells':
@@ -211,7 +205,7 @@ function updateDebugLight(): void {
     'sun',
     sun === undefined
       ? 'off'
-      : `x ${sun.position.x.toFixed(1)} · y ${sun.position.y.toFixed(1)} · z ${sun.position.z.toFixed(1)}`,
+      : `directional · az ${lightSettings.sun.azimuthDegrees.toFixed(0)}° · alt ${lightSettings.sun.elevationDegrees.toFixed(0)}°`,
   );
   setLightValue(
     'cursor',
@@ -365,15 +359,17 @@ try {
         ? [
             {
               id: 'debug.sun',
-              kind: 'point' as const,
-              position: {
-                x: sunOrbitCenter.x + Math.cos(azimuthRadians) * SUN_ORBIT_DISTANCE_CELLS,
-                y: sunOrbitCenter.y + Math.sin(azimuthRadians) * SUN_ORBIT_DISTANCE_CELLS,
-                z: lightSettings.sun.elevationCells,
+              kind: 'directional' as const,
+              position: { x: 0, y: 0, z: 0 },
+              // Light travels away from the sun's compass position.
+              direction: {
+                x: -Math.cos(azimuthRadians),
+                y: -Math.sin(azimuthRadians),
               },
+              elevationDegrees: Math.max(1, lightSettings.sun.elevationDegrees),
               color: lightSettings.sun.color,
               intensity: lightSettings.sun.intensity,
-              radiusCells: lightSettings.sun.radiusCells,
+              radiusCells: 64,
               castsShadows: lightSettings.sun.castsShadows,
             },
           ]
@@ -399,14 +395,11 @@ try {
         case 'sun.azimuthDegrees':
           input.value = String(lightSettings.sun.azimuthDegrees);
           break;
-        case 'sun.elevationCells':
-          input.value = String(lightSettings.sun.elevationCells);
+        case 'sun.elevationDegrees':
+          input.value = String(lightSettings.sun.elevationDegrees);
           break;
         case 'sun.intensity':
           input.value = String(lightSettings.sun.intensity);
-          break;
-        case 'sun.radiusCells':
-          input.value = String(lightSettings.sun.radiusCells);
           break;
         case 'sun.color':
           input.value = lightSettings.sun.color;
@@ -465,7 +458,7 @@ try {
     const sample = sampleDayCycle(cycleTimeHours);
     lightSettings.sun.enabled = sample.sunAboveHorizon;
     lightSettings.sun.azimuthDegrees = Math.round(sample.sunAzimuthDegrees * 10) / 10;
-    lightSettings.sun.elevationCells = Math.round(sample.sunElevationCells * 10) / 10;
+    lightSettings.sun.elevationDegrees = Math.round(sample.sunElevationDegrees * 10) / 10;
     lightSettings.sun.intensity = Math.round(sample.sunIntensity * 100) / 100;
     lightSettings.sun.color = sample.sunColor;
     lightSettings.ambient = {
@@ -532,14 +525,11 @@ try {
       case 'sun.azimuthDegrees':
         lightSettings.sun.azimuthDegrees = numeric;
         break;
-      case 'sun.elevationCells':
-        lightSettings.sun.elevationCells = numeric;
+      case 'sun.elevationDegrees':
+        lightSettings.sun.elevationDegrees = numeric;
         break;
       case 'sun.intensity':
         lightSettings.sun.intensity = numeric;
-        break;
-      case 'sun.radiusCells':
-        lightSettings.sun.radiusCells = numeric;
         break;
       case 'sun.color':
         lightSettings.sun.color = input.value;
@@ -590,7 +580,7 @@ try {
     } else {
       lightSettings.sun.enabled = true;
       lightSettings.sun.azimuthDegrees = mode === 'east' ? 0 : 180;
-      lightSettings.sun.elevationCells = 14;
+      lightSettings.sun.elevationDegrees = 35;
       lightSettings.sun.intensity = 0.78;
       lightSettings.sun.color = mode === 'east' ? '#ffd27a' : '#ff9566';
       lightSettings.ambient =
@@ -719,7 +709,6 @@ try {
         : initialLighting;
       renderer.setLighting(interactiveLighting);
       baseFixtureLights = interactiveLighting.lights.slice(1);
-      sunOrbitCenter = { x: camera.target.x, y: camera.target.y };
       const cursorSeed = interactiveLighting.lights[0];
       if (cursorSeed !== undefined) {
         lightSettings.cursor.intensity = cursorSeed.intensity;
