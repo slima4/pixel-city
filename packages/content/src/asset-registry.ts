@@ -25,6 +25,10 @@ export class AssetRegistry {
     return this.#assets.get(assetId);
   }
 
+  getBundle(bundleId: string): ResolvedAssetBundle | undefined {
+    return this.#bundles.get(bundleId);
+  }
+
   getBundleReferenceCount(bundleId: string): number {
     let references = 0;
     for (const bundleIds of this.#bundleOwners.values()) {

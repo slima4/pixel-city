@@ -53,6 +53,8 @@ pnpm dev
 
 Open `http://localhost:5173/?fixture=dense` to run the deterministic 6,400-object gray-box stress scene. Add `&benchmark=1` for the 30-redraw measurement. The debug panel independently switches the coordinate grid, chunk boundaries, anchors, footprints, visual/interaction bounds, and sort markers.
 
+Open `http://localhost:5173/?fixture=occlusion` for the cross-chunk tall-object ordering scene. Regenerate the deterministic technical PNG with `pnpm generate:placeholders`; its dimensions and SHA-256 are enforced by tests.
+
 Quality checks:
 
 ```sh

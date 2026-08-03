@@ -4,7 +4,7 @@
   "image": "prototype.placeholders.v1.png",
   "size": { "width": 64, "height": 128 },
   "pixelRatio": 1,
-  "contentHash": "graybox-metadata-v1",
+  "contentHash": "50ad63d291d5b24ebf0b4a5234dc706d4da1516fd780030de113bacff26d53cf",
   "regions": {
     "block_marker": {
       "atlasPosition": { "x": 0, "y": 0 },

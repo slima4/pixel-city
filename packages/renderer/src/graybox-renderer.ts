@@ -8,7 +8,16 @@ import {
   type WorldPoint,
   worldToViewport,
 } from '@pixel-city/domain';
-import { Application, Graphics, TextureStyle } from 'pixi.js';
+import {
+  Application,
+  Assets,
+  Container,
+  Graphics,
+  Rectangle,
+  Sprite,
+  Texture,
+  TextureStyle,
+} from 'pixi.js';
 import { polygonIntersectsViewport } from './culling.js';
 import type {
   GrayboxAssetKind,
@@ -18,6 +27,8 @@ import type {
   GrayboxPlacement,
   GrayboxRenderLayer,
   GrayboxRenderStats,
+  GrayboxTextureAtlas,
+  GrayboxTextureBundle,
   PickResult,
 } from './graybox-contracts.js';
 import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS } from './graybox-contracts.js';
@@ -36,6 +47,7 @@ export interface GrayboxRenderer {
   setChunks(chunks: readonly GrayboxChunk[]): void;
   setDebugOverlays(overlays: Readonly<GrayboxDebugOverlays>): void;
   setSelectedPlacement(id: string | undefined): void;
+  synchronizeTextureBundles(bundles: readonly GrayboxTextureBundle[]): Promise<boolean>;
 }
 
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
@@ -56,6 +68,7 @@ interface PlacementGeometry {
   readonly top: CellCorners;
   readonly polygon: readonly Point2D[];
   readonly visualBounds: ScreenRectangle;
+  readonly origin: Point2D;
 }
 
 interface ScreenRectangle {
@@ -63,6 +76,17 @@ interface ScreenRectangle {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+interface LoadedTextureAtlas {
+  readonly descriptor: GrayboxTextureAtlas;
+  readonly sourceTexture: Texture;
+  readonly regions: ReadonlyMap<string, Texture>;
+}
+
+interface LoadedTextureBundle {
+  readonly descriptor: GrayboxTextureBundle;
+  readonly atlases: readonly LoadedTextureAtlas[];
 }
 
 function addWorldLine(
@@ -177,11 +201,15 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #fineGrid = new Graphics();
   readonly #chunkGrid = new Graphics();
   readonly #content = new Graphics();
+  readonly #spriteContent = new Container();
   readonly #debug = new Graphics();
   readonly #selection = new Graphics();
   readonly #focusCell = new Graphics();
   readonly #resizeListeners = new Set<(viewport: Readonly<ViewportSize>) => void>();
   readonly #statsListeners = new Set<(stats: Readonly<GrayboxRenderStats>) => void>();
+  readonly #textureBundles = new Map<string, LoadedTextureBundle>();
+  readonly #textureInFlight = new Map<string, Promise<void>>();
+  readonly #sprites = new Map<string, Sprite>();
   #camera: Readonly<CameraState>;
   #chunks: readonly GrayboxChunk[] = [];
   #hitTargets: readonly GrayboxHitTarget[] = [];
@@ -192,7 +220,15 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     visiblePlacements: 0,
     culledPlacements: 0,
     redrawDurationMs: 0,
+    texturedPlacements: 0,
+    fallbackPlacements: 0,
+    textureBundles: 0,
+    textureAtlases: 0,
+    estimatedTextureBytes: 0,
   };
+  #textureRevision = 0;
+  #desiredTextureBundleIds = new Set<string>();
+  #textureSynchronization: Promise<void> = Promise.resolve();
 
   constructor(app: Application, camera: Readonly<CameraState>) {
     this.#app = app;
@@ -202,6 +238,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#fineGrid,
       this.#chunkGrid,
       this.#content,
+      this.#spriteContent,
       this.#debug,
       this.#selection,
       this.#focusCell,
@@ -276,6 +313,120 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#redraw();
   }
 
+  async synchronizeTextureBundles(bundles: readonly GrayboxTextureBundle[]): Promise<boolean> {
+    const revision = ++this.#textureRevision;
+    this.#desiredTextureBundleIds = new Set(bundles.map(({ bundleId }) => bundleId));
+    let synchronized = false;
+    const operation = this.#textureSynchronization.then(async () => {
+      if (revision === this.#textureRevision) {
+        await Promise.all(bundles.map((bundle) => this.#ensureTextureBundle(bundle)));
+      }
+      if (revision === this.#textureRevision) {
+        await this.#releaseUndesiredTextureBundles();
+        this.#redraw();
+        synchronized = true;
+      }
+    });
+    this.#textureSynchronization = operation.catch(() => undefined);
+    await operation;
+    return synchronized;
+  }
+
+  async #ensureTextureBundle(bundle: Readonly<GrayboxTextureBundle>): Promise<void> {
+    if (this.#textureBundles.has(bundle.bundleId)) {
+      return;
+    }
+    const existing = this.#textureInFlight.get(bundle.bundleId);
+    if (existing !== undefined) {
+      return existing;
+    }
+
+    const task = this.#loadTextureBundle(bundle).finally(() =>
+      this.#textureInFlight.delete(bundle.bundleId),
+    );
+    this.#textureInFlight.set(bundle.bundleId, task);
+    return task;
+  }
+
+  async #loadTextureBundle(bundle: Readonly<GrayboxTextureBundle>): Promise<void> {
+    const atlases: LoadedTextureAtlas[] = [];
+    try {
+      for (const atlas of bundle.atlases) {
+        const sourceTexture = await Assets.load<Texture>(atlas.imageUrl);
+        if (
+          sourceTexture.width !== atlas.size.width ||
+          sourceTexture.height !== atlas.size.height
+        ) {
+          throw new Error(
+            `Texture atlas ${atlas.atlasId} loaded as ${sourceTexture.width}×${sourceTexture.height}, expected ${atlas.size.width}×${atlas.size.height}.`,
+          );
+        }
+        const regions = new Map<string, Texture>();
+        for (const [regionId, region] of Object.entries(atlas.regions)) {
+          regions.set(
+            regionId,
+            new Texture({
+              source: sourceTexture.source,
+              label: `${atlas.atlasId}:${regionId}`,
+              frame: new Rectangle(
+                region.atlasPosition.x,
+                region.atlasPosition.y,
+                region.packedSize.width,
+                region.packedSize.height,
+              ),
+              orig: new Rectangle(0, 0, region.logicalSize.width, region.logicalSize.height),
+              trim: new Rectangle(
+                region.sourceOffset.x,
+                region.sourceOffset.y,
+                region.packedSize.width,
+                region.packedSize.height,
+              ),
+            }),
+          );
+        }
+        atlases.push({ descriptor: atlas, sourceTexture, regions });
+      }
+      this.#textureBundles.set(bundle.bundleId, { descriptor: bundle, atlases });
+    } catch (error: unknown) {
+      await this.#destroyTextureAtlases(atlases);
+      throw error;
+    }
+  }
+
+  async #releaseUndesiredTextureBundles(): Promise<void> {
+    const releases: Promise<void>[] = [];
+    for (const [bundleId, bundle] of this.#textureBundles) {
+      if (this.#desiredTextureBundleIds.has(bundleId)) {
+        continue;
+      }
+      this.#textureBundles.delete(bundleId);
+      releases.push(this.#destroyTextureAtlases(bundle.atlases));
+    }
+    await Promise.all(releases);
+  }
+
+  async #destroyTextureAtlases(atlases: readonly LoadedTextureAtlas[]): Promise<void> {
+    for (const atlas of atlases) {
+      for (const texture of atlas.regions.values()) {
+        texture.destroy(false);
+      }
+      await Assets.unload(atlas.descriptor.imageUrl);
+    }
+  }
+
+  #textureRegion(
+    frame: Readonly<{ atlasId: string; regionId: string }>,
+  ): { readonly texture: Texture; readonly pixelRatio: number } | undefined {
+    for (const bundle of this.#textureBundles.values()) {
+      const atlas = bundle.atlases.find(({ descriptor }) => descriptor.atlasId === frame.atlasId);
+      const texture = atlas?.regions.get(frame.regionId);
+      if (atlas !== undefined && texture !== undefined) {
+        return { texture, pixelRatio: atlas.descriptor.pixelRatio };
+      }
+    }
+    return undefined;
+  }
+
   #redraw(): void {
     const redrawStarted = performance.now();
     const viewport = this.viewport;
@@ -290,6 +441,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#fineGrid.clear();
     this.#chunkGrid.clear();
     this.#content.clear();
+    this.#spriteContent.removeChildren();
     this.#debug.clear();
     this.#selection.clear();
     this.#focusCell.clear();
@@ -374,8 +526,25 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     );
     const placements = sourcePlacements
       .map((placement): PlacementGeometry => {
-        const style = placeholderStyle(placement.kind, placement.tags);
+        const fallbackStyle = placeholderStyle(placement.kind, placement.tags);
+        const style =
+          placement.frame === undefined
+            ? fallbackStyle
+            : {
+                ...fallbackStyle,
+                heightSteps: Math.max(
+                  1,
+                  Math.round(
+                    (placement.anchor.y - WORLD_PROJECTION_CONFIG.tileHeightPixels / 2) /
+                      WORLD_PROJECTION_CONFIG.elevationStepPixels,
+                  ),
+                ),
+              };
         const base = cellCorners(placement.position, this.#camera, viewport);
+        const origin = {
+          x: (base[0].x + base[2].x) / 2,
+          y: (base[0].y + base[2].y) / 2,
+        };
         const top = cellCorners(
           { ...placement.position, z: placement.position.z + style.heightSteps },
           this.#camera,
@@ -386,8 +555,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           style,
           base,
           top,
+          origin,
           polygon: cuboidSilhouette(base, top),
-          visualBounds: placementScreenBounds(placement, base[0], this.#camera.zoom),
+          visualBounds: placementScreenBounds(placement, origin, this.#camera.zoom),
         };
       })
       .filter(({ polygon, visualBounds }) =>
@@ -400,16 +570,41 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       .toSorted((left, right) => compareRenderOrder(left.placement, right.placement));
 
     const hitTargets: GrayboxHitTarget[] = [];
+    const activeSpriteIds = new Set<string>();
+    let texturedPlacements = 0;
+    let fallbackPlacements = 0;
 
-    for (const { placement, style, base, top, polygon, visualBounds } of placements) {
-      this.#content
-        .poly(polygonPoints([base[1], base[2], top[2], top[1]]))
-        .fill({ color: style.color, alpha: 0.58 })
-        .poly(polygonPoints([base[2], base[3], top[3], top[2]]))
-        .fill({ color: style.color, alpha: 0.76 })
-        .poly(polygonPoints(top))
-        .fill({ color: style.color, alpha: 1 })
-        .stroke({ color: '#0b1216', alpha: 0.8, width: 1 });
+    for (const { placement, style, base, top, polygon, visualBounds, origin } of placements) {
+      const textureRegion =
+        placement.frame === undefined ? undefined : this.#textureRegion(placement.frame);
+      if (textureRegion === undefined) {
+        fallbackPlacements += 1;
+        this.#content
+          .poly(polygonPoints([base[1], base[2], top[2], top[1]]))
+          .fill({ color: style.color, alpha: 0.58 })
+          .poly(polygonPoints([base[2], base[3], top[3], top[2]]))
+          .fill({ color: style.color, alpha: 0.76 })
+          .poly(polygonPoints(top))
+          .fill({ color: style.color, alpha: 1 })
+          .stroke({ color: '#0b1216', alpha: 0.8, width: 1 });
+      } else {
+        texturedPlacements += 1;
+        activeSpriteIds.add(placement.id);
+        let sprite = this.#sprites.get(placement.id);
+        if (sprite === undefined) {
+          sprite = new Sprite({ roundPixels: true });
+          this.#sprites.set(placement.id, sprite);
+        }
+        sprite.texture = textureRegion.texture;
+        sprite.position.set(origin.x, origin.y);
+        sprite.anchor.set(
+          placement.anchor.x / placement.logicalSize.width,
+          placement.anchor.y / placement.logicalSize.height,
+        );
+        sprite.scale.set(this.#camera.zoom / textureRegion.pixelRatio);
+        sprite.tint = style.color;
+        this.#spriteContent.addChild(sprite);
+      }
 
       hitTargets.push({
         result: {
@@ -430,7 +625,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           .stroke({ color: '#f6c453', alpha: 1, width: 3 });
       }
 
-      const origin = worldToViewport(placement.position, this.#camera, viewport, projection);
       if (this.#debugOverlays.anchors) {
         this.#debug
           .moveTo(origin.x - 5, origin.y)
@@ -483,6 +677,13 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       }
     }
 
+    for (const [placementId, sprite] of this.#sprites) {
+      if (!activeSpriteIds.has(placementId)) {
+        this.#sprites.delete(placementId);
+        sprite.destroy(false);
+      }
+    }
+
     this.#hitTargets = hitTargets;
 
     const cellX = Math.floor(this.#camera.target.x);
@@ -502,11 +703,30 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     }
 
     this.#app.renderer.render(this.#app.stage);
+    const textureAtlases = [...this.#textureBundles.values()].reduce(
+      (count, bundle) => count + bundle.atlases.length,
+      0,
+    );
+    const estimatedTextureBytes = [...this.#textureBundles.values()].reduce(
+      (bundleTotal, bundle) =>
+        bundleTotal +
+        bundle.atlases.reduce(
+          (atlasTotal, atlas) =>
+            atlasTotal + atlas.descriptor.size.width * atlas.descriptor.size.height * 4,
+          0,
+        ),
+      0,
+    );
     this.#stats = {
       sourcePlacements: sourcePlacements.length,
       visiblePlacements: placements.length,
       culledPlacements: sourcePlacements.length - placements.length,
       redrawDurationMs: performance.now() - redrawStarted,
+      texturedPlacements,
+      fallbackPlacements,
+      textureBundles: this.#textureBundles.size,
+      textureAtlases,
+      estimatedTextureBytes,
     };
     for (const listener of this.#statsListeners) {
       listener(this.#stats);

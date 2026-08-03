@@ -126,6 +126,7 @@ The renderer receives projection-neutral world coordinates but the first impleme
 - Sprite pooling or equivalent low-allocation reuse
 - Texture atlas loading by bundle
 - Explicit bundle owners; resources remain retained while any owner references them and are released at zero owners
+- Serialized texture synchronization so stale camera snapshots cannot race image upload against unload
 - Debug overlays independent of production art
 
 Suggested sort tuple, compared from left to right:

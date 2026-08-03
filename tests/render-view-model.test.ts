@@ -3,7 +3,10 @@ import { ContentValidationError } from '@pixel-city/content';
 import type { VisibleChunkSnapshot } from '@pixel-city/world';
 import { describe, expect, it } from 'vitest';
 
-import { createGrayboxChunks } from '../apps/web/src/render-view-model.js';
+import {
+  createGrayboxChunks,
+  createGrayboxTextureBundles,
+} from '../apps/web/src/render-view-model.js';
 
 const manifest: AssetManifest = {
   schemaVersion: 1,
@@ -66,8 +69,38 @@ describe('render view-model adapter', () => {
       footprint: manifest.footprint,
       logicalSize: manifest.logicalSize,
       anchor: manifest.anchor,
+      frame: manifest.frame,
       tags: ['commerce', 'corner'],
     });
+  });
+
+  it('resolves atlas image URLs relative to their atlas metadata document', () => {
+    const bundles = createGrayboxTextureBundles(['fixture.block.v1'], {
+      getBundle: () => ({
+        url: new URL('https://example.test/assets/bundles/fixture.block.v1.bundle.json'),
+        bundle: {
+          schemaVersion: 1,
+          bundleId: 'fixture.block.v1',
+          manifestSources: ['../manifests/fixture.cafe.v1.asset.json'],
+          atlasSources: ['../atlases/fixture.atlas.v1.atlas.json'],
+        },
+        manifests: [manifest],
+        atlases: [
+          {
+            schemaVersion: 1,
+            atlasId: 'fixture.atlas.v1',
+            image: 'fixture.atlas.v1.png',
+            size: { width: 64, height: 96 },
+            pixelRatio: 1,
+            regions: {},
+          },
+        ],
+      }),
+    });
+
+    expect(bundles[0]?.atlases[0]?.imageUrl).toBe(
+      'https://example.test/assets/atlases/fixture.atlas.v1.png',
+    );
   });
 
   it('fails actionably when a placement asset is unresolved', () => {

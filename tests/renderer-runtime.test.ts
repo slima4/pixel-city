@@ -3,6 +3,7 @@ import { summarizeDurations } from '../apps/web/src/renderer-benchmark.js';
 import { polygonIntersectsViewport } from '../packages/renderer/src/culling.js';
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
+import { createOcclusionGrayboxFixture } from '../packages/renderer/src/occlusion-fixture.js';
 import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
 import { compareRenderOrder } from '../packages/renderer/src/render-order.js';
 
@@ -130,5 +131,20 @@ describe('renderer runtime rules', () => {
     expect(first).toHaveLength(25);
     expect(firstPlacements).toHaveLength(6_400);
     expect(new Set(firstPlacements.map(({ id }) => id))).toHaveProperty('size', 6_400);
+  });
+
+  it('orders tall overlap cases across chunks, equal depth, and explicit bias', () => {
+    const placements = createOcclusionGrayboxFixture()
+      .flatMap(({ placements: chunkPlacements }) => chunkPlacements)
+      .toSorted(compareRenderOrder);
+
+    expect(placements.map(({ id }) => id)).toEqual([
+      'occlusion.cross-chunk.far',
+      'occlusion.bias.behind',
+      'occlusion.bias.ahead',
+      'occlusion.cross-chunk.near',
+      'occlusion.equal-depth.north',
+      'occlusion.equal-depth.south',
+    ]);
   });
 });

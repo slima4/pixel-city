@@ -52,6 +52,10 @@ export interface GrayboxPlacement {
   readonly anchor: GrayboxPixelPoint;
   readonly visualBounds?: GrayboxPixelRectangle;
   readonly interactionBounds?: GrayboxPixelRectangle;
+  readonly frame?: {
+    readonly atlasId: string;
+    readonly regionId: string;
+  };
   readonly tags?: readonly string[];
 }
 
@@ -84,6 +88,31 @@ export interface GrayboxRenderStats {
   readonly visiblePlacements: number;
   readonly culledPlacements: number;
   readonly redrawDurationMs: number;
+  readonly texturedPlacements: number;
+  readonly fallbackPlacements: number;
+  readonly textureBundles: number;
+  readonly textureAtlases: number;
+  readonly estimatedTextureBytes: number;
+}
+
+export interface GrayboxTextureRegion {
+  readonly atlasPosition: GrayboxPixelPoint;
+  readonly packedSize: GrayboxPixelSize;
+  readonly logicalSize: GrayboxPixelSize;
+  readonly sourceOffset: GrayboxPixelPoint;
+}
+
+export interface GrayboxTextureAtlas {
+  readonly atlasId: string;
+  readonly imageUrl: string;
+  readonly size: GrayboxPixelSize;
+  readonly pixelRatio: number;
+  readonly regions: Readonly<Record<string, GrayboxTextureRegion>>;
+}
+
+export interface GrayboxTextureBundle {
+  readonly bundleId: string;
+  readonly atlases: readonly GrayboxTextureAtlas[];
 }
 
 export const DEFAULT_GRAYBOX_DEBUG_OVERLAYS: GrayboxDebugOverlays = {

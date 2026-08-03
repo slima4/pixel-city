@@ -21,13 +21,14 @@ import {
 import {
   createDenseGrayboxFixture,
   createGrayboxRenderer,
+  createOcclusionGrayboxFixture,
   DEFAULT_GRAYBOX_DEBUG_OVERLAYS,
   type GrayboxDebugOverlays,
   type GrayboxRenderStats,
 } from '@pixel-city/renderer';
 import { VisibleChunkRuntime, type VisibleChunkSnapshot } from '@pixel-city/world';
 
-import { createGrayboxChunks } from './render-view-model.js';
+import { createGrayboxChunks, createGrayboxTextureBundles } from './render-view-model.js';
 import { runRendererBenchmark } from './renderer-benchmark.js';
 import './styles.css';
 
@@ -51,8 +52,9 @@ const selectionStatus = requireElement<HTMLElement>('#selection-status');
 const benchmarkStatus = requireElement<HTMLElement>('#benchmark-status');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const searchParameters = new URLSearchParams(window.location.search);
-const fixtureMode = searchParameters.get('fixture') === 'dense';
-const benchmarkRequested = fixtureMode && searchParameters.get('benchmark') === '1';
+const fixtureName = searchParameters.get('fixture');
+const fixtureMode = fixtureName === 'dense' || fixtureName === 'occlusion';
+const benchmarkRequested = fixtureName === 'dense' && searchParameters.get('benchmark') === '1';
 let camera: CameraState = INITIAL_CAMERA_STATE;
 let activePointerId: number | undefined;
 let chunkSnapshot: VisibleChunkSnapshot = { loaded: [], loadingKeys: [], failures: [] };
@@ -61,23 +63,30 @@ let dragDistance = 0;
 let assetLoadFailure: Error | undefined;
 let loadedBundleCount = 0;
 let denseObjectCount: number | undefined;
+let fixtureLabel = '';
 let renderStats: GrayboxRenderStats = {
   sourcePlacements: 0,
   visiblePlacements: 0,
   culledPlacements: 0,
   redrawDurationMs: 0,
+  texturedPlacements: 0,
+  fallbackPlacements: 0,
+  textureBundles: 0,
+  textureAtlases: 0,
+  estimatedTextureBytes: 0,
 };
 
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
   if (denseObjectCount !== undefined) {
-    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · dense ${renderStats.visiblePlacements.toLocaleString()}/${denseObjectCount.toLocaleString()} visible · ${renderStats.redrawDurationMs.toFixed(1)} ms`;
+    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${fixtureLabel} ${renderStats.visiblePlacements.toLocaleString()}/${denseObjectCount.toLocaleString()} visible · ${renderStats.redrawDurationMs.toFixed(1)} ms`;
     return;
   }
 
   const chunkFailures =
     chunkSnapshot.failures.length > 0 ? ` · ${chunkSnapshot.failures.length} chunk failed` : '';
   const assetFailure = assetLoadFailure === undefined ? '' : ' · asset metadata failed';
-  status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${chunkSnapshot.loaded.length} loaded · ${renderStats.visiblePlacements}/${renderStats.sourcePlacements} visible · ${loadedBundleCount} bundles · ${renderStats.redrawDurationMs.toFixed(1)} ms${chunkFailures}${assetFailure}`;
+  const textureKiB = renderStats.estimatedTextureBytes / 1024;
+  status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${chunkSnapshot.loaded.length} loaded · ${renderStats.visiblePlacements}/${renderStats.sourcePlacements} visible · ${renderStats.texturedPlacements} textured · ${loadedBundleCount} bundles · ${textureKiB.toFixed(0)} KiB · ${renderStats.redrawDurationMs.toFixed(1)} ms${chunkFailures}${assetFailure}`;
 }
 
 function debugOverlayKey(value: string | undefined): keyof GrayboxDebugOverlays | undefined {
@@ -136,9 +145,15 @@ try {
   let synchronizeVisibleChunks = (): void => undefined;
 
   if (fixtureMode) {
-    const denseFixture = createDenseGrayboxFixture();
-    denseObjectCount = denseFixture.reduce((count, chunk) => count + chunk.placements.length, 0);
-    renderer.setChunks(denseFixture);
+    const fixture =
+      fixtureName === 'occlusion' ? createOcclusionGrayboxFixture() : createDenseGrayboxFixture();
+    if (fixtureName === 'occlusion') {
+      camera = { target: { x: 31, y: 16, z: 0 }, zoom: 2 };
+      renderer.setCamera(camera);
+    }
+    fixtureLabel = fixtureName ?? 'fixture';
+    denseObjectCount = fixture.reduce((count, chunk) => count + chunk.placements.length, 0);
+    renderer.setChunks(fixture);
   } else {
     const assetRegistry = new AssetRegistry(
       new HttpAssetRepository(),
@@ -169,6 +184,11 @@ try {
             assetRegistry.pruneUnownedBundles();
             return;
           }
+          const textureBundles = createGrayboxTextureBundles(requiredBundleIds, assetRegistry);
+          const texturesAreCurrent = await renderer.synchronizeTextureBundles(textureBundles);
+          if (!texturesAreCurrent || revision !== renderRevision) {
+            return;
+          }
           renderer.setChunks(createGrayboxChunks(snapshot, assetRegistry));
           loadedBundleCount = assetRegistry.loadedBundleIds.length;
           assetLoadFailure = undefined;
@@ -178,6 +198,7 @@ try {
             return;
           }
           assetLoadFailure = normalizeError(error);
+          void renderer.synchronizeTextureBundles([]);
           renderer.setChunks([]);
           updateStatus();
           console.error('Unable to resolve visible city assets.', assetLoadFailure);

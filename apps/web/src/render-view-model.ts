@@ -1,9 +1,17 @@
-import { type AssetManifest, ContentValidationError } from '@pixel-city/content';
-import type { GrayboxChunk } from '@pixel-city/renderer';
+import {
+  type AssetManifest,
+  ContentValidationError,
+  type ResolvedAssetBundle,
+} from '@pixel-city/content';
+import type { GrayboxChunk, GrayboxTextureBundle } from '@pixel-city/renderer';
 import type { VisibleChunkSnapshot } from '@pixel-city/world';
 
 export interface AssetManifestLookup {
   getAsset(assetId: string): AssetManifest | undefined;
+}
+
+export interface AssetBundleLookup {
+  getBundle(bundleId: string): ResolvedAssetBundle | undefined;
 }
 
 export function createGrayboxChunks(
@@ -55,8 +63,40 @@ export function createGrayboxChunks(
         ...(manifest.interactionBounds === undefined
           ? {}
           : { interactionBounds: manifest.interactionBounds }),
+        frame: manifest.frame,
         tags: [...new Set([...(manifest.tags ?? []), ...(placement.tags ?? [])])],
       };
     }),
   }));
+}
+
+export function createGrayboxTextureBundles(
+  bundleIds: readonly string[],
+  assets: AssetBundleLookup,
+): readonly GrayboxTextureBundle[] {
+  return [...new Set(bundleIds)].map((bundleId) => {
+    const resolved = assets.getBundle(bundleId);
+    if (resolved === undefined) {
+      throw new ContentValidationError('asset registry', [`bundle ${bundleId} is not resolved`]);
+    }
+
+    return {
+      bundleId,
+      atlases: resolved.atlases.map((atlas, index) => {
+        const source = resolved.bundle.atlasSources[index];
+        if (source === undefined) {
+          throw new ContentValidationError(resolved.url.href, [
+            `atlas ${atlas.atlasId} has no source entry`,
+          ]);
+        }
+        return {
+          atlasId: atlas.atlasId,
+          imageUrl: new URL(atlas.image, new URL(source, resolved.url)).href,
+          size: atlas.size,
+          pixelRatio: atlas.pixelRatio,
+          regions: atlas.regions,
+        };
+      }),
+    };
+  });
 }

@@ -58,8 +58,12 @@ Implemented evidence so far:
 - Viewport culling with visible/source counts and redraw timing
 - Reference-counted bundle ownership with verified release after world traversal
 - Repeatable 30-redraw Chrome benchmark and provisional desktop budgets
+- Deterministic hashed PNG atlas rendered through real PixiJS region textures
+- Serialized texture upload/unload with observed 32 KiB-to-zero ownership accounting
+- Cross-chunk tall-structure overlap fixture with depth/bias regression coverage
+- Twenty-cycle traversal run showing bounded forced-GC heap after warm-up
 
-The geometric redraw path provisionally passes its frame budget. Texture upload/release, GPU memory, long-session stability, and representative animated density remain unapproved.
+The geometric redraw and technical texture lifecycle provisionally pass. Portable GPU allocation, dynamic actor/vehicle occlusion around tall structures, multi-hour stability, and representative animated density remain unapproved.
 
 ## Phase 2 — Art-direction scale kit
 
@@ -116,4 +120,4 @@ Deliverables:
 
 ## Next working session
 
-The next step is not production art. Prove tall-object overlap and occlusion cases, replace one geometric marker with a generated placeholder atlas through the real texture upload/release path, measure GPU/heap ownership, and run a longer traversal stability test.
+The next step is not production art. Define and prove explicit occlusion slices for actors and vehicles passing behind tall structures, exercise trimmed atlas regions, then run a Phase 1 exit review before beginning the art-direction scale kit.
