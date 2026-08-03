@@ -12,5 +12,5 @@ export {
   createGrayboxRenderer,
   type GrayboxRenderer,
 } from './graybox-renderer.js';
-export { pointInPolygon } from './picking.js';
+export { cuboidSilhouette, pointInPolygon } from './picking.js';
 export { compareRenderOrder } from './render-order.js';

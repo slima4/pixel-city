@@ -16,7 +16,7 @@ import type {
   GrayboxHitTarget,
   PickResult,
 } from './graybox-contracts.js';
-import { pointInPolygon } from './picking.js';
+import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder } from './render-order.js';
 
 export interface GrayboxRenderer {
@@ -276,7 +276,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         .fill({ color: style.color, alpha: 1 })
         .stroke({ color: '#0b1216', alpha: 0.8, width: 1 });
 
-      const polygon = [base[0], base[1], top[1], top[2], top[3], base[3]];
+      const polygon = cuboidSilhouette(base, top);
       hitTargets.push({
         result: {
           id: placement.id,

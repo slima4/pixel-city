@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
-import { pointInPolygon } from '../packages/renderer/src/picking.js';
+import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
 import { compareRenderOrder } from '../packages/renderer/src/render-order.js';
 
 function placement(id: string, overrides: Partial<GrayboxPlacement> = {}): GrayboxPlacement {
@@ -50,6 +50,30 @@ describe('renderer runtime rules', () => {
 
     expect(pointInPolygon({ x: 10, y: 5 }, diamond)).toBe(true);
     expect(pointInPolygon({ x: 19, y: 9 }, diamond)).toBe(false);
+  });
+
+  it('uses the outer cuboid perimeter for picking and selection', () => {
+    const base = [
+      { x: 10, y: 20 },
+      { x: 20, y: 25 },
+      { x: 10, y: 30 },
+      { x: 0, y: 25 },
+    ] as const;
+    const top = [
+      { x: 10, y: 0 },
+      { x: 20, y: 5 },
+      { x: 10, y: 10 },
+      { x: 0, y: 5 },
+    ] as const;
+
+    expect(cuboidSilhouette(base, top)).toEqual([
+      top[0],
+      top[1],
+      base[1],
+      base[2],
+      base[3],
+      top[3],
+    ]);
   });
 
   it('creates a deterministic 6,400-object dense fixture', () => {

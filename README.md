@@ -58,4 +58,4 @@ Quality checks:
 pnpm check
 ```
 
-`pnpm check` runs formatting/lint checks, strict TypeScript checks, 29 content/domain/world/renderer tests, and the production build. The current browser app lazily resolves validated asset metadata for visible chunks, applies deterministic global sorting and picking, and renders only interactive gray-box geometry; it contains no production city artwork.
+`pnpm check` runs formatting/lint checks, strict TypeScript checks, automated content/domain/world/renderer tests, and the production build. The current browser app lazily resolves validated asset metadata for visible chunks, applies deterministic global sorting and picking, and renders only interactive gray-box geometry; it contains no production city artwork.
