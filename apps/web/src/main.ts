@@ -63,7 +63,10 @@ const debugScene = searchParameters.get('scene') === 'debug';
 const requestedFixtureName = searchParameters.get('fixture');
 const fixtureName = requestedFixtureName ?? (debugScene ? 'lighting' : undefined);
 const fixtureMode =
-  fixtureName === 'dense' || fixtureName === 'occlusion' || fixtureName === 'lighting';
+  fixtureName === 'dense' ||
+  fixtureName === 'occlusion' ||
+  fixtureName === 'lighting' ||
+  fixtureName === 'pixelart';
 const benchmarkRequested =
   (fixtureName === 'dense' || fixtureName === 'lighting') &&
   searchParameters.get('benchmark') === '1';
@@ -100,6 +103,7 @@ let renderStats: GrayboxRenderStats = {
 };
 let interactiveLighting: GrayboxLightingState | undefined;
 let lightFollowEnabled = debugScene;
+let interactiveLightBounds = { min: -8, max: 24 };
 
 function setDebugValue(key: string, value: string): void {
   const element = document.querySelector<HTMLElement>(`[data-debug-value="${key}"]`);
@@ -259,35 +263,46 @@ try {
     const fixture =
       fixtureName === 'occlusion'
         ? createOcclusionGrayboxFixture()
-        : fixtureName === 'lighting'
-          ? [
-              ...createLightingGrayboxFixture({ stress: benchmarkRequested }),
-              ...(pixelArtDebugScene ? createPixelArtLightingFixture() : []),
-            ]
-          : createDenseGrayboxFixture();
+        : fixtureName === 'pixelart'
+          ? createPixelArtLightingFixture()
+          : fixtureName === 'lighting'
+            ? [
+                ...createLightingGrayboxFixture({ stress: benchmarkRequested }),
+                ...(pixelArtDebugScene ? createPixelArtLightingFixture() : []),
+              ]
+            : createDenseGrayboxFixture();
     if (fixtureName === 'occlusion') {
       camera = { target: { x: 31, y: 16, z: 0 }, zoom: 2 };
       renderer.setCamera(camera);
     }
-    if (fixtureName === 'lighting') {
+    if (fixtureName === 'lighting' || fixtureName === 'pixelart') {
+      const pixelArtRegion = fixtureName === 'pixelart';
       camera = {
         target: benchmarkRequested
           ? { x: 15, y: 15, z: 0 }
-          : debugScene
-            ? { x: 7, y: 10, z: 0 }
-            : { x: 7, y: 7, z: 0 },
+          : pixelArtRegion
+            ? { x: 71, y: 75, z: 0 }
+            : debugScene
+              ? { x: 7, y: 10, z: 0 }
+              : { x: 7, y: 7, z: 0 },
         zoom: 1,
       };
+      if (pixelArtRegion) {
+        interactiveLightBounds = { min: 56, max: 88 };
+      }
       renderer.setCamera(camera);
     }
-    if (fixtureName === 'dense' || fixtureName === 'lighting') {
+    if (fixtureName === 'dense' || fixtureName === 'lighting' || fixtureName === 'pixelart') {
       const assetRegistry = new AssetRegistry(
         new HttpAssetRepository(),
         new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
       );
-      const bundleIds = pixelArtDebugScene
-        ? ['prototype.placeholders.v1', 'prototype.pixelart.v1']
-        : ['prototype.placeholders.v1'];
+      const bundleIds =
+        fixtureName === 'pixelart'
+          ? ['prototype.pixelart.v1']
+          : pixelArtDebugScene
+            ? ['prototype.placeholders.v1', 'prototype.pixelart.v1']
+            : ['prototype.placeholders.v1'];
       await assetRegistry.synchronizeBundleOwner('dense-fixture', bundleIds);
       await renderer.synchronizeTextureBundles(
         createGrayboxTextureBundles(bundleIds, assetRegistry),
@@ -298,14 +313,28 @@ try {
     fixtureChunkCount = fixture.length;
     denseObjectCount = fixture.reduce((count, chunk) => count + chunk.placements.length, 0);
     renderer.setChunks(fixture);
-    if (fixtureName === 'lighting') {
-      interactiveLighting = createLightingFixtureState(
+    if (fixtureName === 'lighting' || fixtureName === 'pixelart') {
+      const pixelArtRegion = fixtureName === 'pixelart';
+      const initialLighting = createLightingFixtureState(
         0,
-        benchmarkRequested ? 32 : 8,
+        pixelArtRegion ? 1 : benchmarkRequested ? 32 : 8,
         lightingTime,
       );
+      interactiveLighting = pixelArtRegion
+        ? {
+            ...initialLighting,
+            lights: initialLighting.lights.map((light) => ({
+              ...light,
+              position: { x: 71, y: 75, z: light.position.z },
+            })),
+          }
+        : initialLighting;
       renderer.setLighting(interactiveLighting);
-      if (searchParameters.get('animate') === '1' && !benchmarkRequested) {
+      if (
+        fixtureName === 'lighting' &&
+        searchParameters.get('animate') === '1' &&
+        !benchmarkRequested
+      ) {
         const animationStarted = performance.now();
         const animateLighting = (timestamp: number): void => {
           interactiveLighting = createLightingFixtureState(
@@ -409,7 +438,7 @@ try {
 
     if (
       debugScene &&
-      fixtureName === 'lighting' &&
+      (fixtureName === 'lighting' || fixtureName === 'pixelart') &&
       !benchmarkRequested &&
       lightFollowEnabled &&
       interactiveLighting
@@ -422,8 +451,14 @@ try {
             {
               ...cursorLight,
               position: {
-                x: Math.max(-8, Math.min(24, world.x)),
-                y: Math.max(-8, Math.min(24, world.y)),
+                x: Math.max(
+                  interactiveLightBounds.min,
+                  Math.min(interactiveLightBounds.max, world.x),
+                ),
+                y: Math.max(
+                  interactiveLightBounds.min,
+                  Math.min(interactiveLightBounds.max, world.y),
+                ),
                 z: cursorLight.position.z,
               },
               castsShadows: true,

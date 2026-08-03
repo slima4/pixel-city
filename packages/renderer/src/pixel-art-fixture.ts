@@ -4,14 +4,14 @@ import type { GrayboxChunk } from './graybox-contracts.js';
 export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
   return [
     {
-      x: 0,
-      y: 0,
+      x: 2,
+      y: 2,
       placements: [
         {
           id: 'pixel-art.corner-store',
           assetId: 'prototype.corner-store.v1',
           // Reserved foreground cell: keeps the authored sprite clear of the stress grid.
-          position: { x: 7, y: 11, z: 0 },
+          position: { x: 71, y: 75, z: 0 },
           kind: 'building',
           renderLayer: 'structure',
           sortBias: 100,
