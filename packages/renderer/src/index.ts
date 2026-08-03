@@ -1,4 +1,10 @@
 export { polygonIntersectsViewport } from './culling.js';
+export {
+  DAY_CYCLE_SUNRISE_HOUR,
+  DAY_CYCLE_SUNSET_HOUR,
+  type DayCycleSample,
+  sampleDayCycle,
+} from './day-cycle.js';
 export { createDenseGrayboxFixture, type DenseFixtureOptions } from './dense-fixture.js';
 export type {
   GrayboxAmbientLight,

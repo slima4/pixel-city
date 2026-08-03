@@ -42,7 +42,7 @@
           <strong>Debug scene</strong>
           <span id="debug-scene-status">loading</span>
         </header>
-        <p class="debug-scene-hint">Move the pointer to move the warm key light. Hotkeys: G grid · C chunks · L lighting · V vectors · H light follow · R reset.</p>
+        <p class="debug-scene-hint">Move the pointer to move the warm key light. Hotkeys: G grid · C chunks · L lighting · V vectors · P day cycle · H light follow · R reset.</p>
         <dl>
           <div><dt>Scene</dt><dd data-debug-value="scene">—</dd></div>
           <div><dt>World</dt><dd data-debug-value="world">—</dd></div>
@@ -64,7 +64,15 @@
           <strong>Debug light</strong>
           <span id="debug-light-status">idle</span>
         </header>
-        <p class="debug-scene-hint">Sun presets: E east · W west · N night. H toggles cursor follow · V shadow vectors.</p>
+        <p class="debug-scene-hint">Sun presets: E east · W west · N night. P plays the day cycle · H toggles cursor follow · V shadow vectors.</p>
+        <fieldset class="light-controls">
+          <legend>Day cycle</legend>
+          <div class="light-presets">
+            <button type="button" id="cycle-toggle">Play</button>
+          </div>
+          <label class="light-row"><span>Time</span><input type="range" min="0" max="24" step="0.1" data-cycle-time /><output data-cycle-clock>—</output></label>
+          <label class="light-row"><span>Day length</span><input type="range" min="10" max="300" step="10" data-cycle-day-seconds /><output data-cycle-speed>—</output></label>
+        </fieldset>
         <fieldset class="light-controls">
           <legend>Sun</legend>
           <div class="light-presets">
@@ -73,7 +81,7 @@
             <button type="button" data-sun-position="night">Night</button>
           </div>
           <label class="light-toggle"><input type="checkbox" data-light-setting="sun.enabled" /> Sun enabled</label>
-          <label class="light-row"><span>Azimuth</span><input type="range" min="0" max="360" step="5" data-light-setting="sun.azimuthDegrees" /><output data-light-output="sun.azimuthDegrees">—</output></label>
+          <label class="light-row"><span>Azimuth</span><input type="range" min="0" max="360" step="1" data-light-setting="sun.azimuthDegrees" /><output data-light-output="sun.azimuthDegrees">—</output></label>
           <label class="light-row"><span>Height</span><input type="range" min="2" max="30" step="1" data-light-setting="sun.elevationCells" /><output data-light-output="sun.elevationCells">—</output></label>
           <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="sun.intensity" /><output data-light-output="sun.intensity">—</output></label>
           <label class="light-row"><span>Radius</span><input type="range" min="4" max="40" step="1" data-light-setting="sun.radiusCells" /><output data-light-output="sun.radiusCells">—</output></label>

@@ -31,6 +31,7 @@ import {
   type GrayboxLightingState,
   type GrayboxRenderStats,
   type LightingFixtureTime,
+  sampleDayCycle,
 } from '@pixel-city/renderer';
 import { VisibleChunkRuntime, type VisibleChunkSnapshot } from '@pixel-city/world';
 
@@ -60,6 +61,9 @@ const debugScenePanel = requireElement<HTMLElement>('#debug-scene-panel');
 const debugSceneStatus = requireElement<HTMLElement>('#debug-scene-status');
 const debugLightPanel = requireElement<HTMLElement>('#debug-light-panel');
 const debugLightStatus = requireElement<HTMLElement>('#debug-light-status');
+const cycleToggle = requireElement<HTMLButtonElement>('#cycle-toggle');
+const cycleTimeInput = requireElement<HTMLInputElement>('[data-cycle-time]');
+const cycleDaySecondsInput = requireElement<HTMLInputElement>('[data-cycle-day-seconds]');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const searchParameters = new URLSearchParams(window.location.search);
 const debugScene = searchParameters.get('scene') === 'debug';
@@ -139,6 +143,18 @@ const lightSettings = {
   ambient: { color: '#263451', intensity: 0.22 },
   quantizationBands: 6,
 };
+let cycleRunning = false;
+let cycleTimeHours = 12;
+let cycleDaySeconds = 60;
+let cycleFrame: number | undefined;
+let cycleLastTimestamp: number | undefined;
+
+function formatCycleClock(timeHours: number): string {
+  const totalMinutes = Math.floor(timeHours * 60) % (24 * 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
 let pendingInteractiveLightPosition: { x: number; y: number } | undefined;
 let interactiveLightFrame: number | undefined;
 
@@ -431,7 +447,81 @@ try {
       }
     }
   };
+  const updateCycleOutputs = (): void => {
+    cycleTimeInput.value = String(Math.round(cycleTimeHours * 10) / 10);
+    cycleDaySecondsInput.value = String(cycleDaySeconds);
+    const clock = document.querySelector<HTMLElement>('[data-cycle-clock]');
+    if (clock !== null) {
+      clock.textContent = formatCycleClock(cycleTimeHours);
+    }
+    const speed = document.querySelector<HTMLElement>('[data-cycle-speed]');
+    if (speed !== null) {
+      speed.textContent = `${cycleDaySeconds}s`;
+    }
+  };
+  const applyCycleSample = (): void => {
+    const sample = sampleDayCycle(cycleTimeHours);
+    lightSettings.sun.enabled = sample.sunAboveHorizon;
+    lightSettings.sun.azimuthDegrees = Math.round(sample.sunAzimuthDegrees * 10) / 10;
+    lightSettings.sun.elevationCells = Math.round(sample.sunElevationCells * 10) / 10;
+    lightSettings.sun.intensity = Math.round(sample.sunIntensity * 100) / 100;
+    lightSettings.sun.color = sample.sunColor;
+    lightSettings.ambient = {
+      color: sample.ambientColor,
+      intensity: Math.round(sample.ambientIntensity * 100) / 100,
+    };
+    syncLightInputs();
+    updateCycleOutputs();
+    rebuildLighting();
+  };
+  const stopCycle = (): void => {
+    cycleRunning = false;
+    cycleLastTimestamp = undefined;
+    if (cycleFrame !== undefined) {
+      cancelAnimationFrame(cycleFrame);
+      cycleFrame = undefined;
+    }
+    cycleToggle.textContent = 'Play';
+  };
+  const cycleTick = (timestamp: number): void => {
+    cycleFrame = undefined;
+    if (!cycleRunning) {
+      return;
+    }
+    if (cycleLastTimestamp !== undefined) {
+      const deltaSeconds = (timestamp - cycleLastTimestamp) / 1000;
+      cycleTimeHours = (cycleTimeHours + (deltaSeconds * 24) / cycleDaySeconds) % 24;
+    }
+    cycleLastTimestamp = timestamp;
+    applyCycleSample();
+    cycleFrame = requestAnimationFrame(cycleTick);
+  };
+  const startCycle = (): void => {
+    if (cycleRunning) {
+      return;
+    }
+    cycleRunning = true;
+    cycleLastTimestamp = undefined;
+    cycleToggle.textContent = 'Pause';
+    cycleFrame = requestAnimationFrame(cycleTick);
+  };
+  const toggleCycle = (): void => {
+    if (cycleRunning) {
+      stopCycle();
+    } else {
+      startCycle();
+    }
+  };
   const applyLightInput = (input: HTMLInputElement): void => {
+    const settingPath = input.dataset.lightSetting;
+    // Manual sun or ambient edits take over from the running simulation.
+    if (
+      cycleRunning &&
+      settingPath !== undefined &&
+      (settingPath.startsWith('sun.') || settingPath.startsWith('ambient.'))
+    ) {
+      stopCycle();
+    }
     const numeric = Number.parseFloat(input.value);
     switch (input.dataset.lightSetting) {
       case 'sun.enabled':
@@ -491,12 +581,15 @@ try {
     rebuildLighting();
   };
   const applySunPreset = (mode: SunMode): void => {
+    stopCycle();
     if (mode === 'night') {
       lightSettings.sun.enabled = false;
       lightSettings.ambient = { color: '#263451', intensity: 0.22 };
     } else {
       lightSettings.sun.enabled = true;
       lightSettings.sun.azimuthDegrees = mode === 'east' ? 0 : 180;
+      lightSettings.sun.elevationCells = 14;
+      lightSettings.sun.intensity = 0.78;
       lightSettings.sun.color = mode === 'east' ? '#ffd27a' : '#ff9566';
       lightSettings.ambient =
         mode === 'east'
@@ -522,6 +615,7 @@ try {
   debugLightPanel.hidden = !lightPanelActive;
   if (lightPanelActive) {
     document.body.dataset.lightPanel = 'true';
+    updateCycleOutputs();
   }
   for (const input of document.querySelectorAll<HTMLInputElement>('[data-debug-overlay]')) {
     const key = debugOverlayKey(input.dataset.debugOverlay);
@@ -890,6 +984,15 @@ try {
         applyLightInput(input);
       });
     }
+    cycleToggle.addEventListener('click', toggleCycle);
+    cycleTimeInput.addEventListener('input', () => {
+      cycleTimeHours = Number.parseFloat(cycleTimeInput.value);
+      applyCycleSample();
+    });
+    cycleDaySecondsInput.addEventListener('input', () => {
+      cycleDaySeconds = Math.max(1, Number.parseFloat(cycleDaySecondsInput.value));
+      updateCycleOutputs();
+    });
     const overlayHotkeys: Readonly<Record<string, keyof GrayboxDebugOverlays>> = {
       g: 'coordinates',
       c: 'chunks',
@@ -936,6 +1039,11 @@ try {
       }
       if (key === 'e' || key === 'w' || key === 'n') {
         applySunPreset(key === 'e' ? 'east' : key === 'w' ? 'west' : 'night');
+        event.preventDefault();
+        return;
+      }
+      if (key === 'p') {
+        toggleCycle();
         event.preventDefault();
         return;
       }
