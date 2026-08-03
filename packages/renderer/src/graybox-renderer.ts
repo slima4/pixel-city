@@ -889,6 +889,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         ambientColor: hexColorToRgb(this.#lighting.ambient.color),
         ambientIntensity: this.#lighting.ambient.intensity,
         quantizationBands: this.#lighting.quantizationBands,
+        spriteSize: [
+          entry.part.logicalSize.width * this.#camera.zoom,
+          entry.part.logicalSize.height * this.#camera.zoom,
+        ],
         light0Position: light0.position,
         light0Color: light0.color,
         light0Radius: light0.radius,

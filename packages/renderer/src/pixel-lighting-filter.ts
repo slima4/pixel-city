@@ -8,6 +8,7 @@ uniform sampler2D uTexture;
 uniform vec3 uAmbientColor;
 uniform float uAmbientIntensity;
 uniform float uQuantizationBands;
+uniform vec2 uSpriteSize;
 uniform vec2 uLight0Position;
 uniform vec3 uLight0Color;
 uniform float uLight0Radius;
@@ -34,8 +35,9 @@ void main() {
 
   vec3 base = sampleColor.rgb / sampleColor.a;
   vec3 illumination = uAmbientColor * uAmbientIntensity;
-  float light0 = quantizedFalloff(gl_FragCoord.xy, uLight0Position, uLight0Radius, uLight0Intensity) * uLight0Enabled;
-  float light1 = quantizedFalloff(gl_FragCoord.xy, uLight1Position, uLight1Radius, uLight1Intensity) * uLight1Enabled;
+  vec2 pixelPosition = vTextureCoord * uSpriteSize;
+  float light0 = quantizedFalloff(pixelPosition, uLight0Position, uLight0Radius, uLight0Intensity) * uLight0Enabled;
+  float light1 = quantizedFalloff(pixelPosition, uLight1Position, uLight1Radius, uLight1Intensity) * uLight1Enabled;
   illumination += uLight0Color * light0 * 0.72;
   illumination += uLight1Color * light1 * 0.72;
   vec3 lit = base * clamp(illumination, vec3(0.08), vec3(1.65));
@@ -47,6 +49,7 @@ export interface PixelLightingFilterState {
   readonly ambientColor: readonly [number, number, number];
   readonly ambientIntensity: number;
   readonly quantizationBands: number;
+  readonly spriteSize: readonly [number, number];
   readonly light0Position: readonly [number, number];
   readonly light0Color: readonly [number, number, number];
   readonly light0Radius: number;
@@ -68,6 +71,7 @@ export function createPixelLightingFilter(): PixelLightingFilter {
     uAmbientColor: { value: [1, 1, 1], type: 'vec3<f32>' },
     uAmbientIntensity: { value: 1, type: 'f32' },
     uQuantizationBands: { value: 6, type: 'f32' },
+    uSpriteSize: { value: [1, 1], type: 'vec2<f32>' },
     uLight0Position: { value: [0, 0], type: 'vec2<f32>' },
     uLight0Color: { value: [1, 1, 1], type: 'vec3<f32>' },
     uLight0Radius: { value: 1, type: 'f32' },
@@ -97,6 +101,7 @@ export function setPixelLightingFilterState(
   uniforms.uAmbientColor = [...state.ambientColor];
   uniforms.uAmbientIntensity = state.ambientIntensity;
   uniforms.uQuantizationBands = state.quantizationBands;
+  uniforms.uSpriteSize = [...state.spriteSize];
   uniforms.uLight0Position = [...state.light0Position];
   uniforms.uLight0Color = [...state.light0Color];
   uniforms.uLight0Radius = state.light0Radius;
