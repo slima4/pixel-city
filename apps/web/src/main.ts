@@ -75,6 +75,10 @@ const lightingTime: LightingFixtureTime =
   requestedLightingTime === 'day' || requestedLightingTime === 'sunset'
     ? requestedLightingTime
     : 'night';
+type SunMode = 'east' | 'west' | 'night';
+const requestedSunMode = searchParameters.get('sun');
+let sunMode: SunMode =
+  requestedSunMode === 'west' || requestedSunMode === 'night' ? requestedSunMode : 'east';
 let camera: CameraState = INITIAL_CAMERA_STATE;
 let activePointerId: number | undefined;
 let chunkSnapshot: VisibleChunkSnapshot = { loaded: [], loadingKeys: [], failures: [] };
@@ -223,6 +227,51 @@ try {
   };
   const initialCamera = camera;
   const renderer = await createGrayboxRenderer(viewportElement, camera);
+  const applySunMode = (nextMode: SunMode): void => {
+    sunMode = nextMode;
+    if (interactiveLighting === undefined || fixtureName !== 'pixelart') {
+      return;
+    }
+    const cursorLight = interactiveLighting.lights[0];
+    if (cursorLight === undefined) {
+      return;
+    }
+    const sunLight =
+      sunMode === 'night'
+        ? []
+        : [
+            {
+              id: 'pixel-art.sun',
+              kind: 'point' as const,
+              position: {
+                x: sunMode === 'east' ? 92 : 50,
+                y: 75,
+                z: 14,
+              },
+              color: sunMode === 'east' ? '#ffd27a' : '#ff9566',
+              intensity: 0.78,
+              radiusCells: 20,
+              castsShadows: false,
+            },
+          ];
+    renderer.setLighting({
+      ambient:
+        sunMode === 'night'
+          ? { color: '#263451', intensity: 0.22 }
+          : { color: sunMode === 'east' ? '#fff0cf' : '#d98262', intensity: 0.62 },
+      quantizationBands: interactiveLighting.quantizationBands,
+      lights: [cursorLight, ...sunLight],
+    });
+    interactiveLighting = {
+      ambient:
+        sunMode === 'night'
+          ? { color: '#263451', intensity: 0.22 }
+          : { color: sunMode === 'east' ? '#fff0cf' : '#d98262', intensity: 0.62 },
+      quantizationBands: interactiveLighting.quantizationBands,
+      lights: [cursorLight, ...sunLight],
+    };
+    updateDebugScene();
+  };
   let debugOverlays: GrayboxDebugOverlays = debugScene
     ? {
         coordinates: true,
@@ -330,6 +379,9 @@ try {
           }
         : initialLighting;
       renderer.setLighting(interactiveLighting);
+      if (pixelArtRegion) {
+        applySunMode(sunMode);
+      }
       if (
         fixtureName === 'lighting' &&
         searchParameters.get('animate') === '1' &&
@@ -554,6 +606,14 @@ try {
   }
 
   if (debugScene) {
+    for (const control of document.querySelectorAll<HTMLButtonElement>('[data-sun-position]')) {
+      control.addEventListener('click', () => {
+        const nextMode = control.dataset.sunPosition;
+        if (nextMode === 'east' || nextMode === 'west' || nextMode === 'night') {
+          applySunMode(nextMode);
+        }
+      });
+    }
     const overlayHotkeys: Readonly<Record<string, keyof GrayboxDebugOverlays>> = {
       g: 'coordinates',
       c: 'chunks',
@@ -592,6 +652,11 @@ try {
         debugSceneStatus.textContent = lightFollowEnabled
           ? 'live · pointer light on'
           : 'live · pointer light off';
+        event.preventDefault();
+        return;
+      }
+      if (key === 'e' || key === 'w' || key === 'n') {
+        applySunMode(key === 'e' ? 'east' : key === 'w' ? 'west' : 'night');
         event.preventDefault();
         return;
       }

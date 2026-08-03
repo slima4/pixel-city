@@ -154,6 +154,39 @@ h1 {
   line-height: 1.35;
 }
 
+.sun-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0.45rem 0.7rem;
+  border-bottom: 1px solid #213d43;
+  color: #8fa7a5;
+}
+
+.sun-controls legend {
+  margin-right: 0.15rem;
+  padding: 0;
+  color: #8fa7a5;
+}
+
+.sun-controls button {
+  border: 1px solid #49636d;
+  border-radius: 0.15rem;
+  padding: 0.2rem 0.35rem;
+  color: #edf5f2;
+  background: #0e171d;
+  cursor: pointer;
+  font: inherit;
+}
+
+.sun-controls button:hover,
+.sun-controls button:focus-visible {
+  border-color: #f6c453;
+}
+
 .debug-scene-panel dl {
   display: grid;
   gap: 0.35rem;

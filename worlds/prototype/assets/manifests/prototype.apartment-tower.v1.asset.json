@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.apartment-tower.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "building",
+  "defaultLayer": "structure",
+  "frame": { "atlasId": "prototype.pixelart.tower.v1", "regionId": "apartment_tower" },
+  "logicalSize": { "width": 107, "height": 220 },
+  "anchor": { "x": 53, "y": 218 },
+  "visualBounds": { "x": 0, "y": 0, "width": 107, "height": 220 },
+  "interactionBounds": { "x": 0, "y": 0, "width": 107, "height": 220 },
+  "footprint": [{ "x": 0, "y": 0, "occupancy": "solid" }],
+  "orientations": ["ne"],
+  "mirrorSafe": false,
+  "variants": [],
+  "lighting": {
+    "castsShadow": true,
+    "shadowHeightSteps": 10,
+    "emissive": { "color": "#ffb347", "intensity": 0.16 }
+  },
+  "tags": ["prototype", "pixel-art", "debug-scene", "building", "tall"]
+}

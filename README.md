@@ -62,7 +62,7 @@ Open `http://localhost:5173/?fixture=lighting&time=night` for the readable quant
 
 Open `http://localhost:5173/?scene=debug` for the dedicated engine debug scene. It uses the lighting fixture by default and keeps a live HUD on screen for camera, viewport, chunk, culling, texture, lighting, redraw, overlay, and selection diagnostics. Combine it with `&fixture=dense`, `&fixture=occlusion`, or `&fixture=lighting&benchmark=1` to inspect another fixture.
 
-Open `http://localhost:5173/?scene=debug&fixture=pixelart` for the isolated authored corner-store region. It contains no dense stress objects, so the isometric building and its movable key light are easy to inspect.
+Open `http://localhost:5173/?scene=debug&fixture=pixelart` for the isolated authored corner-store and tall apartment region. It contains no dense stress objects, so the buildings and their movable lights are easy to inspect. Use the Sun buttons, or `E`/`W`/`N`, to switch east, west, and night lighting.
 
 Quality checks:
 
