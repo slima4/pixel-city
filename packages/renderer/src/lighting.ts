@@ -114,12 +114,20 @@ export function lightWorldPolygon(
   });
 }
 
-export function shadowWorldPoints(
+export interface ShadowProjection {
+  /** World-space footprint centroid on the ground plane. */
+  readonly center: Point2D;
+  readonly directionX: number;
+  readonly directionY: number;
+  readonly lengthCells: number;
+}
+
+export function shadowProjection(
   origin: Readonly<WorldPoint>,
   footprint: readonly GrayboxFootprintCell[],
   shadowHeightSteps: number,
   light: Readonly<GrayboxDynamicLight>,
-): readonly WorldPoint[] {
+): ShadowProjection {
   const center = footprint.reduce(
     (total, cell) => ({ x: total.x + cell.x + 0.5, y: total.y + cell.y + 0.5 }),
     { x: 0, y: 0 },
@@ -129,9 +137,25 @@ export function shadowWorldPoints(
   const deltaX = center.x - light.position.x;
   const deltaY = center.y - light.position.y;
   const distance = Math.hypot(deltaX, deltaY);
-  const directionX = distance === 0 ? Math.SQRT1_2 : deltaX / distance;
-  const directionY = distance === 0 ? Math.SQRT1_2 : deltaY / distance;
-  const length = Math.min(light.radiusCells * 0.75, shadowHeightSteps * 0.8);
+  return {
+    center,
+    directionX: distance === 0 ? Math.SQRT1_2 : deltaX / distance,
+    directionY: distance === 0 ? Math.SQRT1_2 : deltaY / distance,
+    lengthCells: Math.min(light.radiusCells * 0.75, shadowHeightSteps * 0.8),
+  };
+}
+
+export function shadowWorldPoints(
+  origin: Readonly<WorldPoint>,
+  footprint: readonly GrayboxFootprintCell[],
+  shadowHeightSteps: number,
+  light: Readonly<GrayboxDynamicLight>,
+): readonly WorldPoint[] {
+  const {
+    directionX,
+    directionY,
+    lengthCells: length,
+  } = shadowProjection(origin, footprint, shadowHeightSteps, light);
 
   return footprint.flatMap((cell) => {
     const x = origin.x + cell.x;

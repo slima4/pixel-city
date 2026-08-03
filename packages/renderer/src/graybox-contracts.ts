@@ -107,6 +107,7 @@ export interface GrayboxDebugOverlays {
   readonly bounds: boolean;
   readonly sortOrder: boolean;
   readonly lighting: boolean;
+  readonly lightVectors: boolean;
 }
 
 export interface GrayboxAmbientLight {
@@ -175,6 +176,7 @@ export const DEFAULT_GRAYBOX_DEBUG_OVERLAYS: GrayboxDebugOverlays = {
   bounds: false,
   sortOrder: false,
   lighting: false,
+  lightVectors: false,
 };
 
 export const DEFAULT_GRAYBOX_LIGHTING: GrayboxLightingState = {

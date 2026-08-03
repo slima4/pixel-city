@@ -40,6 +40,7 @@ import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './gray
 import {
   convexHull,
   lightWorldPolygon,
+  shadowProjection,
   shadowWorldPoints,
   validateLightingState,
 } from './lighting.js';
@@ -1121,6 +1122,51 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             this.#debug
               .poly(polygonPoints(shadow))
               .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
+          }
+          if (this.#debugOverlays.lightVectors) {
+            const vector = shadowProjection(
+              placement.position,
+              placement.footprint,
+              material.shadowHeightSteps,
+              light,
+            );
+            const groundZ = placement.position.z;
+            const from = worldToViewport(
+              { x: vector.center.x, y: vector.center.y, z: groundZ },
+              this.#camera,
+              viewport,
+              projection,
+            );
+            const to = worldToViewport(
+              {
+                x: vector.center.x + vector.directionX * vector.lengthCells,
+                y: vector.center.y + vector.directionY * vector.lengthCells,
+                z: groundZ,
+              },
+              this.#camera,
+              viewport,
+              projection,
+            );
+            const lightCenter = worldToViewport(light.position, this.#camera, viewport, projection);
+            const angle = Math.atan2(to.y - from.y, to.x - from.x);
+            const headLength = 6;
+            this.#debug
+              .moveTo(lightCenter.x, lightCenter.y)
+              .lineTo(from.x, from.y)
+              .stroke({ color: light.color, alpha: 0.3, width: 1 })
+              .moveTo(from.x, from.y)
+              .lineTo(to.x, to.y)
+              .moveTo(to.x, to.y)
+              .lineTo(
+                to.x - Math.cos(angle - Math.PI / 6) * headLength,
+                to.y - Math.sin(angle - Math.PI / 6) * headLength,
+              )
+              .moveTo(to.x, to.y)
+              .lineTo(
+                to.x - Math.cos(angle + Math.PI / 6) * headLength,
+                to.y - Math.sin(angle + Math.PI / 6) * headLength,
+              )
+              .stroke({ color: '#f6c453', alpha: 0.9, width: 1.5 });
           }
         }
         for (

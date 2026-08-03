@@ -27,6 +27,7 @@ import {
   createPixelArtLightingFixture,
   DEFAULT_GRAYBOX_DEBUG_OVERLAYS,
   type GrayboxDebugOverlays,
+  type GrayboxDynamicLight,
   type GrayboxLightingState,
   type GrayboxRenderStats,
   type LightingFixtureTime,
@@ -57,6 +58,8 @@ const selectionStatus = requireElement<HTMLElement>('#selection-status');
 const benchmarkStatus = requireElement<HTMLElement>('#benchmark-status');
 const debugScenePanel = requireElement<HTMLElement>('#debug-scene-panel');
 const debugSceneStatus = requireElement<HTMLElement>('#debug-scene-status');
+const debugLightPanel = requireElement<HTMLElement>('#debug-light-panel');
+const debugLightStatus = requireElement<HTMLElement>('#debug-light-status');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const searchParameters = new URLSearchParams(window.location.search);
 const debugScene = searchParameters.get('scene') === 'debug';
@@ -77,8 +80,13 @@ const lightingTime: LightingFixtureTime =
     : 'night';
 type SunMode = 'east' | 'west' | 'night';
 const requestedSunMode = searchParameters.get('sun');
-let sunMode: SunMode =
+const initialSunMode: SunMode =
   requestedSunMode === 'west' || requestedSunMode === 'night' ? requestedSunMode : 'east';
+const lightPanelActive =
+  debugScene &&
+  (fixtureName === 'lighting' || fixtureName === 'pixelart') &&
+  !benchmarkRequested &&
+  searchParameters.get('animate') !== '1';
 let camera: CameraState = INITIAL_CAMERA_STATE;
 let activePointerId: number | undefined;
 let chunkSnapshot: VisibleChunkSnapshot = { loaded: [], loadingKeys: [], failures: [] };
@@ -106,8 +114,31 @@ let renderStats: GrayboxRenderStats = {
   shadowPolygons: 0,
 };
 let interactiveLighting: GrayboxLightingState | undefined;
-let lightFollowEnabled = debugScene;
+let baseFixtureLights: readonly GrayboxDynamicLight[] = [];
+let sunOrbitCenter = { x: 0, y: 0 };
 let interactiveLightBounds = { min: -8, max: 24 };
+const SUN_ORBIT_DISTANCE_CELLS = 21;
+const lightSettings = {
+  sun: {
+    enabled: initialSunMode !== 'night',
+    azimuthDegrees: initialSunMode === 'west' ? 180 : 0,
+    elevationCells: 14,
+    intensity: 0.78,
+    radiusCells: 20,
+    color: initialSunMode === 'west' ? '#ff9566' : '#ffd27a',
+    castsShadows: true,
+  },
+  cursor: {
+    follow: debugScene,
+    intensity: 0.5,
+    radiusCells: 4,
+    heightCells: 4,
+    color: '#ffb65c',
+    castsShadows: true,
+  },
+  ambient: { color: '#263451', intensity: 0.22 },
+  quantizationBands: 6,
+};
 let pendingInteractiveLightPosition: { x: number; y: number } | undefined;
 let interactiveLightFrame: number | undefined;
 
@@ -116,6 +147,66 @@ function setDebugValue(key: string, value: string): void {
   if (element !== null) {
     element.textContent = value;
   }
+}
+
+function setLightValue(key: string, value: string): void {
+  const element = document.querySelector<HTMLElement>(`[data-light-value="${key}"]`);
+  if (element !== null) {
+    element.textContent = value;
+  }
+}
+
+function formatLightSetting(path: string, value: number): string {
+  switch (path) {
+    case 'sun.azimuthDegrees':
+      return `${value.toFixed(0)}°`;
+    case 'sun.elevationCells':
+    case 'sun.radiusCells':
+    case 'quantizationBands':
+      return value.toFixed(0);
+    case 'cursor.radiusCells':
+    case 'cursor.heightCells':
+      return value.toFixed(1);
+    default:
+      return value.toFixed(2);
+  }
+}
+
+function updateLightOutput(input: HTMLInputElement): void {
+  const output = input.parentElement?.querySelector('output');
+  if (output === null || output === undefined) {
+    return;
+  }
+  output.textContent = formatLightSetting(
+    input.dataset.lightSetting ?? '',
+    Number.parseFloat(input.value),
+  );
+}
+
+function updateDebugLight(): void {
+  if (!lightPanelActive) {
+    return;
+  }
+  const sun = interactiveLighting?.lights.find((light) => light.id === 'debug.sun');
+  const cursor = interactiveLighting?.lights[0];
+  setLightValue(
+    'sun',
+    sun === undefined
+      ? 'off'
+      : `x ${sun.position.x.toFixed(1)} · y ${sun.position.y.toFixed(1)} · z ${sun.position.z.toFixed(1)}`,
+  );
+  setLightValue(
+    'cursor',
+    cursor === undefined
+      ? '—'
+      : `x ${cursor.position.x.toFixed(1)} · y ${cursor.position.y.toFixed(1)} · z ${cursor.position.z.toFixed(1)} · ${lightSettings.cursor.follow ? 'follow' : 'pinned'}`,
+  );
+  setLightValue(
+    'lights',
+    `${renderStats.activeLights} active · ${renderStats.shadowCastingLights} casting shadows`,
+  );
+  setLightValue('shadows', `${renderStats.shadowPolygons} polygons`);
+  debugLightStatus.textContent = `${renderStats.activeLights} lights · ${renderStats.shadowPolygons} shadow polys`;
 }
 
 function updateDebugScene(): void {
@@ -170,6 +261,7 @@ function updateDebugScene(): void {
 
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
   updateDebugScene();
+  updateDebugLight();
   if (denseObjectCount !== undefined) {
     const textureKiB = renderStats.estimatedTextureBytes / 1024;
     const lightingStatus =
@@ -196,6 +288,7 @@ function debugOverlayKey(value: string | undefined): keyof GrayboxDebugOverlays 
     case 'bounds':
     case 'sortOrder':
     case 'lighting':
+    case 'lightVectors':
       return value;
     default:
       return undefined;
@@ -229,50 +322,189 @@ try {
   };
   const initialCamera = camera;
   const renderer = await createGrayboxRenderer(viewportElement, camera);
-  const applySunMode = (nextMode: SunMode): void => {
-    sunMode = nextMode;
-    if (interactiveLighting === undefined || fixtureName !== 'pixelart') {
+  const rebuildLighting = (): void => {
+    const cursorBase = interactiveLighting?.lights[0];
+    if (interactiveLighting === undefined || cursorBase === undefined) {
       return;
     }
-    const cursorLight = interactiveLighting.lights[0];
-    if (cursorLight === undefined) {
-      return;
-    }
-    const sunLight =
-      sunMode === 'night'
-        ? []
-        : [
+    const azimuthRadians = (lightSettings.sun.azimuthDegrees * Math.PI) / 180;
+    const lights: GrayboxDynamicLight[] = [
+      {
+        id: cursorBase.id,
+        kind: 'point',
+        position: {
+          x: cursorBase.position.x,
+          y: cursorBase.position.y,
+          z: lightSettings.cursor.heightCells,
+        },
+        color: lightSettings.cursor.color,
+        intensity: lightSettings.cursor.intensity,
+        radiusCells: lightSettings.cursor.radiusCells,
+        castsShadows: lightSettings.cursor.castsShadows,
+      },
+      ...baseFixtureLights,
+      ...(lightSettings.sun.enabled
+        ? [
             {
-              id: 'pixel-art.sun',
+              id: 'debug.sun',
               kind: 'point' as const,
               position: {
-                x: sunMode === 'east' ? 92 : 50,
-                y: 75,
-                z: 14,
+                x: sunOrbitCenter.x + Math.cos(azimuthRadians) * SUN_ORBIT_DISTANCE_CELLS,
+                y: sunOrbitCenter.y + Math.sin(azimuthRadians) * SUN_ORBIT_DISTANCE_CELLS,
+                z: lightSettings.sun.elevationCells,
               },
-              color: sunMode === 'east' ? '#ffd27a' : '#ff9566',
-              intensity: 0.78,
-              radiusCells: 20,
-              castsShadows: true,
+              color: lightSettings.sun.color,
+              intensity: lightSettings.sun.intensity,
+              radiusCells: lightSettings.sun.radiusCells,
+              castsShadows: lightSettings.sun.castsShadows,
             },
-          ];
-    renderer.setLighting({
-      ambient:
-        sunMode === 'night'
-          ? { color: '#263451', intensity: 0.22 }
-          : { color: sunMode === 'east' ? '#fff0cf' : '#d98262', intensity: 0.62 },
-      quantizationBands: interactiveLighting.quantizationBands,
-      lights: [cursorLight, ...sunLight],
-    });
+          ]
+        : []),
+    ];
     interactiveLighting = {
-      ambient:
-        sunMode === 'night'
-          ? { color: '#263451', intensity: 0.22 }
-          : { color: sunMode === 'east' ? '#fff0cf' : '#d98262', intensity: 0.62 },
-      quantizationBands: interactiveLighting.quantizationBands,
-      lights: [cursorLight, ...sunLight],
+      ambient: { ...lightSettings.ambient },
+      quantizationBands: lightSettings.quantizationBands,
+      lights,
     };
+    renderer.setLighting(interactiveLighting);
     updateDebugScene();
+    updateDebugLight();
+  };
+  const syncLightInputs = (): void => {
+    for (const input of debugLightPanel.querySelectorAll<HTMLInputElement>(
+      '[data-light-setting]',
+    )) {
+      switch (input.dataset.lightSetting) {
+        case 'sun.enabled':
+          input.checked = lightSettings.sun.enabled;
+          break;
+        case 'sun.azimuthDegrees':
+          input.value = String(lightSettings.sun.azimuthDegrees);
+          break;
+        case 'sun.elevationCells':
+          input.value = String(lightSettings.sun.elevationCells);
+          break;
+        case 'sun.intensity':
+          input.value = String(lightSettings.sun.intensity);
+          break;
+        case 'sun.radiusCells':
+          input.value = String(lightSettings.sun.radiusCells);
+          break;
+        case 'sun.color':
+          input.value = lightSettings.sun.color;
+          break;
+        case 'sun.castsShadows':
+          input.checked = lightSettings.sun.castsShadows;
+          break;
+        case 'cursor.follow':
+          input.checked = lightSettings.cursor.follow;
+          break;
+        case 'cursor.intensity':
+          input.value = String(lightSettings.cursor.intensity);
+          break;
+        case 'cursor.radiusCells':
+          input.value = String(lightSettings.cursor.radiusCells);
+          break;
+        case 'cursor.heightCells':
+          input.value = String(lightSettings.cursor.heightCells);
+          break;
+        case 'cursor.color':
+          input.value = lightSettings.cursor.color;
+          break;
+        case 'cursor.castsShadows':
+          input.checked = lightSettings.cursor.castsShadows;
+          break;
+        case 'ambient.intensity':
+          input.value = String(lightSettings.ambient.intensity);
+          break;
+        case 'ambient.color':
+          input.value = lightSettings.ambient.color;
+          break;
+        case 'quantizationBands':
+          input.value = String(lightSettings.quantizationBands);
+          break;
+        default:
+          break;
+      }
+      if (input.type === 'range') {
+        updateLightOutput(input);
+      }
+    }
+  };
+  const applyLightInput = (input: HTMLInputElement): void => {
+    const numeric = Number.parseFloat(input.value);
+    switch (input.dataset.lightSetting) {
+      case 'sun.enabled':
+        lightSettings.sun.enabled = input.checked;
+        break;
+      case 'sun.azimuthDegrees':
+        lightSettings.sun.azimuthDegrees = numeric;
+        break;
+      case 'sun.elevationCells':
+        lightSettings.sun.elevationCells = numeric;
+        break;
+      case 'sun.intensity':
+        lightSettings.sun.intensity = numeric;
+        break;
+      case 'sun.radiusCells':
+        lightSettings.sun.radiusCells = numeric;
+        break;
+      case 'sun.color':
+        lightSettings.sun.color = input.value;
+        break;
+      case 'sun.castsShadows':
+        lightSettings.sun.castsShadows = input.checked;
+        break;
+      case 'cursor.follow':
+        lightSettings.cursor.follow = input.checked;
+        break;
+      case 'cursor.intensity':
+        lightSettings.cursor.intensity = numeric;
+        break;
+      case 'cursor.radiusCells':
+        lightSettings.cursor.radiusCells = numeric;
+        break;
+      case 'cursor.heightCells':
+        lightSettings.cursor.heightCells = numeric;
+        break;
+      case 'cursor.color':
+        lightSettings.cursor.color = input.value;
+        break;
+      case 'cursor.castsShadows':
+        lightSettings.cursor.castsShadows = input.checked;
+        break;
+      case 'ambient.intensity':
+        lightSettings.ambient = { ...lightSettings.ambient, intensity: numeric };
+        break;
+      case 'ambient.color':
+        lightSettings.ambient = { ...lightSettings.ambient, color: input.value };
+        break;
+      case 'quantizationBands':
+        lightSettings.quantizationBands = Math.round(numeric);
+        break;
+      default:
+        return;
+    }
+    if (input.type === 'range') {
+      updateLightOutput(input);
+    }
+    rebuildLighting();
+  };
+  const applySunPreset = (mode: SunMode): void => {
+    if (mode === 'night') {
+      lightSettings.sun.enabled = false;
+      lightSettings.ambient = { color: '#263451', intensity: 0.22 };
+    } else {
+      lightSettings.sun.enabled = true;
+      lightSettings.sun.azimuthDegrees = mode === 'east' ? 0 : 180;
+      lightSettings.sun.color = mode === 'east' ? '#ffd27a' : '#ff9566';
+      lightSettings.ambient =
+        mode === 'east'
+          ? { color: '#fff0cf', intensity: 0.62 }
+          : { color: '#d98262', intensity: 0.62 };
+    }
+    syncLightInputs();
+    rebuildLighting();
   };
   let debugOverlays: GrayboxDebugOverlays = debugScene
     ? {
@@ -283,9 +515,14 @@ try {
         bounds: true,
         sortOrder: true,
         lighting: true,
+        lightVectors: false,
       }
     : { ...DEFAULT_GRAYBOX_DEBUG_OVERLAYS };
   debugScenePanel.hidden = !debugScene;
+  debugLightPanel.hidden = !lightPanelActive;
+  if (lightPanelActive) {
+    document.body.dataset.lightPanel = 'true';
+  }
   for (const input of document.querySelectorAll<HTMLInputElement>('[data-debug-overlay]')) {
     const key = debugOverlayKey(input.dataset.debugOverlay);
     if (key !== undefined) {
@@ -385,8 +622,24 @@ try {
           }
         : initialLighting;
       renderer.setLighting(interactiveLighting);
+      baseFixtureLights = interactiveLighting.lights.slice(1);
+      sunOrbitCenter = { x: camera.target.x, y: camera.target.y };
+      const cursorSeed = interactiveLighting.lights[0];
+      if (cursorSeed !== undefined) {
+        lightSettings.cursor.intensity = cursorSeed.intensity;
+        lightSettings.cursor.radiusCells = cursorSeed.radiusCells;
+        lightSettings.cursor.heightCells = cursorSeed.position.z;
+        lightSettings.cursor.color = cursorSeed.color;
+        lightSettings.cursor.castsShadows = cursorSeed.castsShadows;
+      }
+      lightSettings.ambient = { ...interactiveLighting.ambient };
+      lightSettings.quantizationBands = interactiveLighting.quantizationBands;
       if (pixelArtRegion) {
-        applySunMode(sunMode);
+        applySunPreset(initialSunMode);
+      } else if (lightPanelActive) {
+        lightSettings.sun.enabled = false;
+        syncLightInputs();
+        rebuildLighting();
       }
       if (
         fixtureName === 'lighting' &&
@@ -498,7 +751,7 @@ try {
       debugScene &&
       (fixtureName === 'lighting' || fixtureName === 'pixelart') &&
       !benchmarkRequested &&
-      lightFollowEnabled &&
+      lightSettings.cursor.follow &&
       interactiveLighting
     ) {
       const cursorLight = interactiveLighting.lights[0];
@@ -527,7 +780,6 @@ try {
                 {
                   ...currentCursorLight,
                   position: { ...position, z: currentCursorLight.position.z },
-                  castsShadows: true,
                 },
                 ...currentLighting.lights.slice(1),
               ],
@@ -535,6 +787,7 @@ try {
             interactiveLighting = nextLighting;
             renderer.setLighting(nextLighting);
             updateDebugScene();
+            updateDebugLight();
           });
         }
       }
@@ -626,8 +879,15 @@ try {
       control.addEventListener('click', () => {
         const nextMode = control.dataset.sunPosition;
         if (nextMode === 'east' || nextMode === 'west' || nextMode === 'night') {
-          applySunMode(nextMode);
+          applySunPreset(nextMode);
         }
+      });
+    }
+    for (const input of debugLightPanel.querySelectorAll<HTMLInputElement>(
+      '[data-light-setting]',
+    )) {
+      input.addEventListener('input', () => {
+        applyLightInput(input);
       });
     }
     const overlayHotkeys: Readonly<Record<string, keyof GrayboxDebugOverlays>> = {
@@ -638,6 +898,7 @@ try {
       b: 'bounds',
       s: 'sortOrder',
       l: 'lighting',
+      v: 'lightVectors',
     };
     window.addEventListener('keydown', (event) => {
       const target = event.target;
@@ -664,15 +925,17 @@ try {
         return;
       }
       if (key === 'h') {
-        lightFollowEnabled = !lightFollowEnabled;
-        debugSceneStatus.textContent = lightFollowEnabled
+        lightSettings.cursor.follow = !lightSettings.cursor.follow;
+        syncLightInputs();
+        updateDebugLight();
+        debugSceneStatus.textContent = lightSettings.cursor.follow
           ? 'live · pointer light on'
           : 'live · pointer light off';
         event.preventDefault();
         return;
       }
       if (key === 'e' || key === 'w' || key === 'n') {
-        applySunMode(key === 'e' ? 'east' : key === 'w' ? 'west' : 'night');
+        applySunPreset(key === 'e' ? 'east' : key === 'w' ? 'west' : 'night');
         event.preventDefault();
         return;
       }

@@ -42,13 +42,7 @@
           <strong>Debug scene</strong>
           <span id="debug-scene-status">loading</span>
         </header>
-        <p class="debug-scene-hint">Move the pointer to move the warm key light. Hotkeys: G grid · C chunks · L lighting · H light follow · R reset.</p>
-        <fieldset class="sun-controls">
-          <legend>Sun position</legend>
-          <button type="button" data-sun-position="east">East</button>
-          <button type="button" data-sun-position="west">West</button>
-          <button type="button" data-sun-position="night">Night</button>
-        </fieldset>
+        <p class="debug-scene-hint">Move the pointer to move the warm key light. Hotkeys: G grid · C chunks · L lighting · V vectors · H light follow · R reset.</p>
         <dl>
           <div><dt>Scene</dt><dd data-debug-value="scene">—</dd></div>
           <div><dt>World</dt><dd data-debug-value="world">—</dd></div>
@@ -63,6 +57,53 @@
           <div><dt>Redraw</dt><dd data-debug-value="redraw">—</dd></div>
           <div><dt>Overlays</dt><dd data-debug-value="overlays">—</dd></div>
           <div><dt>Selection</dt><dd data-debug-value="selection">—</dd></div>
+        </dl>
+      </aside>
+      <aside id="debug-light-panel" class="debug-light-panel" aria-label="Lighting debug controls" hidden>
+        <header>
+          <strong>Debug light</strong>
+          <span id="debug-light-status">idle</span>
+        </header>
+        <p class="debug-scene-hint">Sun presets: E east · W west · N night. H toggles cursor follow · V shadow vectors.</p>
+        <fieldset class="light-controls">
+          <legend>Sun</legend>
+          <div class="light-presets">
+            <button type="button" data-sun-position="east">East</button>
+            <button type="button" data-sun-position="west">West</button>
+            <button type="button" data-sun-position="night">Night</button>
+          </div>
+          <label class="light-toggle"><input type="checkbox" data-light-setting="sun.enabled" /> Sun enabled</label>
+          <label class="light-row"><span>Azimuth</span><input type="range" min="0" max="360" step="5" data-light-setting="sun.azimuthDegrees" /><output data-light-output="sun.azimuthDegrees">—</output></label>
+          <label class="light-row"><span>Height</span><input type="range" min="2" max="30" step="1" data-light-setting="sun.elevationCells" /><output data-light-output="sun.elevationCells">—</output></label>
+          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="sun.intensity" /><output data-light-output="sun.intensity">—</output></label>
+          <label class="light-row"><span>Radius</span><input type="range" min="4" max="40" step="1" data-light-setting="sun.radiusCells" /><output data-light-output="sun.radiusCells">—</output></label>
+          <label class="light-row"><span>Color</span><input type="color" data-light-setting="sun.color" /></label>
+          <label class="light-toggle"><input type="checkbox" data-light-setting="sun.castsShadows" /> Casts shadows</label>
+        </fieldset>
+        <fieldset class="light-controls">
+          <legend>Cursor light</legend>
+          <label class="light-toggle"><input type="checkbox" data-light-setting="cursor.follow" /> Follow pointer</label>
+          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="cursor.intensity" /><output data-light-output="cursor.intensity">—</output></label>
+          <label class="light-row"><span>Radius</span><input type="range" min="1" max="16" step="0.5" data-light-setting="cursor.radiusCells" /><output data-light-output="cursor.radiusCells">—</output></label>
+          <label class="light-row"><span>Height</span><input type="range" min="0" max="10" step="0.5" data-light-setting="cursor.heightCells" /><output data-light-output="cursor.heightCells">—</output></label>
+          <label class="light-row"><span>Color</span><input type="color" data-light-setting="cursor.color" /></label>
+          <label class="light-toggle"><input type="checkbox" data-light-setting="cursor.castsShadows" /> Casts shadows</label>
+        </fieldset>
+        <fieldset class="light-controls">
+          <legend>Ambient</legend>
+          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="ambient.intensity" /><output data-light-output="ambient.intensity">—</output></label>
+          <label class="light-row"><span>Color</span><input type="color" data-light-setting="ambient.color" /></label>
+          <label class="light-row"><span>Bands</span><input type="range" min="2" max="12" step="1" data-light-setting="quantizationBands" /><output data-light-output="quantizationBands">—</output></label>
+        </fieldset>
+        <fieldset class="light-controls">
+          <legend>Debug</legend>
+          <label class="light-toggle"><input type="checkbox" data-debug-overlay="lightVectors" /> Shadow vectors</label>
+        </fieldset>
+        <dl>
+          <div><dt>Sun</dt><dd data-light-value="sun">—</dd></div>
+          <div><dt>Cursor</dt><dd data-light-value="cursor">—</dd></div>
+          <div><dt>Lights</dt><dd data-light-value="lights">—</dd></div>
+          <div><dt>Shadows</dt><dd data-light-value="shadows">—</dd></div>
         </dl>
       </aside>
       <details class="debug-panel">

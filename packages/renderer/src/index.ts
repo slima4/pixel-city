@@ -32,6 +32,8 @@ export {
   lightWorldPolygon,
   MAX_SHADOW_CASTING_LIGHTS,
   MAX_VISIBLE_LIGHTS,
+  type ShadowProjection,
+  shadowProjection,
   shadowWorldPoints,
   validateLightingState,
 } from './lighting.js';

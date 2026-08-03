@@ -128,7 +128,8 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
-.debug-scene-panel header {
+.debug-scene-panel header,
+.debug-light-panel header {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -139,7 +140,8 @@ h1 {
   letter-spacing: 0.08em;
 }
 
-.debug-scene-panel header span {
+.debug-scene-panel header span,
+.debug-light-panel header span {
   color: #8fa7a5;
   font-size: 0.62rem;
   letter-spacing: 0;
@@ -154,25 +156,47 @@ h1 {
   line-height: 1.35;
 }
 
-.sun-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
+.debug-light-panel {
+  position: fixed;
+  top: 4.8rem;
+  right: 1rem;
+  z-index: 4;
+  width: min(19rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 6.5rem);
+  overflow: auto;
+  border: 1px solid #f6c453;
+  border-radius: 0.3rem;
+  color: #d4e5e1;
+  background: rgb(8 15 20 / 94%);
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 25%);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.light-controls {
+  display: grid;
+  gap: 0.4rem;
   min-width: 0;
   margin: 0;
   border: 0;
-  padding: 0.45rem 0.7rem;
+  padding: 0.5rem 0.7rem;
   border-bottom: 1px solid #213d43;
-  color: #8fa7a5;
 }
 
-.sun-controls legend {
-  margin-right: 0.15rem;
+.light-controls legend {
   padding: 0;
-  color: #8fa7a5;
+  color: #f6d98d;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.sun-controls button {
+.light-presets {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.light-presets button {
   border: 1px solid #49636d;
   border-radius: 0.15rem;
   padding: 0.2rem 0.35rem;
@@ -182,29 +206,70 @@ h1 {
   font: inherit;
 }
 
-.sun-controls button:hover,
-.sun-controls button:focus-visible {
+.light-presets button:hover,
+.light-presets button:focus-visible {
   border-color: #f6c453;
 }
 
-.debug-scene-panel dl {
+.light-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 4.2rem 1fr 2.6rem;
+  gap: 0.45rem;
+  color: #8fa7a5;
+}
+
+.light-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: #51d6c2;
+}
+
+.light-row input[type="color"] {
+  grid-column: span 2;
+  width: 100%;
+  height: 1.4rem;
+  padding: 0;
+  border: 1px solid #49636d;
+  border-radius: 0.15rem;
+  background: #0e171d;
+}
+
+.light-row output {
+  color: #edf5f2;
+  text-align: right;
+}
+
+.light-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #8fa7a5;
+}
+
+.debug-scene-panel dl,
+.debug-light-panel dl {
   display: grid;
   gap: 0.35rem;
   margin: 0;
   padding: 0.65rem 0.7rem 0.75rem;
 }
 
-.debug-scene-panel dl div {
+.debug-scene-panel dl div,
+.debug-light-panel dl div {
   display: grid;
   grid-template-columns: 7.4rem 1fr;
   gap: 0.45rem;
 }
 
-.debug-scene-panel dt {
+.debug-scene-panel dt,
+.debug-light-panel dt {
   color: #8fa7a5;
 }
 
-.debug-scene-panel dd {
+.debug-scene-panel dd,
+.debug-light-panel dd {
   margin: 0;
   overflow-wrap: anywhere;
   color: #edf5f2;
@@ -250,6 +315,10 @@ h1 {
   display: flex;
   align-items: center;
   gap: 0.35rem;
+}
+
+body[data-light-panel="true"] .debug-panel {
+  right: 21rem;
 }
 
 .benchmark-status {
