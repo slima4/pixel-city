@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.newsstand.red.v1",
+  "bundleId": "prototype.placeholders.v1",
+  "kind": "prop",
+  "defaultLayer": "structure",
+  "allowLayerOverride": false,
+  "frame": {
+    "atlasId": "prototype.placeholders.v1",
+    "regionId": "newsstand_red"
+  },
+  "logicalSize": { "width": 96, "height": 96 },
+  "anchor": { "x": 48, "y": 80 },
+  "visualBounds": { "x": 0, "y": 0, "width": 96, "height": 96 },
+  "interactionBounds": { "x": 12, "y": 8, "width": 72, "height": 80 },
+  "footprint": [{ "x": 0, "y": 0, "occupancy": "solid" }],
+  "orientations": ["se", "sw"],
+  "mirrorSafe": false,
+  "variants": ["open", "closed"],
+  "tags": ["prototype", "street-furniture"]
+}

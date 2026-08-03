@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pixme.city/schemas/world.schema.json",
+  "title": "Pixme City World Index",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "worldId", "projection", "chunkSizeCells", "initialView", "chunks"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "worldId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "tileWidthPixels", "tileHeightPixels", "elevationStepPixels"],
+      "properties": {
+        "kind": { "const": "isometric-2to1" },
+        "tileWidthPixels": { "type": "integer", "minimum": 2 },
+        "tileHeightPixels": { "type": "integer", "minimum": 1 },
+        "elevationStepPixels": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "chunkSizeCells": { "type": "integer", "minimum": 8, "maximum": 128 },
+    "initialView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "zoom"],
+      "properties": {
+        "position": { "$ref": "#/$defs/worldPosition" },
+        "zoom": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "chunks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "y", "source", "bundleIds"],
+        "properties": {
+          "x": { "type": "integer" },
+          "y": { "type": "integer" },
+          "source": { "type": "string", "pattern": "^[^\\\\]+\\.chunk\\.json$" },
+          "bundleIds": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "worldPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    }
+  }
+}

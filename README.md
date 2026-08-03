@@ -1,0 +1,57 @@
+# Pixme City
+
+Pixme City is a planned, browser-based, explorable pixel-art city inspired by New York in 1987. The goal is a dense living diorama: streets, parks, shops, offices, homes, schools, traffic, and small human stories that reward hours of observation.
+
+The project is currently in **Phase 0: architecture and world rules**. No production art or runtime code should be added until the architecture approval gate in [`docs/ROADMAP.md`](docs/ROADMAP.md) is complete.
+
+## Start here
+
+1. [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md) — vision, audience, scope, and success criteria.
+2. [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) — system boundaries and runtime design.
+3. [`docs/world/WORLD_RULES.md`](docs/world/WORLD_RULES.md) — coordinates, chunks, layers, placement, and city grammar.
+4. [`docs/world/ASSET_SPEC.md`](docs/world/ASSET_SPEC.md) — asset naming, anchors, footprints, and texture metadata.
+5. [`docs/ENGINEERING_RULES.md`](docs/ENGINEERING_RULES.md) — coding and contribution rules.
+6. [`docs/ROADMAP.md`](docs/ROADMAP.md) — approval gates and incremental delivery plan.
+7. [`docs/architecture/decisions/0001-technology-stack.md`](docs/architecture/decisions/0001-technology-stack.md) — approved technology stack and version policy.
+8. [`docs/architecture/decisions/0002-projection-scale-and-camera.md`](docs/architecture/decisions/0002-projection-scale-and-camera.md) — accepted coordinates, scale, chunks, and camera contract.
+
+## Machine-readable contracts
+
+- [`schemas/world.schema.json`](schemas/world.schema.json) describes a world file.
+- [`schemas/chunk.schema.json`](schemas/chunk.schema.json) describes object placement inside a world chunk.
+- [`schemas/asset-manifest.schema.json`](schemas/asset-manifest.schema.json) describes texture placement metadata.
+- [`schemas/texture-atlas.schema.json`](schemas/texture-atlas.schema.json) describes generated pixel regions within an atlas image.
+- [`examples/world/example.world.json`](examples/world/example.world.json), its referenced chunk, and [`examples/assets/example.asset.json`](examples/assets/example.asset.json) show the full placement chain with placeholders only; they are not art or level-design commitments.
+
+## Current architectural proposal
+
+- Data-driven, finite-but-expandable city
+- Isometric 2D projection
+- Chunked streaming and rendering
+- Fixed simulation ticks, independent rendering
+- Render, simulation, content, persistence, and UI kept separate
+- Deterministic world state where practical
+- Framework-free TypeScript application with PixiJS isolated behind the renderer boundary
+- Static deployment first; no backend until a concrete server-side requirement exists
+
+These are proposed decisions, not hidden assumptions. Open questions and approval criteria are recorded in the roadmap.
+
+## Development
+
+Prerequisites:
+
+- Node.js 24 LTS (the exact version is recorded in `.nvmrc` and `.node-version`)
+- Corepack or pnpm 11
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Quality checks:
+
+```sh
+pnpm check
+```
+
+`pnpm check` runs formatting/lint checks, strict TypeScript checks, content-contract tests, projection/camera tests, and the production build. The current browser app is deliberately an interactive gray-box coordinate and chunk grid; it contains no production city artwork.

@@ -1,0 +1,104 @@
+# Roadmap and Approval Gates
+
+The project advances through evidence-based gates. Do not start full city art before the coordinate, scale, placement, and performance rules have survived a prototype.
+
+## Phase 0 — Product and architecture
+
+Status: Complete
+
+Deliverables:
+
+- Product scope and experience principles
+- World coordinates, layers, chunks, and asset placement contract
+- Runtime boundaries and repository plan
+- Engineering rules and initial schemas
+- List of decisions requiring owner approval
+
+Resolved approval gate:
+
+- Fixed 2:1 isometric projection and scale contract accepted in ADR 0002
+- 64 × 32-pixel cells, approximate meter planning scale, and 32 × 32-cell chunks accepted
+- Fictional 1987-inspired setting accepted
+- Desktop web accepted as the first target tier
+- A 2 × 3-block mixed neighborhood accepted as the vertical-slice shape
+
+## Phase 1 — Gray-box technical prototype
+
+Status: In progress
+
+Use geometric placeholder textures only.
+
+Deliverables:
+
+- Repository/toolchain setup
+- Projection and camera module with unit tests
+- Chunk load/unload loop
+- Stable depth sorting and picking
+- Asset/world validators
+- Debug overlays for coordinates, anchors, footprints, chunks, and bounds
+- Dense synthetic performance fixture
+- PixiJS WebGL validation record based on measurements
+
+Exit criteria:
+
+- No unresolved fundamental overlap/anchor problem
+- Traversal releases distant chunk resources
+- Representative sprite density meets agreed frame/memory budgets
+- Invalid content failures are actionable
+
+## Phase 2 — Art-direction scale kit
+
+Deliverables:
+
+- Palette and lighting rules
+- Era reference guide and fictional brand rules
+- Standard person, vehicle, lane, sidewalk, floor, door, and tree scales
+- One intersection kit and one small building kit in all required orientations
+- Atlas/export pipeline proven end to end
+
+Exit criteria:
+
+- Scale remains coherent in a mixed test scene
+- Assets pass automated and visual acceptance checks
+- Art can be replaced without changing world coordinates
+
+## Phase 3 — Vertical-slice neighborhood
+
+Deliverables:
+
+- 4–6 production blocks
+- Roads, sidewalks, park/public space, mixed buildings, and at least one institution
+- Pedestrian and vehicle basics
+- Several ambient systems and authored micro-stories
+- Inspect UI, deep links, loading/error experience, and basic audio
+
+Exit criteria:
+
+- New visitors can explore without instruction
+- Content quality checklist passes for every block
+- Performance, browser, accessibility, and long-session stability targets pass
+
+## Phase 4 — Production pipeline and city expansion
+
+Deliverables:
+
+- District production templates
+- Contributor previews and validation in continuous integration
+- Content bundle/version strategy
+- Expanded simulation at controlled levels of detail
+- Release and observability plan
+
+## Immediate decision log
+
+| Decision | Proposed default | Why it remains a gate |
+|---|---|---|
+| Projection | Fixed 2:1 isometric | Drives every asset and overlap rule |
+| Logical tile display | 64 × 32 px at zoom 1 | Must match desired human detail and viewport density |
+| Chunk size | 32 × 32 cells | Must be measured for loading and authoring ergonomics |
+| Setting | Fictional NYC-inspired city, 1987 | Controls research, branding, and historical accuracy burden |
+| First platform | Desktop web | Defines input, memory, and performance budget |
+| Renderer | PixiJS 8 with production WebGL renderer | Approved for the prototype; retention depends on representative measurements |
+
+## Next working session
+
+The next step is not production art. Projection, inverse picking, camera pan/zoom, and visible grid/chunk boundaries now exist. Next, load the example world index and chunk through validated content adapters, then mount and unmount placeholder chunk content as the camera moves.

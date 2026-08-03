@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.placeholders.v1",
+  "image": "prototype.placeholders.v1.png",
+  "size": { "width": 256, "height": 256 },
+  "pixelRatio": 1,
+  "contentHash": "example00000001",
+  "regions": {
+    "newsstand_red": {
+      "atlasPosition": { "x": 2, "y": 2 },
+      "packedSize": { "width": 88, "height": 90 },
+      "logicalSize": { "width": 96, "height": 96 },
+      "sourceOffset": { "x": 4, "y": 3 },
+      "rotated": false
+    }
+  }
+}

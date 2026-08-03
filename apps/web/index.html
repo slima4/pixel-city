@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Pixel City — an explorable pixel-art city inspired by New York in 1987."
+    />
+    <title>Pixel City</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">Architecture prototype</p>
+          <h1>Pixel City</h1>
+        </div>
+        <p id="renderer-status" class="status" role="status" aria-live="polite">
+          Starting renderer…
+        </p>
+      </header>
+      <section
+        id="city-viewport"
+        class="city-viewport"
+        aria-label="Pixel City coordinate prototype"
+        aria-describedby="viewport-help"
+      ></section>
+      <nav class="viewport-controls" aria-label="Camera controls">
+        <button type="button" data-camera-action="up" aria-label="Pan up">↑</button>
+        <button type="button" data-camera-action="left" aria-label="Pan left">←</button>
+        <button type="button" data-camera-action="down" aria-label="Pan down">↓</button>
+        <button type="button" data-camera-action="right" aria-label="Pan right">→</button>
+        <button type="button" data-camera-action="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" data-camera-action="zoom-in" aria-label="Zoom in">+</button>
+      </nav>
+      <p id="viewport-help" class="viewport-help">
+        Drag to pan and use the mouse wheel to zoom. Keyboard users can use the camera controls.
+      </p>
+      <noscript>Pixel City requires JavaScript to render the interactive city.</noscript>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pixme.prototype",
+  "projection": {
+    "kind": "isometric-2to1",
+    "tileWidthPixels": 64,
+    "tileHeightPixels": 32,
+    "elevationStepPixels": 16
+  },
+  "chunkSizeCells": 32,
+  "initialView": {
+    "position": { "x": 16, "y": 16, "z": 0 },
+    "zoom": 1
+  },
+  "chunks": [
+    {
+      "x": 0,
+      "y": 0,
+      "source": "0_0.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    }
+  ]
+}

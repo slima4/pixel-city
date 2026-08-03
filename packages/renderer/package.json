@@ -1,0 +1,16 @@
+{
+  "name": "@pixel-city/renderer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@pixel-city/domain": "workspace:*",
+    "pixi.js": "8.19.0"
+  }
+}

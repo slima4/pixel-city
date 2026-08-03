@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pixme.city/schemas/chunk.schema.json",
+  "title": "Pixme City World Chunk",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "worldId", "chunk", "placements"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "worldId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+    },
+    "chunk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" }
+      }
+    },
+    "placements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/placement" }
+    }
+  },
+  "$defs": {
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "assetId", "position", "orientation"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)+$"
+        },
+        "assetId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)+$"
+        },
+        "position": { "$ref": "#/$defs/cellPosition" },
+        "orientation": { "enum": ["ne", "se", "sw", "nw"] },
+        "variant": { "type": "string", "minLength": 1 },
+        "renderLayerOverride": {
+          "enum": [
+            "ground",
+            "ground_detail",
+            "infrastructure",
+            "ground_prop",
+            "structure",
+            "vehicle",
+            "actor",
+            "overhead",
+            "effect",
+            "annotation"
+          ]
+        },
+        "sortBias": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "cellPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" },
+        "z": { "type": "integer" }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pixme.prototype",
+  "chunk": { "x": 0, "y": 0 },
+  "placements": [
+    {
+      "id": "prop.newsstand.001",
+      "assetId": "prototype.newsstand.red.v1",
+      "position": { "x": 12, "y": 8, "z": 0 },
+      "orientation": "se",
+      "variant": "open",
+      "sortBias": 0,
+      "tags": ["commercial", "interactive"]
+    }
+  ]
+}
