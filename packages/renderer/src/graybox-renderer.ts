@@ -356,7 +356,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #lightShadowMaskTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #heightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #heightMapRoot = new Container();
-  readonly #heightMapGeometry = new Graphics();
+  readonly #heightGraphicsPool = new Map<string, Graphics>();
+  readonly #heightSpritePool = new Map<string, Sprite>();
+  readonly #emissiveSpritePool = new Map<string, Sprite>();
   #heightMapKey: string | undefined;
   #chunkRevision = 0;
   readonly #lightMapRoot = new Container();
@@ -434,7 +436,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     scratchSprite.filters = [this.#shadowApplyFilter];
     this.#lightScratchBlit.addChild(scratchSprite);
     this.#lightShadowMaskRoot.addChild(this.#lightShadowCeiling);
-    this.#heightMapRoot.addChild(this.#heightMapGeometry);
     this.#compositeFilter = createLightingCompositeFilter(this.#lightMapTexture.source);
 
     this.#app.renderer.on('resize', () => {
@@ -1078,15 +1079,47 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           drawLightBands(this.#lightMapAdditive, light);
         }
       }
-      for (const { placement, polygon } of emissiveGeometries) {
+      const usedEmissiveIds = new Set<string>();
+      for (const { placement, polygon, origin } of emissiveGeometries) {
         const emissive = placement.lighting?.emissive;
         if (emissive === undefined) {
+          continue;
+        }
+        const emissiveRegion =
+          placement.emissiveFrame === undefined
+            ? undefined
+            : this.#textureRegion(placement.emissiveFrame);
+        if (emissiveRegion !== undefined) {
+          usedEmissiveIds.add(placement.id);
+          let sprite = this.#emissiveSpritePool.get(placement.id);
+          if (sprite === undefined) {
+            sprite = new Sprite({ roundPixels: true });
+            sprite.blendMode = 'add';
+            this.#lightMapRoot.addChild(sprite);
+            this.#emissiveSpritePool.set(placement.id, sprite);
+          }
+          sprite.visible = true;
+          sprite.texture = emissiveRegion.texture;
+          sprite.position.set(origin.x, origin.y);
+          sprite.anchor.set(
+            placement.anchor.x / placement.logicalSize.width,
+            placement.anchor.y / placement.logicalSize.height,
+          );
+          sprite.scale.set(this.#camera.zoom / emissiveRegion.pixelRatio);
+          // The mask covers only the lit openings, a fraction of the old
+          // whole-silhouette glow area, so it can burn noticeably brighter.
+          sprite.alpha = Math.min(1, emissive.intensity * 2.5);
           continue;
         }
         this.#lightMapAdditive.poly(polygonPoints(polygon)).fill({
           color: emissive.color,
           alpha: emissive.intensity * 0.4,
         });
+      }
+      for (const [id, sprite] of this.#emissiveSpritePool) {
+        if (!usedEmissiveIds.has(id)) {
+          sprite.visible = false;
+        }
       }
 
       this.#app.renderer.render({
@@ -1106,21 +1139,60 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         }
       }
 
-      // Screen-space height map: each placement's cuboid is drawn as flat
-      // per-step wall slabs (a canvas gradient would dither and stripe the
-      // shadow test) plus a top face, encoding surface height, owner tag,
-      // and face orientation, in paint order so the nearest surface wins per
-      // pixel — the receiver term of the shadow height test. Light changes
-      // leave it untouched; only camera, chunk, or resize invalidate.
-      const heightMapKey = `${this.#camera.target.x}:${this.#camera.target.y}:${this.#camera.zoom}:${this.#chunkRevision}:${lightMapWidth}:${lightMapHeight}`;
+      // Screen-space height map, in paint order so the nearest surface wins
+      // per pixel — the receiver term of the shadow height test. Placements
+      // with an authored heightFrame draw it as a sprite (owner tag applied
+      // via tint); the rest fall back to flat per-step cuboid wall slabs (a
+      // canvas gradient would dither and stripe the shadow test). Light
+      // changes leave it untouched; camera, chunk, texture, or resize
+      // changes invalidate.
+      const heightMapKey = `${this.#camera.target.x}:${this.#camera.target.y}:${this.#camera.zoom}:${this.#chunkRevision}:${this.#textureRevision}:${lightMapWidth}:${lightMapHeight}`;
       if (shadowLights.length > 0 && this.#heightMapKey !== heightMapKey) {
         this.#heightMapKey = heightMapKey;
-        this.#heightMapGeometry.clear();
-        for (const { placement, style, top, blockOrigin, bounds } of orderedGeometries.values()) {
+        this.#heightMapRoot.removeChildren();
+        const usedHeightIds = new Set<string>();
+        for (const {
+          placement,
+          style,
+          top,
+          origin,
+          blockOrigin,
+          bounds,
+        } of orderedGeometries.values()) {
           if (heightlessRenderLayers.has(placement.renderLayer)) {
             continue;
           }
-          const ownerId = placementOwnerIds.get(placement.id) ?? 0;
+          usedHeightIds.add(placement.id);
+          const ownerId = placementOwnerIds.get(placement.id) ?? 255;
+          const heightRegion =
+            placement.heightFrame === undefined
+              ? undefined
+              : this.#textureRegion(placement.heightFrame);
+          if (heightRegion !== undefined) {
+            let sprite = this.#heightSpritePool.get(placement.id);
+            if (sprite === undefined) {
+              sprite = new Sprite({ roundPixels: true });
+              this.#heightSpritePool.set(placement.id, sprite);
+            }
+            sprite.texture = heightRegion.texture;
+            sprite.position.set(origin.x, origin.y);
+            sprite.anchor.set(
+              placement.anchor.x / placement.logicalSize.width,
+              placement.anchor.y / placement.logicalSize.height,
+            );
+            sprite.scale.set(this.#camera.zoom / heightRegion.pixelRatio);
+            // The authored map stores G = 255; tinting green by the owner tag
+            // multiplies the tag into the channel without touching R or B.
+            sprite.tint = 0xff00ff | (ownerId << 8);
+            this.#heightMapRoot.addChild(sprite);
+            continue;
+          }
+          let graphics = this.#heightGraphicsPool.get(placement.id);
+          if (graphics === undefined) {
+            graphics = new Graphics();
+            this.#heightGraphicsPool.set(placement.id, graphics);
+          }
+          graphics.clear();
           let lower = blockCorners(
             blockOrigin,
             bounds.widthCells,
@@ -1137,16 +1209,29 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
               viewport,
             );
             const slabHeight = blockOrigin.z + step + 1;
-            this.#heightMapGeometry
+            graphics
               .poly(polygonPoints([lower[1], lower[2], upper[2], upper[1]]))
               .fill({ color: encodeSurfaceColor(slabHeight, ownerId, 'wallX') })
               .poly(polygonPoints([lower[2], lower[3], upper[3], upper[2]]))
               .fill({ color: encodeSurfaceColor(slabHeight, ownerId, 'wallY') });
             lower = upper;
           }
-          this.#heightMapGeometry.poly(polygonPoints(top)).fill({
+          graphics.poly(polygonPoints(top)).fill({
             color: encodeSurfaceColor(blockOrigin.z + style.heightSteps, ownerId, 'flat'),
           });
+          this.#heightMapRoot.addChild(graphics);
+        }
+        for (const [id, sprite] of this.#heightSpritePool) {
+          if (!usedHeightIds.has(id)) {
+            sprite.destroy(false);
+            this.#heightSpritePool.delete(id);
+          }
+        }
+        for (const [id, graphics] of this.#heightGraphicsPool) {
+          if (!usedHeightIds.has(id)) {
+            graphics.destroy();
+            this.#heightGraphicsPool.delete(id);
+          }
         }
         this.#app.renderer.render({
           container: this.#heightMapRoot,

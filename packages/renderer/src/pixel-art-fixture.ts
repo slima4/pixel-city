@@ -29,6 +29,8 @@ export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
           visualBounds: { x: 0, y: 0, width: 126, height: 128 },
           interactionBounds: { x: 0, y: 0, width: 126, height: 128 },
           frame: { atlasId: 'prototype.pixelart.v1', regionId: 'corner_store' },
+          heightFrame: { atlasId: 'prototype.pixelart.v1.height', regionId: 'corner_store' },
+          emissiveFrame: { atlasId: 'prototype.pixelart.v1.emissive', regionId: 'corner_store' },
           lighting: {
             castsShadow: true,
             shadowHeightSteps: 5,
@@ -57,6 +59,14 @@ export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
           interactionBounds: { x: 0, y: 0, width: 107, height: 220 },
           frame: {
             atlasId: 'prototype.pixelart.tower.v1',
+            regionId: 'apartment_tower',
+          },
+          heightFrame: {
+            atlasId: 'prototype.pixelart.tower.v1.height',
+            regionId: 'apartment_tower',
+          },
+          emissiveFrame: {
+            atlasId: 'prototype.pixelart.tower.v1.emissive',
             regionId: 'apartment_tower',
           },
           lighting: {

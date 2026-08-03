@@ -81,6 +81,25 @@ export interface GrayboxPlacement {
     readonly atlasId: string;
     readonly regionId: string;
   };
+  /**
+   * Optional per-pixel surface map for the shadow receiver pass: R = world
+   * height in elevation steps (steps / 32 * 255), G = 255 (the renderer
+   * multiplies the owner tag in via tint), B = face orientation (0 flat,
+   * 128 +x wall, 255 +y wall), A = silhouette. Falls back to the footprint
+   * cuboid when absent.
+   */
+  readonly heightFrame?: {
+    readonly atlasId: string;
+    readonly regionId: string;
+  };
+  /**
+   * Optional emissive mask drawn additively into the light map, so only the
+   * lit openings glow. Falls back to a whole-silhouette glow when absent.
+   */
+  readonly emissiveFrame?: {
+    readonly atlasId: string;
+    readonly regionId: string;
+  };
   readonly tags?: readonly string[];
 }
 

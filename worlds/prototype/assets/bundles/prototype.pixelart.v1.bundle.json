@@ -7,6 +7,10 @@
   ],
   "atlasSources": [
     "../atlases/prototype.pixelart.v1.atlas.json",
-    "../atlases/prototype.pixelart.tower.v1.atlas.json"
+    "../atlases/prototype.pixelart.v1.height.atlas.json",
+    "../atlases/prototype.pixelart.v1.emissive.atlas.json",
+    "../atlases/prototype.pixelart.tower.v1.atlas.json",
+    "../atlases/prototype.pixelart.tower.v1.height.atlas.json",
+    "../atlases/prototype.pixelart.tower.v1.emissive.atlas.json"
   ]
 }

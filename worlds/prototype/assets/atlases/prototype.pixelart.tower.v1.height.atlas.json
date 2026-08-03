@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.tower.v1.height",
+  "image": "prototype.pixelart.tower.v1.height.png",
+  "size": {
+    "width": 107,
+    "height": 220
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "apartment_tower": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 107,
+        "height": 220
+      },
+      "logicalSize": {
+        "width": 107,
+        "height": 220
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

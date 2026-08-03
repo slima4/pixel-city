@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.v1.emissive",
+  "image": "prototype.pixelart.v1.emissive.png",
+  "size": {
+    "width": 126,
+    "height": 128
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "corner_store": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 126,
+        "height": 128
+      },
+      "logicalSize": {
+        "width": 126,
+        "height": 128
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}
