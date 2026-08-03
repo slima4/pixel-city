@@ -86,7 +86,8 @@ export function createPixelLightingFilter(): PixelLightingFilter {
   const filter = Filter.from({
     gl: { vertex: defaultFilterVert, fragment },
     resources: { pixelLightingUniforms },
-    resolution: 1,
+    // Hero sprites use a half-resolution pass; nearest sampling keeps the pixel language crisp.
+    resolution: 0.5,
     antialias: 'off',
   }) as PixelLightingFilter;
   filter.pixelLightingUniforms = pixelLightingUniforms;

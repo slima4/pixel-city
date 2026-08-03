@@ -108,6 +108,8 @@ let renderStats: GrayboxRenderStats = {
 let interactiveLighting: GrayboxLightingState | undefined;
 let lightFollowEnabled = debugScene;
 let interactiveLightBounds = { min: -8, max: 24 };
+let pendingInteractiveLightPosition: { x: number; y: number } | undefined;
+let interactiveLightFrame: number | undefined;
 
 function setDebugValue(key: string, value: string): void {
   const element = document.querySelector<HTMLElement>(`[data-debug-value="${key}"]`);
@@ -495,32 +497,42 @@ try {
       lightFollowEnabled &&
       interactiveLighting
     ) {
-      const [cursorLight, ...otherLights] = interactiveLighting.lights;
+      const cursorLight = interactiveLighting.lights[0];
       if (cursorLight !== undefined) {
-        const nextLighting: GrayboxLightingState = {
-          ...interactiveLighting,
-          lights: [
-            {
-              ...cursorLight,
-              position: {
-                x: Math.max(
-                  interactiveLightBounds.min,
-                  Math.min(interactiveLightBounds.max, world.x),
-                ),
-                y: Math.max(
-                  interactiveLightBounds.min,
-                  Math.min(interactiveLightBounds.max, world.y),
-                ),
-                z: cursorLight.position.z,
-              },
-              castsShadows: true,
-            },
-            ...otherLights,
-          ],
+        pendingInteractiveLightPosition = {
+          x: Math.max(interactiveLightBounds.min, Math.min(interactiveLightBounds.max, world.x)),
+          y: Math.max(interactiveLightBounds.min, Math.min(interactiveLightBounds.max, world.y)),
         };
-        interactiveLighting = nextLighting;
-        renderer.setLighting(nextLighting);
-        updateDebugScene();
+        if (interactiveLightFrame === undefined) {
+          interactiveLightFrame = requestAnimationFrame(() => {
+            interactiveLightFrame = undefined;
+            const position = pendingInteractiveLightPosition;
+            pendingInteractiveLightPosition = undefined;
+            const currentLighting = interactiveLighting;
+            const currentCursorLight = currentLighting?.lights[0];
+            if (
+              position === undefined ||
+              currentLighting === undefined ||
+              currentCursorLight === undefined
+            ) {
+              return;
+            }
+            const nextLighting: GrayboxLightingState = {
+              ...currentLighting,
+              lights: [
+                {
+                  ...currentCursorLight,
+                  position: { ...position, z: currentCursorLight.position.z },
+                  castsShadows: true,
+                },
+                ...currentLighting.lights.slice(1),
+              ],
+            };
+            interactiveLighting = nextLighting;
+            renderer.setLighting(nextLighting);
+            updateDebugScene();
+          });
+        }
       }
     }
 
