@@ -60,6 +60,8 @@ Open `http://localhost:5173/?fixture=occlusion` for the cross-chunk structure/ac
 
 Open `http://localhost:5173/?fixture=lighting&time=night` for the readable quantized-lighting scene. Change `time` to `day` or `sunset`, add `&animate=1` for moving lights, or use `?fixture=lighting&benchmark=1` for the 32-light stress gate.
 
+Open `http://localhost:5173/?scene=debug` for the dedicated engine debug scene. It uses the lighting fixture by default and keeps a live HUD on screen for camera, viewport, chunk, culling, texture, lighting, redraw, overlay, and selection diagnostics. Combine it with `&fixture=dense`, `&fixture=occlusion`, or `&fixture=lighting&benchmark=1` to inspect another fixture.
+
 Quality checks:
 
 ```sh

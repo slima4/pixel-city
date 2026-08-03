@@ -53,9 +53,13 @@ const viewportElement = requireElement<HTMLElement>('#city-viewport');
 const status = requireElement<HTMLElement>('#renderer-status');
 const selectionStatus = requireElement<HTMLElement>('#selection-status');
 const benchmarkStatus = requireElement<HTMLElement>('#benchmark-status');
+const debugScenePanel = requireElement<HTMLElement>('#debug-scene-panel');
+const debugSceneStatus = requireElement<HTMLElement>('#debug-scene-status');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const searchParameters = new URLSearchParams(window.location.search);
-const fixtureName = searchParameters.get('fixture');
+const debugScene = searchParameters.get('scene') === 'debug';
+const requestedFixtureName = searchParameters.get('fixture');
+const fixtureName = requestedFixtureName ?? (debugScene ? 'lighting' : undefined);
 const fixtureMode =
   fixtureName === 'dense' || fixtureName === 'occlusion' || fixtureName === 'lighting';
 const benchmarkRequested =
@@ -75,6 +79,9 @@ let assetLoadFailure: Error | undefined;
 let loadedBundleCount = 0;
 let denseObjectCount: number | undefined;
 let fixtureLabel = '';
+let fixtureChunkCount = 0;
+let worldId = 'loading';
+let worldChunkSize = WORLD_CHUNK_SIZE_CELLS;
 let renderStats: GrayboxRenderStats = {
   sourcePlacements: 0,
   visiblePlacements: 0,
@@ -90,7 +97,65 @@ let renderStats: GrayboxRenderStats = {
   shadowPolygons: 0,
 };
 
+function setDebugValue(key: string, value: string): void {
+  const element = document.querySelector<HTMLElement>(`[data-debug-value="${key}"]`);
+  if (element !== null) {
+    element.textContent = value;
+  }
+}
+
+function updateDebugScene(): void {
+  if (!debugScene) {
+    return;
+  }
+  const enabledOverlays = [...document.querySelectorAll<HTMLInputElement>('[data-debug-overlay]')]
+    .filter((input) => input.checked)
+    .map((input) => input.dataset.debugOverlay)
+    .filter((value): value is string => value !== undefined);
+  const loadedChunks = fixtureMode ? fixtureChunkCount : chunkSnapshot.loaded.length;
+  const chunkState = fixtureMode
+    ? `${loadedChunks} fixture`
+    : `${loadedChunks} loaded · ${chunkSnapshot.loadingKeys.length} loading · ${chunkSnapshot.failures.length} failed`;
+  const textureKiB = renderStats.estimatedTextureBytes / 1024;
+  setDebugValue(
+    'scene',
+    `${fixtureLabel || 'world'} · ${benchmarkRequested ? 'benchmark' : 'live'}`,
+  );
+  setDebugValue(
+    'world',
+    `${worldId} · ${WORLD_PROJECTION_CONFIG.tileWidthPixels}×${WORLD_PROJECTION_CONFIG.tileHeightPixels} iso · ${worldChunkSize}×${worldChunkSize} chunks`,
+  );
+  setDebugValue(
+    'camera',
+    `x ${camera.target.x.toFixed(2)} · y ${camera.target.y.toFixed(2)} · z ${camera.target.z.toFixed(2)} · ${camera.zoom}×`,
+  );
+  setDebugValue(
+    'viewport',
+    `${window.innerWidth}×${window.innerHeight} · DPR ${window.devicePixelRatio.toFixed(2)}`,
+  );
+  setDebugValue('chunks', chunkState);
+  setDebugValue('placements', `${renderStats.sourcePlacements.toLocaleString()} source`);
+  setDebugValue(
+    'visibility',
+    `${renderStats.visiblePlacements.toLocaleString()} visible · ${renderStats.culledPlacements.toLocaleString()} culled`,
+  );
+  setDebugValue(
+    'textures',
+    `${renderStats.texturedPlacements.toLocaleString()} textured · ${renderStats.fallbackPlacements.toLocaleString()} fallback · ${loadedBundleCount} bundles`,
+  );
+  setDebugValue('memory', `${textureKiB.toFixed(1)} KiB · ${renderStats.textureAtlases} atlases`);
+  setDebugValue(
+    'lighting',
+    `${renderStats.activeLights} active · ${renderStats.shadowCastingLights} shadow · ${renderStats.shadowPolygons} polygons`,
+  );
+  setDebugValue('redraw', `${renderStats.redrawDurationMs.toFixed(2)} ms`);
+  setDebugValue('overlays', enabledOverlays.length > 0 ? enabledOverlays.join(', ') : 'none');
+  setDebugValue('selection', selectionStatus.textContent ?? '—');
+  debugSceneStatus.textContent = `live · ${renderStats.redrawDurationMs.toFixed(2)} ms last redraw`;
+}
+
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
+  updateDebugScene();
   if (denseObjectCount !== undefined) {
     const textureKiB = renderStats.estimatedTextureBytes / 1024;
     const lightingStatus =
@@ -142,12 +207,32 @@ try {
     new URL('/prototype/world.json', window.location.href),
   );
   assertAcceptedWorldContract(loadedWorld);
+  worldId = loadedWorld.index.worldId;
+  worldChunkSize = loadedWorld.index.chunkSizeCells;
   camera = {
     target: loadedWorld.index.initialView.position,
     zoom: loadedWorld.index.initialView.zoom,
   };
   const renderer = await createGrayboxRenderer(viewportElement, camera);
-  let debugOverlays: GrayboxDebugOverlays = { ...DEFAULT_GRAYBOX_DEBUG_OVERLAYS };
+  let debugOverlays: GrayboxDebugOverlays = debugScene
+    ? {
+        coordinates: true,
+        chunks: true,
+        anchors: true,
+        footprints: true,
+        bounds: true,
+        sortOrder: true,
+        lighting: true,
+      }
+    : { ...DEFAULT_GRAYBOX_DEBUG_OVERLAYS };
+  debugScenePanel.hidden = !debugScene;
+  for (const input of document.querySelectorAll<HTMLInputElement>('[data-debug-overlay]')) {
+    const key = debugOverlayKey(input.dataset.debugOverlay);
+    if (key !== undefined) {
+      input.checked = debugOverlays[key];
+    }
+  }
+  renderer.setDebugOverlays(debugOverlays);
   for (const input of document.querySelectorAll<HTMLInputElement>('[data-debug-overlay]')) {
     input.addEventListener('change', () => {
       const key = debugOverlayKey(input.dataset.debugOverlay);
@@ -192,8 +277,10 @@ try {
       await renderer.synchronizeTextureBundles(
         createGrayboxTextureBundles(bundleIds, assetRegistry),
       );
+      loadedBundleCount = assetRegistry.loadedBundleIds.length;
     }
     fixtureLabel = fixtureName ?? 'fixture';
+    fixtureChunkCount = fixture.length;
     denseObjectCount = fixture.reduce((count, chunk) => count + chunk.placements.length, 0);
     renderer.setChunks(fixture);
     if (fixtureName === 'lighting') {
@@ -332,6 +419,7 @@ try {
         picked === undefined
           ? 'Nothing selected'
           : `Selected ${picked.kind}: ${picked.id} at ${picked.position.x}, ${picked.position.y}, ${picked.position.z} · ${picked.renderLayer} · bias ${picked.sortBias}`;
+      updateDebugScene();
     }
     clearPointerInteraction();
   });

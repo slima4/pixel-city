@@ -37,6 +37,27 @@
         can use the camera controls.
       </p>
       <p id="selection-status" class="selection-status" role="status">Nothing selected</p>
+      <aside id="debug-scene-panel" class="debug-scene-panel" aria-label="Debug scene diagnostics" hidden>
+        <header>
+          <strong>Debug scene</strong>
+          <span id="debug-scene-status">loading</span>
+        </header>
+        <dl>
+          <div><dt>Scene</dt><dd data-debug-value="scene">—</dd></div>
+          <div><dt>World</dt><dd data-debug-value="world">—</dd></div>
+          <div><dt>Camera</dt><dd data-debug-value="camera">—</dd></div>
+          <div><dt>Viewport</dt><dd data-debug-value="viewport">—</dd></div>
+          <div><dt>Chunks</dt><dd data-debug-value="chunks">—</dd></div>
+          <div><dt>Placements</dt><dd data-debug-value="placements">—</dd></div>
+          <div><dt>Visible / culled</dt><dd data-debug-value="visibility">—</dd></div>
+          <div><dt>Textures</dt><dd data-debug-value="textures">—</dd></div>
+          <div><dt>Memory</dt><dd data-debug-value="memory">—</dd></div>
+          <div><dt>Lighting</dt><dd data-debug-value="lighting">—</dd></div>
+          <div><dt>Redraw</dt><dd data-debug-value="redraw">—</dd></div>
+          <div><dt>Overlays</dt><dd data-debug-value="overlays">—</dd></div>
+          <div><dt>Selection</dt><dd data-debug-value="selection">—</dd></div>
+        </dl>
+      </aside>
       <details class="debug-panel">
         <summary>Debug overlays</summary>
         <fieldset>
