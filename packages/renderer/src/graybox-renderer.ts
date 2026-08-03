@@ -336,7 +336,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #lightMapAdditive = new Graphics();
   readonly #lightScratchRoot = new Container();
   readonly #lightScratchLight = new Graphics();
-  readonly #lightScratchShadow = new Graphics();
+  readonly #lightScratchShadowPool: Graphics[] = [];
+  readonly #lightScratchMaskPool: Graphics[] = [];
   readonly #lightScratchBlit = new Container();
   readonly #compositeFilter: LightingCompositeFilter;
   readonly #debug = new Graphics();
@@ -389,8 +390,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#lightMapAdditive.blendMode = 'add';
     this.#lightMapRoot.addChild(this.#lightMapBase, this.#lightMapAdditive);
     this.#lightScratchLight.blendMode = 'add';
-    this.#lightScratchShadow.blendMode = 'erase';
-    this.#lightScratchRoot.addChild(this.#lightScratchLight, this.#lightScratchShadow);
+    this.#lightScratchRoot.addChild(this.#lightScratchLight);
     const scratchSprite = new Sprite(this.#lightScratchTexture);
     scratchSprite.blendMode = 'add';
     this.#lightScratchBlit.addChild(scratchSprite);
@@ -579,6 +579,23 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       }
       await Assets.unload(atlas.descriptor.imageUrl);
     }
+  }
+
+  #scratchShadowSlot(index: number): { readonly shadow: Graphics; readonly mask: Graphics } {
+    let shadow = this.#lightScratchShadowPool[index];
+    let mask = this.#lightScratchMaskPool[index];
+    if (shadow === undefined || mask === undefined) {
+      shadow = new Graphics();
+      shadow.blendMode = 'erase';
+      mask = new Graphics();
+      shadow.setMask({ mask, inverse: true });
+      this.#lightScratchRoot.addChild(shadow, mask);
+      this.#lightScratchShadowPool[index] = shadow;
+      this.#lightScratchMaskPool[index] = mask;
+    }
+    shadow.clear();
+    mask.clear();
+    return { shadow, mask };
   }
 
   #textureRegion(
@@ -1036,10 +1053,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       // to the accumulated light map.
       for (const { light } of shadowLights) {
         this.#lightScratchLight.clear();
-        this.#lightScratchShadow.clear();
         drawLightBands(this.#lightScratchLight, light);
         const influence = lightWorldPolygon(light).map(({ x, y }) => ({ x, y }));
-        for (const { placement } of placements) {
+        let usedShadowSlots = 0;
+        for (const { placement, polygon } of placements) {
           const material = placement.lighting;
           if (
             material?.castsShadow !== true ||
@@ -1060,15 +1077,21 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             continue;
           }
           shadowPolygons += 1;
-          this.#lightScratchShadow.poly(polygonPoints(shadow)).fill({
-            color: '#000000',
-            alpha: 0.8,
-          });
+          // Inverse mask of the caster's own silhouette: the shadow lands on
+          // ground and neighbours but never darkens the building casting it.
+          const slot = this.#scratchShadowSlot(usedShadowSlots);
+          usedShadowSlots += 1;
+          slot.shadow.poly(polygonPoints(shadow)).fill({ color: '#000000', alpha: 0.8 });
+          slot.mask.poly(polygonPoints(polygon)).fill({ color: '#ffffff' });
           if (this.#debugOverlays.lighting) {
             this.#debug
               .poly(polygonPoints(shadow))
               .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
           }
+        }
+        for (let index = usedShadowSlots; index < this.#lightScratchShadowPool.length; index += 1) {
+          this.#lightScratchShadowPool[index]?.clear();
+          this.#lightScratchMaskPool[index]?.clear();
         }
         this.#app.renderer.render({
           container: this.#lightScratchRoot,
