@@ -60,9 +60,18 @@ export async function runLightingRendererBenchmark(
   renderer: GrayboxRenderer,
   stateAtPhase: (phase: number) => Readonly<GrayboxLightingState>,
   sampleCount = 30,
+  warmupCount = 5,
 ): Promise<RendererBenchmarkSummary> {
   if (!Number.isInteger(sampleCount) || sampleCount < 1) {
     throw new RangeError('Lighting benchmark sample count must be a positive integer.');
+  }
+
+  // Cold-start work (shader compilation, render-target allocation, first
+  // height-map build) happens once per session, not per animation frame, so
+  // it stays out of the sampled frame budget.
+  for (let index = 0; index < warmupCount; index += 1) {
+    await nextAnimationFrame();
+    renderer.setLighting(stateAtPhase(-(index + 1) * 0.12));
   }
 
   const durations: number[] = [];

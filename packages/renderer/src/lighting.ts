@@ -9,6 +9,33 @@ import type {
 export const MAX_VISIBLE_LIGHTS = 32;
 export const MAX_SHADOW_CASTING_LIGHTS = 8;
 
+/**
+ * Height-map normalization: world heights (in elevation steps) are encoded
+ * into the red channel of the height and shadow-ceiling textures as
+ * `steps / MAX_LIGHTING_HEIGHT_STEPS`.
+ */
+export const MAX_LIGHTING_HEIGHT_STEPS = 32;
+
+/** Half an elevation step of tolerance in the shadowed-pixel height test. */
+export const LIGHTING_HEIGHT_EPSILON = 0.5 / MAX_LIGHTING_HEIGHT_STEPS;
+
+/** Encodes a world height in elevation steps as a red-channel color. */
+export function encodeHeightColor(heightSteps: number): number {
+  const normalized = Math.min(1, Math.max(0, heightSteps / MAX_LIGHTING_HEIGHT_STEPS));
+  return Math.round(normalized * 255) << 16;
+}
+
+/**
+ * Encodes a world height plus an owner tag in the green channel. The shadow
+ * shader skips pixels whose surface owner matches the shadow's caster, which
+ * replaces per-caster inverse masks for self-shadow exclusion. Tags cycle
+ * through 1-254 (0 is reserved for ground), so scenes beyond 254 visible
+ * casters may rarely alias two owners.
+ */
+export function encodeHeightOwnerColor(heightSteps: number, ownerId: number): number {
+  return encodeHeightColor(heightSteps) | ((ownerId & 0xff) << 8);
+}
+
 const colorPattern = /^#[0-9a-fA-F]{6}$/;
 
 function isFinitePoint(point: Readonly<WorldPoint>): boolean {
@@ -190,6 +217,35 @@ export function shadowProjection(
   };
 }
 
+/**
+ * Footprint corner points swept along a shadow direction between two
+ * distances, in world space. The convex hull of the result is the shadow
+ * slab covering that distance range.
+ */
+export function shadowSlicePoints(
+  origin: Readonly<WorldPoint>,
+  footprint: readonly GrayboxFootprintCell[],
+  directionX: number,
+  directionY: number,
+  fromCells: number,
+  toCells: number,
+): readonly WorldPoint[] {
+  return footprint.flatMap((cell) => {
+    const x = origin.x + cell.x;
+    const y = origin.y + cell.y;
+    const base = [
+      { x, y, z: origin.z },
+      { x: x + 1, y, z: origin.z },
+      { x: x + 1, y: y + 1, z: origin.z },
+      { x, y: y + 1, z: origin.z },
+    ];
+    return base.flatMap((point) => [
+      { x: point.x + directionX * fromCells, y: point.y + directionY * fromCells, z: point.z },
+      { x: point.x + directionX * toCells, y: point.y + directionY * toCells, z: point.z },
+    ]);
+  });
+}
+
 export function shadowWorldPoints(
   origin: Readonly<WorldPoint>,
   footprint: readonly GrayboxFootprintCell[],
@@ -201,25 +257,7 @@ export function shadowWorldPoints(
     directionY,
     lengthCells: length,
   } = shadowProjection(origin, footprint, shadowHeightSteps, light);
-
-  return footprint.flatMap((cell) => {
-    const x = origin.x + cell.x;
-    const y = origin.y + cell.y;
-    const base = [
-      { x, y, z: origin.z },
-      { x: x + 1, y, z: origin.z },
-      { x: x + 1, y: y + 1, z: origin.z },
-      { x, y: y + 1, z: origin.z },
-    ];
-    return [
-      ...base,
-      ...base.map((point) => ({
-        x: point.x + directionX * length,
-        y: point.y + directionY * length,
-        z: point.z,
-      })),
-    ];
-  });
+  return shadowSlicePoints(origin, footprint, directionX, directionY, 0, length);
 }
 
 function cross(

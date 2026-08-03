@@ -5,7 +5,11 @@ import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixtur
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
 import {
   convexHull,
+  encodeHeightColor,
+  encodeHeightOwnerColor,
   lightWorldPolygon,
+  MAX_LIGHTING_HEIGHT_STEPS,
+  shadowSlicePoints,
   shadowWorldPoints,
   validateLightingState,
 } from '../packages/renderer/src/lighting.js';
@@ -183,6 +187,31 @@ describe('renderer runtime rules', () => {
     expect(createLightingFixtureState(0, 8, 'sunset').ambient.color).toBe('#d98262');
     expect(createLightingGrayboxFixture({ stress: true })[0]?.placements).toHaveLength(256);
     expect(createLightingFixtureState(0, 32).lights).toHaveLength(32);
+  });
+
+  it('encodes heights and owner tags into shadow-map channels', () => {
+    expect(encodeHeightColor(0)).toBe(0x000000);
+    expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS)).toBe(0xff0000);
+    expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS / 2)).toBe(0x800000);
+    expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS * 4)).toBe(0xff0000);
+    expect(encodeHeightOwnerColor(MAX_LIGHTING_HEIGHT_STEPS, 7)).toBe(0xff0700);
+    expect(encodeHeightOwnerColor(0, 255)).toBe(0x00ff00);
+  });
+
+  it('sweeps footprint corners between two shadow slice distances', () => {
+    const points = shadowSlicePoints(
+      { x: 10, y: 5, z: 0 },
+      [{ x: 0, y: 0, occupancy: 'solid' }],
+      1,
+      0,
+      1,
+      3,
+    );
+    expect(points).toHaveLength(8);
+    const xs = points.map(({ x }) => x);
+    expect(Math.min(...xs)).toBe(11);
+    expect(Math.max(...xs)).toBe(14);
+    expect(points.every(({ y }) => y === 5 || y === 6)).toBe(true);
   });
 
   it('validates lighting limits and constructs point and spot influence polygons', () => {

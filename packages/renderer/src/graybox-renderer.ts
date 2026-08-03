@@ -12,6 +12,7 @@ import {
   Application,
   Assets,
   Container,
+  FillGradient,
   Graphics,
   Rectangle,
   RenderTexture,
@@ -39,8 +40,11 @@ import type {
 import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './graybox-contracts.js';
 import {
   convexHull,
+  encodeHeightOwnerColor,
+  LIGHTING_HEIGHT_EPSILON,
   lightWorldPolygon,
   shadowProjection,
+  shadowSlicePoints,
   shadowWorldPoints,
   validateLightingState,
 } from './lighting.js';
@@ -51,6 +55,11 @@ import {
 } from './lighting-composite-filter.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
+import {
+  createShadowApplyFilter,
+  type ShadowApplyFilter,
+  setShadowApplyMapSize,
+} from './shadow-apply-filter.js';
 
 export interface GrayboxRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -71,6 +80,16 @@ export interface GrayboxRenderer {
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const visibleChunkRadius = 2;
 const cullingPaddingPixels = 64;
+
+// Layers that read as flat surfaces: they stay at ground height in the
+// shadow-receiver height map so shadows can fall across them.
+const heightlessRenderLayers: ReadonlySet<GrayboxRenderLayer> = new Set([
+  'ground',
+  'ground_detail',
+  'infrastructure',
+  'annotation',
+  'effect',
+]);
 
 type CellCorners = readonly [Point2D, Point2D, Point2D, Point2D];
 
@@ -333,20 +352,22 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #lightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #lightScratchTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #lightShadowMaskTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
+  readonly #heightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
+  readonly #heightMapRoot = new Container();
+  readonly #heightMapGeometry = new Graphics();
+  readonly #gradientCache = new Map<string, FillGradient>();
+  #heightMapKey: string | undefined;
+  #chunkRevision = 0;
   readonly #lightMapRoot = new Container();
   readonly #lightMapBase = new Graphics();
   readonly #lightMapAdditive = new Graphics();
   readonly #lightScratchRoot = new Container();
   readonly #lightScratchLight = new Graphics();
-  readonly #lightScratchShadowSlots: {
-    readonly shadow: Graphics;
-    readonly maskSprite: Sprite;
-    readonly maskGraphics: Graphics;
-  }[] = [];
+  readonly #lightShadowCeiling = new Graphics();
   readonly #lightScratchBlit = new Container();
   readonly #lightShadowMaskRoot = new Container();
-  readonly #lightShadowMaskBlit = new Container();
   readonly #compositeFilter: LightingCompositeFilter;
+  readonly #shadowApplyFilter: ShadowApplyFilter;
   readonly #debug = new Graphics();
   readonly #selection = new Graphics();
   readonly #focusCell = new Graphics();
@@ -398,15 +419,21 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#lightMapRoot.addChild(this.#lightMapBase, this.#lightMapAdditive);
     this.#lightScratchLight.blendMode = 'add';
     this.#lightScratchRoot.addChild(this.#lightScratchLight);
+    // Shadow hulls render into their own ceiling texture (alpha masks are
+    // filter-based, so they only work under a normal render), then the blit
+    // filter attenuates the scratch light per pixel wherever the shadow
+    // ceiling rises above the visible surface height.
     const scratchSprite = new Sprite(this.#lightScratchTexture);
-    scratchSprite.blendMode = 'add';
+    this.#shadowApplyFilter = createShadowApplyFilter(
+      this.#lightShadowMaskTexture.source,
+      this.#heightMapTexture.source,
+      0.85,
+      LIGHTING_HEIGHT_EPSILON,
+    );
+    scratchSprite.filters = [this.#shadowApplyFilter];
     this.#lightScratchBlit.addChild(scratchSprite);
-    // Shadow hulls render normally into their own texture (alpha masks are
-    // filter-based and produce nothing under an erase blend), then the whole
-    // texture erases the scratch light in a single pass.
-    const shadowMaskSprite = new Sprite(this.#lightShadowMaskTexture);
-    shadowMaskSprite.blendMode = 'erase';
-    this.#lightShadowMaskBlit.addChild(shadowMaskSprite);
+    this.#lightShadowMaskRoot.addChild(this.#lightShadowCeiling);
+    this.#heightMapRoot.addChild(this.#heightMapGeometry);
     this.#compositeFilter = createLightingCompositeFilter(this.#lightMapTexture.source);
 
     this.#app.renderer.on('resize', () => {
@@ -466,6 +493,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
 
   setChunks(chunks: readonly GrayboxChunk[]): void {
     this.#chunks = chunks;
+    this.#chunkRevision += 1;
     this.#redraw();
   }
 
@@ -594,20 +622,15 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     }
   }
 
-  #scratchShadowSlot(index: number): {
-    readonly shadow: Graphics;
-    readonly maskSprite: Sprite;
-    readonly maskGraphics: Graphics;
-  } {
-    let slot = this.#lightScratchShadowSlots[index];
-    if (slot === undefined) {
-      slot = { shadow: new Graphics(), maskSprite: new Sprite(), maskGraphics: new Graphics() };
-      this.#lightShadowMaskRoot.addChild(slot.shadow, slot.maskSprite, slot.maskGraphics);
-      this.#lightScratchShadowSlots[index] = slot;
+  // Gradient fills upload a texture per instance, so per-frame allocation is
+  // a GPU churn hotspot; identical ramps are shared across frames instead.
+  #cachedGradient(key: string, create: () => FillGradient): FillGradient {
+    let gradient = this.#gradientCache.get(key);
+    if (gradient === undefined) {
+      gradient = create();
+      this.#gradientCache.set(key, gradient);
     }
-    slot.shadow.clear();
-    slot.maskGraphics.clear();
-    return slot;
+    return gradient;
   }
 
   #textureRegion(
@@ -626,6 +649,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   #redraw(): void {
     const redrawStarted = performance.now();
     const viewport = this.viewport;
+    // Purge between frames only, so fills recorded this frame never lose
+    // their gradient texture mid-render.
+    if (this.#gradientCache.size > 384) {
+      for (const gradient of this.#gradientCache.values()) {
+        gradient.destroy();
+      }
+      this.#gradientCache.clear();
+    }
     const centerChunkX = Math.floor(this.#camera.target.x / WORLD_CHUNK_SIZE_CELLS);
     const centerChunkY = Math.floor(this.#camera.target.y / WORLD_CHUNK_SIZE_CELLS);
     const minimumX = (centerChunkX - visibleChunkRadius) * WORLD_CHUNK_SIZE_CELLS;
@@ -1020,10 +1051,13 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         this.#lightMapTexture.resize(lightMapWidth, lightMapHeight);
         this.#lightScratchTexture.resize(lightMapWidth, lightMapHeight);
         this.#lightShadowMaskTexture.resize(lightMapWidth, lightMapHeight);
+        this.#heightMapTexture.resize(lightMapWidth, lightMapHeight);
       }
       this.#lightMapRoot.scale.set(1 / artScale);
       this.#lightScratchRoot.scale.set(1 / artScale);
       this.#lightShadowMaskRoot.scale.set(1 / artScale);
+      this.#heightMapRoot.scale.set(1 / artScale);
+      setShadowApplyMapSize(this.#shadowApplyFilter, lightMapWidth, lightMapHeight);
 
       const ambientColor = hexColorToRgb(this.#lighting.ambient.color);
       this.#lightMapBase.rect(0, 0, viewport.width, viewport.height).fill({
@@ -1077,9 +1111,67 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         clear: true,
       });
 
+      // Stable per-frame owner tags let the shadow shader skip a caster's own
+      // pixels instead of per-caster inverse masks.
+      const placementOwnerIds = new Map<string, number>();
+      {
+        let ownerIndex = 0;
+        for (const { placement } of orderedGeometries.values()) {
+          placementOwnerIds.set(placement.id, (ownerIndex % 254) + 1);
+          ownerIndex += 1;
+        }
+      }
+
+      // Screen-space height map: each placement's silhouette is filled with a
+      // vertical gradient encoding world height (ground at the base, top
+      // height at the roof) plus its owner tag, drawn in paint order so the
+      // nearest surface wins per pixel — the receiver term of the shadow
+      // height test. Light changes leave it untouched; only camera, chunk,
+      // or resize invalidate.
+      const heightMapKey = `${this.#camera.target.x}:${this.#camera.target.y}:${this.#camera.zoom}:${this.#chunkRevision}:${lightMapWidth}:${lightMapHeight}`;
+      if (shadowLights.length > 0 && this.#heightMapKey !== heightMapKey) {
+        this.#heightMapKey = heightMapKey;
+        this.#heightMapGeometry.clear();
+        for (const { placement, style, origin, top, polygon } of orderedGeometries.values()) {
+          if (heightlessRenderLayers.has(placement.renderLayer)) {
+            continue;
+          }
+          const ownerId = placementOwnerIds.get(placement.id) ?? 0;
+          const topCenterY = (top[0].y + top[2].y) / 2;
+          const gradientKey = `h:${Math.round(origin.x)}:${Math.round(origin.y)}:${Math.round(topCenterY)}:${placement.position.z}:${style.heightSteps}:${ownerId}`;
+          this.#heightMapGeometry.poly(polygonPoints(polygon)).fill(
+            this.#cachedGradient(
+              gradientKey,
+              () =>
+                new FillGradient({
+                  type: 'linear',
+                  textureSpace: 'global',
+                  start: { x: origin.x, y: origin.y },
+                  end: { x: origin.x, y: topCenterY },
+                  colorStops: [
+                    { offset: 0, color: encodeHeightOwnerColor(placement.position.z, ownerId) },
+                    {
+                      offset: 1,
+                      color: encodeHeightOwnerColor(
+                        placement.position.z + style.heightSteps,
+                        ownerId,
+                      ),
+                    },
+                  ],
+                }),
+            ),
+          );
+        }
+        this.#app.renderer.render({
+          container: this.#heightMapRoot,
+          target: this.#heightMapTexture,
+          clear: true,
+        });
+      }
+
       // Shadow-casting lights render alone into a scratch texture so their
-      // shadow hulls erase only that light's contribution before it is added
-      // to the accumulated light map.
+      // shadow ceilings attenuate only that light's contribution before it
+      // is added to the accumulated light map.
       for (const { light } of shadowLights) {
         this.#lightScratchLight.clear();
         drawLightBands(this.#lightScratchLight, light);
@@ -1090,8 +1182,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           light.kind === 'spot'
             ? lightWorldPolygon(light).map(({ x, y }) => ({ x, y }))
             : undefined;
-        let usedShadowSlots = 0;
-        for (const { placement, polygon, origin } of placements) {
+        const ceilingSlices: { ceiling: number; color: number; points: number[] }[] = [];
+        for (const { placement } of placements) {
           const material = placement.lighting;
           if (material?.castsShadow !== true || material.shadowHeightSteps === undefined) {
             continue;
@@ -1119,32 +1211,54 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             continue;
           }
           shadowPolygons += 1;
-          // Inverse mask of the caster's own pixels: the shadow lands on
-          // ground and neighbours but never darkens the building casting it.
-          // Textured casters mask with their sprite alpha, since the art can
-          // be visually smaller than the footprint block; fallbacks mask with
-          // the cuboid silhouette.
-          const slot = this.#scratchShadowSlot(usedShadowSlots);
-          usedShadowSlots += 1;
-          slot.shadow.poly(polygonPoints(shadow)).fill({ color: '#000000', alpha: 0.85 });
-          const maskRegion =
-            placement.frame === undefined ? undefined : this.#textureRegion(placement.frame);
-          if (maskRegion === undefined) {
-            slot.maskGraphics.poly(polygonPoints(polygon)).fill({ color: '#ffffff' });
-            slot.maskGraphics.visible = true;
-            slot.maskSprite.visible = false;
-            slot.shadow.setMask({ mask: slot.maskGraphics, inverse: true });
-          } else {
-            slot.maskSprite.texture = maskRegion.texture;
-            slot.maskSprite.position.set(origin.x, origin.y);
-            slot.maskSprite.anchor.set(
-              placement.anchor.x / placement.logicalSize.width,
-              placement.anchor.y / placement.logicalSize.height,
+          const ownerId = placementOwnerIds.get(placement.id) ?? 0;
+          // The hull carries a sloped "shadow ceiling": caster-top height at
+          // the base falling to ground at the tip, quantized to one slab per
+          // elevation step and drawn as flat fills — gradients would upload
+          // a texture per animated frame. The apply filter darkens a pixel
+          // only when this ceiling is above the surface height there and the
+          // surface is not the caster itself.
+          const vector = shadowProjection(
+            placement.position,
+            placement.footprint,
+            material.shadowHeightSteps,
+            light,
+          );
+          const ceilingFrom = worldToViewport(
+            { x: vector.center.x, y: vector.center.y, z: placement.position.z },
+            this.#camera,
+            viewport,
+            projection,
+          );
+          const ceilingTip = worldToViewport(
+            {
+              x: vector.center.x + vector.directionX * vector.lengthCells,
+              y: vector.center.y + vector.directionY * vector.lengthCells,
+              z: placement.position.z,
+            },
+            this.#camera,
+            viewport,
+            projection,
+          );
+          const sliceCount = Math.max(1, Math.min(8, Math.round(material.shadowHeightSteps)));
+          for (let slice = 0; slice < sliceCount; slice += 1) {
+            const ceilingSteps =
+              placement.position.z + material.shadowHeightSteps * (1 - slice / sliceCount);
+            const slicePolygon = convexHull(
+              shadowSlicePoints(
+                placement.position,
+                placement.footprint,
+                vector.directionX,
+                vector.directionY,
+                (vector.lengthCells * slice) / sliceCount,
+                (vector.lengthCells * (slice + 1)) / sliceCount,
+              ).map((point) => worldToViewport(point, this.#camera, viewport, projection)),
             );
-            slot.maskSprite.scale.set(this.#camera.zoom / maskRegion.pixelRatio);
-            slot.maskSprite.visible = true;
-            slot.maskGraphics.visible = false;
-            slot.shadow.setMask({ mask: slot.maskSprite, inverse: true });
+            ceilingSlices.push({
+              ceiling: ceilingSteps,
+              color: encodeHeightOwnerColor(ceilingSteps, ownerId),
+              points: polygonPoints(slicePolygon),
+            });
           }
           if (this.#debugOverlays.lighting) {
             this.#debug
@@ -1152,29 +1266,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
               .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
           }
           if (this.#debugOverlays.lightVectors) {
-            const vector = shadowProjection(
-              placement.position,
-              placement.footprint,
-              material.shadowHeightSteps,
-              light,
-            );
-            const groundZ = placement.position.z;
-            const from = worldToViewport(
-              { x: vector.center.x, y: vector.center.y, z: groundZ },
-              this.#camera,
-              viewport,
-              projection,
-            );
-            const to = worldToViewport(
-              {
-                x: vector.center.x + vector.directionX * vector.lengthCells,
-                y: vector.center.y + vector.directionY * vector.lengthCells,
-                z: groundZ,
-              },
-              this.#camera,
-              viewport,
-              projection,
-            );
+            const from = ceilingFrom;
+            const to = ceilingTip;
             const angle = Math.atan2(to.y - from.y, to.x - from.x);
             const headLength = 6;
             if (light.kind !== 'directional') {
@@ -1205,17 +1298,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
               .stroke({ color: '#f6c453', alpha: 0.9, width: 1.5 });
           }
         }
-        for (
-          let index = usedShadowSlots;
-          index < this.#lightScratchShadowSlots.length;
-          index += 1
-        ) {
-          const slot = this.#lightScratchShadowSlots[index];
-          if (slot !== undefined) {
-            slot.shadow.clear();
-            slot.maskGraphics.clear();
-            slot.maskSprite.visible = false;
-          }
+        // Overlapping hulls must combine as MAX ceiling: drawing every slice
+        // sorted by ascending ceiling with normal blending leaves the highest
+        // ceiling on top wherever hulls overlap; additive blending would sum
+        // ceilings and over-shadow walls under crossing shadows.
+        ceilingSlices.sort((left, right) => left.ceiling - right.ceiling);
+        this.#lightShadowCeiling.clear();
+        for (const slice of ceilingSlices) {
+          this.#lightShadowCeiling.poly(slice.points).fill({ color: slice.color });
         }
         this.#app.renderer.render({
           container: this.#lightShadowMaskRoot,
@@ -1226,11 +1316,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           container: this.#lightScratchRoot,
           target: this.#lightScratchTexture,
           clear: true,
-        });
-        this.#app.renderer.render({
-          container: this.#lightShadowMaskBlit,
-          target: this.#lightScratchTexture,
-          clear: false,
         });
         this.#app.renderer.render({
           container: this.#lightScratchBlit,
