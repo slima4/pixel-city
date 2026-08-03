@@ -125,7 +125,9 @@ const lightSettings = {
     enabled: initialSunMode !== 'night',
     azimuthDegrees: initialSunMode === 'west' ? 180 : 0,
     elevationDegrees: 35,
-    intensity: 0.78,
+    // Day ambient plus sun stays at ~1.0: the light map clips above that,
+    // which hides face shading and flattens shadow contrast.
+    intensity: 0.6,
     color: initialSunMode === 'west' ? '#ff9566' : '#ffd27a',
     castsShadows: true,
   },
@@ -581,12 +583,12 @@ try {
       lightSettings.sun.enabled = true;
       lightSettings.sun.azimuthDegrees = mode === 'east' ? 0 : 180;
       lightSettings.sun.elevationDegrees = 35;
-      lightSettings.sun.intensity = 0.78;
+      lightSettings.sun.intensity = 0.6;
       lightSettings.sun.color = mode === 'east' ? '#ffd27a' : '#ff9566';
       lightSettings.ambient =
         mode === 'east'
-          ? { color: '#fff0cf', intensity: 0.62 }
-          : { color: '#d98262', intensity: 0.62 };
+          ? { color: '#fff0cf', intensity: 0.4 }
+          : { color: '#d98262', intensity: 0.4 };
     }
     syncLightInputs();
     rebuildLighting();

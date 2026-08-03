@@ -13,6 +13,7 @@ uniform vec4 uInputSize;
 uniform vec4 uOutputFrame;
 uniform vec2 uMapSize;
 uniform vec2 uShadowParams;
+uniform vec4 uFaceShading;
 
 void main() {
   vec4 light = texture(uTexture, vTextureCoord);
@@ -41,7 +42,17 @@ void main() {
     ceiling.a > 0.001 && !selfOwned && faceReceives && ceilingSteps > surfaceSteps
       ? uShadowParams.x
       : 0.0;
-  finalColor = light * (1.0 - shadowed);
+  // Directional face shading: walls turned away from the light lose part of
+  // this light's contribution, sweeping around buildings as the sun moves.
+  // uFaceShading = (travelX, travelY, strength, enabled).
+  float faceLight = 1.0;
+  if (uFaceShading.w > 0.5 && surface.b >= 0.25) {
+    vec2 normal = surface.b < 0.75 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    if (dot(uFaceShading.xy, normal) >= 0.0) {
+      faceLight = 1.0 - uFaceShading.z;
+    }
+  }
+  finalColor = light * (1.0 - shadowed) * faceLight;
 }
 `;
 
@@ -68,6 +79,7 @@ export function createShadowApplyFilter(
   const shadowApplyUniforms = new UniformGroup({
     uMapSize: { value: [1, 1], type: 'vec2<f32>' },
     uShadowParams: { value: [shadowStrength, maxHeightSteps], type: 'vec2<f32>' },
+    uFaceShading: { value: [0, 0, 0, 0], type: 'vec4<f32>' },
   });
   const filter = Filter.from({
     gl: { vertex: defaultFilterVert, fragment },
@@ -89,4 +101,24 @@ export function setShadowApplyMapSize(
   height: number,
 ): void {
   filter.shadowApplyUniforms.uniforms.uMapSize = [width, height];
+}
+
+/**
+ * Configures directional face shading for the next light blit: walls whose
+ * outward normal does not oppose the light's ground-plane travel direction
+ * lose `strength` of this light's contribution. Pass strength 0 to disable
+ * (point and spot lights wrap too locally to face-shade meaningfully).
+ */
+export function setShadowApplyFaceShading(
+  filter: ShadowApplyFilter,
+  travelX: number,
+  travelY: number,
+  strength: number,
+): void {
+  filter.shadowApplyUniforms.uniforms.uFaceShading = [
+    travelX,
+    travelY,
+    strength,
+    strength > 0 ? 1 : 0,
+  ];
 }

@@ -23,8 +23,8 @@ describe('sampleDayCycle', () => {
     expect(noon.sunAboveHorizon).toBe(true);
     expect(noon.sunAzimuthDegrees).toBeCloseTo(90, 5);
     expect(noon.sunElevationDegrees).toBeCloseTo(60, 5);
-    expect(noon.sunIntensity).toBeCloseTo(0.85, 5);
-    expect(noon.ambientIntensity).toBeCloseTo(0.62, 2);
+    expect(noon.sunIntensity).toBeCloseTo(0.6, 5);
+    expect(noon.ambientIntensity).toBeCloseTo(0.4, 2);
   });
 
   it('keeps sun elevation low near the horizon and symmetric across noon', () => {

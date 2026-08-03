@@ -26,20 +26,22 @@ interface AmbientKeyframe {
   readonly intensity: number;
 }
 
-// Keyframes wrap around midnight; hours must stay ascending.
+// Keyframes wrap around midnight; hours must stay ascending. Daytime ambient
+// plus peak sun intensity stays at ~1.0 so the light map never clips —
+// clipped light hides face shading and flattens shadow contrast.
 const ambientKeyframes: readonly AmbientKeyframe[] = [
   { hour: 5, color: '#263451', intensity: 0.22 },
-  { hour: 6.5, color: '#f0b183', intensity: 0.45 },
-  { hour: 9, color: '#fff0cf', intensity: 0.62 },
-  { hour: 15, color: '#fff0cf', intensity: 0.62 },
-  { hour: 17.5, color: '#d98262', intensity: 0.55 },
+  { hour: 6.5, color: '#f0b183', intensity: 0.32 },
+  { hour: 9, color: '#fff0cf', intensity: 0.4 },
+  { hour: 15, color: '#fff0cf', intensity: 0.4 },
+  { hour: 17.5, color: '#d98262', intensity: 0.36 },
   { hour: 19, color: '#263451', intensity: 0.22 },
 ];
 
 const SUN_HORIZON_COLOR = '#ff9566';
 const SUN_NOON_COLOR = '#ffe9b8';
 const SUN_NOON_ELEVATION_DEGREES = 60;
-const SUN_PEAK_INTENSITY = 0.85;
+const SUN_PEAK_INTENSITY = 0.6;
 
 function hexChannel(color: string, index: number): number {
   return Number.parseInt(color.slice(1 + index * 2, 3 + index * 2), 16);
