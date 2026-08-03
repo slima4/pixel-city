@@ -74,10 +74,10 @@ Schema validation, asset checks, map compilation, atlas generation, preview page
 
 ## 4. Runtime flow
 
-1. Load a small world index and asset manifest.
+1. Load a small world index and its asset catalog.
 2. Restore or select the initial camera target.
 3. Calculate the visible chunk set plus a preload margin.
-4. Load missing chunks and required texture atlases.
+4. Load missing chunks, then resolve only the asset bundles declared by their descriptors.
 5. Instantiate render objects and only the necessary simulation state.
 6. Advance simulation using fixed ticks; render using the browser frame loop.
 7. Unload distant chunks after a grace period and release unreferenced assets.

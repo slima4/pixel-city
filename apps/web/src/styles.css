@@ -96,6 +96,21 @@ h1 {
   font-size: 0.75rem;
 }
 
+.selection-status {
+  position: fixed;
+  top: 4.8rem;
+  left: 1rem;
+  z-index: 2;
+  max-width: min(32rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #6b5930;
+  border-radius: 0.25rem;
+  color: #f6d98d;
+  background: rgb(10 17 22 / 88%);
+  font-size: 0.75rem;
+}
+
 .viewport-controls {
   position: fixed;
   bottom: 1rem;

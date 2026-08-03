@@ -46,6 +46,17 @@ Exit criteria:
 - Representative sprite density meets agreed frame/memory budgets
 - Invalid content failures are actionable
 
+Implemented evidence so far:
+
+- Validated world/chunk streaming with stale-load protection
+- Lazy catalog/bundle/manifest/atlas resolution for visible chunks
+- Manifest-derived render view models and deterministic cross-chunk sorting
+- Reverse draw-order polygon picking, visible selection, and accessible inspection status
+- URL-selectable deterministic fixture containing 6,400 gray-box objects
+- Chrome smoke coverage for normal and dense modes with no runtime or content-load errors
+
+Performance budgets, texture resource release, and the complete debug-overlay set are not yet approved.
+
 ## Phase 2 — Art-direction scale kit
 
 Deliverables:
@@ -101,4 +112,4 @@ Deliverables:
 
 ## Next working session
 
-The next step is not production art. Projection, inverse picking, camera controls, content validation, visible-chunk loading/unloading, and geometric placeholder mounting now exist. Next, resolve asset manifests into renderable placeholder view models, validate stable depth sorting and picking across chunk boundaries, and create the dense performance fixture.
+The next step is not production art. Add switchable anchor, footprint, bounds, chunk, and sort-debug overlays; introduce viewport culling and texture-resource ownership boundaries; then record repeatable frame-time and memory measurements against the dense fixture and set the first desktop budgets.

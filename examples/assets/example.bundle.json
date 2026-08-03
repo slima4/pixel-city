@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "prototype.placeholders.v1",
+  "manifestSources": ["example.asset.json"],
+  "atlasSources": ["example.atlas.json"]
+}

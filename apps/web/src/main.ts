@@ -1,4 +1,9 @@
-import { HttpWorldRepository, type LoadedWorldIndex } from '@pixel-city/content';
+import {
+  AssetRegistry,
+  HttpAssetRepository,
+  HttpWorldRepository,
+  type LoadedWorldIndex,
+} from '@pixel-city/content';
 import {
   adjacentZoomLevel,
   CAMERA_CONSTRAINTS,
@@ -13,9 +18,10 @@ import {
   WORLD_PROJECTION_CONFIG,
   zoomCameraAtViewportPoint,
 } from '@pixel-city/domain';
-import { createGrayboxRenderer, type GrayboxRenderer } from '@pixel-city/renderer';
+import { createDenseGrayboxFixture, createGrayboxRenderer } from '@pixel-city/renderer';
 import { VisibleChunkRuntime, type VisibleChunkSnapshot } from '@pixel-city/world';
 
+import { createGrayboxChunks } from './render-view-model.js';
 import './styles.css';
 
 function requireElement<T extends Element>(selector: string): T {
@@ -28,18 +34,34 @@ function requireElement<T extends Element>(selector: string): T {
   return element;
 }
 
+function normalizeError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 const viewportElement = requireElement<HTMLElement>('#city-viewport');
 const status = requireElement<HTMLElement>('#renderer-status');
+const selectionStatus = requireElement<HTMLElement>('#selection-status');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
+const fixtureMode = new URLSearchParams(window.location.search).get('fixture') === 'dense';
 let camera: CameraState = INITIAL_CAMERA_STATE;
 let activePointerId: number | undefined;
 let chunkSnapshot: VisibleChunkSnapshot = { loaded: [], loadingKeys: [], failures: [] };
 let previousPointer: Point2D | undefined;
+let dragDistance = 0;
+let assetLoadFailure: Error | undefined;
+let loadedBundleCount = 0;
+let denseObjectCount: number | undefined;
 
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
-  const failures =
-    chunkSnapshot.failures.length > 0 ? ` · ${chunkSnapshot.failures.length} failed` : '';
-  status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${chunkSnapshot.loaded.length} loaded · ${chunkSnapshot.loadingKeys.length} loading${failures}`;
+  if (denseObjectCount !== undefined) {
+    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · dense fixture · ${denseObjectCount.toLocaleString()} objects`;
+    return;
+  }
+
+  const chunkFailures =
+    chunkSnapshot.failures.length > 0 ? ` · ${chunkSnapshot.failures.length} chunk failed` : '';
+  const assetFailure = assetLoadFailure === undefined ? '' : ' · asset metadata failed';
+  status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${chunkSnapshot.loaded.length} loaded · ${chunkSnapshot.loadingKeys.length} loading · ${loadedBundleCount} bundles${chunkFailures}${assetFailure}`;
 }
 
 function assertAcceptedWorldContract(world: Readonly<LoadedWorldIndex>): void {
@@ -54,25 +76,10 @@ function assertAcceptedWorldContract(world: Readonly<LoadedWorldIndex>): void {
   }
 }
 
-function applyChunkSnapshot(
-  renderer: GrayboxRenderer,
-  snapshot: Readonly<VisibleChunkSnapshot>,
-): void {
-  chunkSnapshot = snapshot;
-  renderer.setChunks(
-    snapshot.loaded.map((chunk) => ({
-      x: chunk.chunk.x,
-      y: chunk.chunk.y,
-      placements: chunk.placements,
-    })),
-  );
-  updateStatus();
-}
-
 try {
   status.textContent = 'Loading prototype world…';
-  const repository = new HttpWorldRepository();
-  const loadedWorld = await repository.loadWorld(
+  const worldRepository = new HttpWorldRepository();
+  const loadedWorld = await worldRepository.loadWorld(
     new URL('/prototype/world.json', window.location.href),
   );
   assertAcceptedWorldContract(loadedWorld);
@@ -81,13 +88,55 @@ try {
     zoom: loadedWorld.index.initialView.zoom,
   };
   const renderer = await createGrayboxRenderer(viewportElement, camera);
-  const worldRuntime = new VisibleChunkRuntime(repository, loadedWorld);
+  let synchronizeVisibleChunks = (): void => undefined;
 
-  function synchronizeVisibleChunks(): void {
-    void worldRuntime.synchronize(viewportWorldBounds(0, camera, renderer.viewport, projection));
+  if (fixtureMode) {
+    const denseFixture = createDenseGrayboxFixture();
+    denseObjectCount = denseFixture.reduce((count, chunk) => count + chunk.placements.length, 0);
+    renderer.setChunks(denseFixture);
+  } else {
+    const assetRegistry = new AssetRegistry(
+      new HttpAssetRepository(),
+      new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
+    );
+    const worldRuntime = new VisibleChunkRuntime(worldRepository, loadedWorld);
+    let renderRevision = 0;
+
+    synchronizeVisibleChunks = () => {
+      void worldRuntime.synchronize(viewportWorldBounds(0, camera, renderer.viewport, projection));
+    };
+
+    worldRuntime.subscribe((snapshot) => {
+      chunkSnapshot = snapshot;
+      const revision = ++renderRevision;
+      updateStatus();
+
+      void (async () => {
+        try {
+          const requiredBundleIds = snapshot.loaded.flatMap(
+            ({ descriptor }) => descriptor.bundleIds,
+          );
+          await assetRegistry.ensureBundles(requiredBundleIds);
+          if (revision !== renderRevision) {
+            return;
+          }
+          renderer.setChunks(createGrayboxChunks(snapshot, assetRegistry));
+          loadedBundleCount = assetRegistry.loadedBundleIds.length;
+          assetLoadFailure = undefined;
+          updateStatus();
+        } catch (error: unknown) {
+          if (revision !== renderRevision) {
+            return;
+          }
+          assetLoadFailure = normalizeError(error);
+          renderer.setChunks([]);
+          updateStatus();
+          console.error('Unable to resolve visible city assets.', assetLoadFailure);
+        }
+      })();
+    });
   }
 
-  worldRuntime.subscribe((snapshot) => applyChunkSnapshot(renderer, snapshot));
   renderer.onViewportResize(synchronizeVisibleChunks);
 
   function applyCamera(nextCamera: CameraState): void {
@@ -113,6 +162,7 @@ try {
   renderer.canvas.addEventListener('pointerdown', (event) => {
     activePointerId = event.pointerId;
     previousPointer = { x: event.clientX, y: event.clientY };
+    dragDistance = 0;
     renderer.canvas.setPointerCapture(event.pointerId);
     viewportElement.dataset.dragging = 'true';
   });
@@ -127,31 +177,43 @@ try {
     }
 
     const nextPointer = { x: event.clientX, y: event.clientY };
-    applyCamera(
-      panCameraByScreenDelta(
-        camera,
-        {
-          x: nextPointer.x - previousPointer.x,
-          y: nextPointer.y - previousPointer.y,
-        },
-        projection,
-      ),
-    );
+    const delta = {
+      x: nextPointer.x - previousPointer.x,
+      y: nextPointer.y - previousPointer.y,
+    };
+    dragDistance += Math.hypot(delta.x, delta.y);
+    applyCamera(panCameraByScreenDelta(camera, delta, projection));
     previousPointer = nextPointer;
   });
 
-  function endPointerInteraction(event: PointerEvent): void {
+  function clearPointerInteraction(): void {
+    activePointerId = undefined;
+    previousPointer = undefined;
+    dragDistance = 0;
+    viewportElement.dataset.dragging = 'false';
+  }
+
+  renderer.canvas.addEventListener('pointerup', (event) => {
     if (event.pointerId !== activePointerId) {
       return;
     }
 
-    activePointerId = undefined;
-    previousPointer = undefined;
-    viewportElement.dataset.dragging = 'false';
-  }
+    if (dragDistance <= 4) {
+      const picked = renderer.pick(renderer.clientToViewport(event.clientX, event.clientY));
+      renderer.setSelectedPlacement(picked?.id);
+      selectionStatus.textContent =
+        picked === undefined
+          ? 'Nothing selected'
+          : `Selected ${picked.kind}: ${picked.id} at ${picked.position.x}, ${picked.position.y}, ${picked.position.z}`;
+    }
+    clearPointerInteraction();
+  });
 
-  renderer.canvas.addEventListener('pointerup', endPointerInteraction);
-  renderer.canvas.addEventListener('pointercancel', endPointerInteraction);
+  renderer.canvas.addEventListener('pointercancel', (event) => {
+    if (event.pointerId === activePointerId) {
+      clearPointerInteraction();
+    }
+  });
 
   renderer.canvas.addEventListener(
     'wheel',

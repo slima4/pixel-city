@@ -11,8 +11,13 @@ export interface ChunkLoadFailure {
   readonly error: Error;
 }
 
+export interface VisibleChunk {
+  readonly descriptor: WorldChunkDescriptor;
+  readonly chunk: WorldChunk;
+}
+
 export interface VisibleChunkSnapshot {
-  readonly loaded: readonly WorldChunk[];
+  readonly loaded: readonly VisibleChunk[];
   readonly loadingKeys: readonly string[];
   readonly failures: readonly ChunkLoadFailure[];
 }
@@ -33,7 +38,7 @@ export class VisibleChunkRuntime {
   readonly #preloadMarginCells: number;
   readonly #descriptors = new Map<string, WorldChunkDescriptor>();
   readonly #desiredKeys = new Set<string>();
-  readonly #loaded = new Map<string, WorldChunk>();
+  readonly #loaded = new Map<string, VisibleChunk>();
   readonly #inFlight = new Map<string, Promise<void>>();
   readonly #failures = new Map<string, Error>();
   readonly #listeners = new Set<VisibleChunkListener>();
@@ -59,7 +64,8 @@ export class VisibleChunkRuntime {
   get snapshot(): VisibleChunkSnapshot {
     return {
       loaded: [...this.#loaded.values()].sort(
-        (left, right) => left.chunk.x - right.chunk.x || left.chunk.y - right.chunk.y,
+        (left, right) =>
+          left.descriptor.x - right.descriptor.x || left.descriptor.y - right.descriptor.y,
       ),
       loadingKeys: [...this.#inFlight.keys()].sort(),
       failures: [...this.#failures.entries()]
@@ -140,7 +146,7 @@ export class VisibleChunkRuntime {
       .loadChunk(this.#world, descriptor)
       .then((chunk) => {
         if (this.#desiredKeys.has(key)) {
-          this.#loaded.set(key, chunk);
+          this.#loaded.set(key, { descriptor, chunk });
           this.#failures.delete(key);
         }
       })

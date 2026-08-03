@@ -2,7 +2,7 @@
 
 Pixme City is a planned, browser-based, explorable pixel-art city inspired by New York in 1987. The goal is a dense living diorama: streets, parks, shops, offices, homes, schools, traffic, and small human stories that reward hours of observation.
 
-The project is currently in **Phase 0: architecture and world rules**. No production art or runtime code should be added until the architecture approval gate in [`docs/ROADMAP.md`](docs/ROADMAP.md) is complete.
+The project is currently in **Phase 1: gray-box technical prototype**. The architecture gate is complete, but production art remains blocked until the placement, overlap, debug-overlay, and measured performance gates in [`docs/ROADMAP.md`](docs/ROADMAP.md) pass.
 
 ## Start here
 
@@ -21,6 +21,8 @@ The project is currently in **Phase 0: architecture and world rules**. No produc
 - [`schemas/chunk.schema.json`](schemas/chunk.schema.json) describes object placement inside a world chunk.
 - [`schemas/asset-manifest.schema.json`](schemas/asset-manifest.schema.json) describes texture placement metadata.
 - [`schemas/texture-atlas.schema.json`](schemas/texture-atlas.schema.json) describes generated pixel regions within an atlas image.
+- [`schemas/asset-catalog.schema.json`](schemas/asset-catalog.schema.json) lists available lazy-load bundles.
+- [`schemas/asset-bundle.schema.json`](schemas/asset-bundle.schema.json) maps a bundle to its manifests and atlases.
 - [`examples/world/example.world.json`](examples/world/example.world.json), its referenced chunk, and [`examples/assets/example.asset.json`](examples/assets/example.asset.json) show the full placement chain with placeholders only; they are not art or level-design commitments.
 
 ## Current architectural proposal
@@ -48,10 +50,12 @@ pnpm install
 pnpm dev
 ```
 
+Open `http://localhost:5173/?fixture=dense` to run the deterministic 6,400-object gray-box stress scene. It is a measurement fixture, not a performance claim or production content.
+
 Quality checks:
 
 ```sh
 pnpm check
 ```
 
-`pnpm check` runs formatting/lint checks, strict TypeScript checks, content-contract tests, projection/camera tests, chunk-lifecycle tests, and the production build. The current browser app loads validated world/chunk JSON and renders only interactive gray-box geometry; it contains no production city artwork.
+`pnpm check` runs formatting/lint checks, strict TypeScript checks, 29 content/domain/world/renderer tests, and the production build. The current browser app lazily resolves validated asset metadata for visible chunks, applies deterministic global sorting and picking, and renders only interactive gray-box geometry; it contains no production city artwork.

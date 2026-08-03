@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import {
+  AssetRegistry,
   ContentValidationError,
+  HttpAssetRepository,
   HttpWorldRepository,
   validateWorldChunk,
   validateWorldIndex,
@@ -51,6 +53,61 @@ describe('prototype content runtime contracts', () => {
 
     expect(chunks).toHaveLength(9);
     expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(19);
+  });
+
+  it('resolves and caches only requested asset bundles', async () => {
+    const requests: string[] = [];
+    const fetchImplementation: typeof fetch = async function (this: unknown, input) {
+      expect(this).toBeUndefined();
+      const url = new URL(
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
+      requests.push(url.pathname);
+      const document = await readJson(`worlds${url.pathname}`);
+      return new Response(JSON.stringify(document), {
+        headers: { 'content-type': 'application/json' },
+        status: 200,
+      });
+    };
+    const registry = new AssetRegistry(
+      new HttpAssetRepository(fetchImplementation),
+      new URL('https://example.test/prototype/assets/catalog.json'),
+    );
+
+    await Promise.all([
+      registry.ensureBundles(['prototype.placeholders.v1']),
+      registry.ensureBundles(['prototype.placeholders.v1']),
+    ]);
+
+    expect(registry.loadedBundleIds).toEqual(['prototype.placeholders.v1']);
+    expect(registry.getAsset('prototype.building.marker.v1')?.defaultLayer).toBe('structure');
+    expect(requests).toEqual([
+      '/prototype/assets/catalog.json',
+      '/prototype/assets/bundles/prototype.placeholders.v1.bundle.json',
+      '/prototype/assets/manifests/prototype.actor.marker.v1.asset.json',
+      '/prototype/assets/manifests/prototype.building.marker.v1.asset.json',
+      '/prototype/assets/manifests/prototype.prop.marker.v1.asset.json',
+      '/prototype/assets/manifests/prototype.vegetation.marker.v1.asset.json',
+      '/prototype/assets/manifests/prototype.vehicle.marker.v1.asset.json',
+      '/prototype/assets/atlases/prototype.placeholders.v1.atlas.json',
+    ]);
+  });
+
+  it('rejects a chunk request for an unknown asset bundle', async () => {
+    const fetchImplementation: typeof fetch = async (input) => {
+      const url = new URL(
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
+      return new Response(JSON.stringify(await readJson(`worlds${url.pathname}`)), { status: 200 });
+    };
+    const registry = new AssetRegistry(
+      new HttpAssetRepository(fetchImplementation),
+      new URL('https://example.test/prototype/assets/catalog.json'),
+    );
+
+    await expect(registry.ensureBundles(['missing.bundle.v1'])).rejects.toThrow(
+      ContentValidationError,
+    );
   });
 
   it('rejects semantic duplicate chunk coordinates', async () => {

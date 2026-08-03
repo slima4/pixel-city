@@ -38,6 +38,20 @@ describe('content contracts', () => {
     );
   });
 
+  it('accepts the example asset catalog', async () => {
+    await expectExampleToMatch(
+      'schemas/asset-catalog.schema.json',
+      'examples/assets/example.catalog.json',
+    );
+  });
+
+  it('accepts the example asset bundle', async () => {
+    await expectExampleToMatch(
+      'schemas/asset-bundle.schema.json',
+      'examples/assets/example.bundle.json',
+    );
+  });
+
   it('accepts the example texture atlas', async () => {
     await expectExampleToMatch(
       'schemas/texture-atlas.schema.json',

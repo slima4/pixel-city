@@ -38,6 +38,7 @@ function world(descriptors: readonly WorldChunkDescriptor[]): LoadedWorldIndex {
         elevationStepPixels: 16,
       },
       chunkSizeCells: 32,
+      assetCatalogSource: 'assets/catalog.json',
       initialView: { position: { x: 0, y: 0, z: 0 }, zoom: 1 },
       chunks: descriptors,
     },
@@ -70,12 +71,12 @@ describe('visible chunk runtime', () => {
     );
 
     await runtime.synchronize({ minimumX: 1, minimumY: 1, maximumX: 31, maximumY: 31 });
-    expect(runtime.snapshot.loaded.map(({ chunk: coordinate }) => coordinate)).toEqual([
+    expect(runtime.snapshot.loaded.map(({ chunk: { chunk: coordinate } }) => coordinate)).toEqual([
       { x: 0, y: 0 },
     ]);
 
     await runtime.synchronize({ minimumX: 33, minimumY: 1, maximumX: 63, maximumY: 31 });
-    expect(runtime.snapshot.loaded.map(({ chunk: coordinate }) => coordinate)).toEqual([
+    expect(runtime.snapshot.loaded.map(({ chunk: { chunk: coordinate } }) => coordinate)).toEqual([
       { x: 1, y: 0 },
     ]);
     expect(repository.requested).toEqual(['0,0', '1,0']);
@@ -112,7 +113,7 @@ describe('visible chunk runtime', () => {
     resolveFirstChunk?.(chunk(0, 0));
     await staleSynchronization;
 
-    expect(runtime.snapshot.loaded.map(({ chunk: coordinate }) => coordinate)).toEqual([
+    expect(runtime.snapshot.loaded.map(({ chunk: { chunk: coordinate } }) => coordinate)).toEqual([
       { x: 1, y: 0 },
     ]);
   });

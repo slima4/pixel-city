@@ -8,6 +8,7 @@
     "elevationStepPixels": 16
   },
   "chunkSizeCells": 32,
+  "assetCatalogSource": "../assets/example.catalog.json",
   "initialView": {
     "position": { "x": 16, "y": 16, "z": 0 },
     "zoom": 1

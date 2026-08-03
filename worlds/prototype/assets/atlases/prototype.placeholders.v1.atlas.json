@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.placeholders.v1",
+  "image": "prototype.placeholders.v1.png",
+  "size": { "width": 64, "height": 128 },
+  "pixelRatio": 1,
+  "contentHash": "graybox-metadata-v1",
+  "regions": {
+    "block_marker": {
+      "atlasPosition": { "x": 0, "y": 0 },
+      "packedSize": { "width": 64, "height": 128 },
+      "logicalSize": { "width": 64, "height": 128 },
+      "sourceOffset": { "x": 0, "y": 0 },
+      "rotated": false
+    }
+  }
+}

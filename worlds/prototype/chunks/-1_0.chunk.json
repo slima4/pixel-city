@@ -5,14 +5,14 @@
   "placements": [
     {
       "id": "placeholder.chunk.m1.p0.001",
-      "assetId": "prototype.block.marker.v1",
+      "assetId": "prototype.building.marker.v1",
       "position": { "x": -25, "y": 8, "z": 0 },
       "orientation": "se",
       "tags": ["prototype", "building"]
     },
     {
       "id": "placeholder.chunk.m1.p0.002",
-      "assetId": "prototype.block.marker.v1",
+      "assetId": "prototype.vegetation.marker.v1",
       "position": { "x": -9, "y": 22, "z": 0 },
       "orientation": "sw",
       "tags": ["prototype", "vegetation"]

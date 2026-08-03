@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "prototype.placeholders.v1",
+  "manifestSources": [
+    "../manifests/prototype.actor.marker.v1.asset.json",
+    "../manifests/prototype.building.marker.v1.asset.json",
+    "../manifests/prototype.prop.marker.v1.asset.json",
+    "../manifests/prototype.vegetation.marker.v1.asset.json",
+    "../manifests/prototype.vehicle.marker.v1.asset.json"
+  ],
+  "atlasSources": ["../atlases/prototype.placeholders.v1.atlas.json"]
+}

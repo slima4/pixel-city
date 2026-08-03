@@ -35,6 +35,7 @@ export interface WorldIndex {
     readonly elevationStepPixels: number;
   };
   readonly chunkSizeCells: number;
+  readonly assetCatalogSource: string;
   readonly initialView: {
     readonly position: WorldPosition;
     readonly zoom: number;
@@ -66,4 +67,104 @@ export interface WorldChunk {
 export interface LoadedWorldIndex {
   readonly url: URL;
   readonly index: WorldIndex;
+}
+
+export type AssetKind =
+  | 'terrain'
+  | 'infrastructure'
+  | 'prop'
+  | 'building'
+  | 'vehicle'
+  | 'actor'
+  | 'vegetation'
+  | 'effect';
+
+export type FootprintOccupancy = 'solid' | 'walkable' | 'road' | 'decorative' | 'overhang';
+
+export interface PixelPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface PixelSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface PixelRectangle extends PixelPoint, PixelSize {}
+
+export interface AssetFootprintCell {
+  readonly x: number;
+  readonly y: number;
+  readonly occupancy: FootprintOccupancy;
+}
+
+export interface AssetManifest {
+  readonly schemaVersion: 1;
+  readonly assetId: string;
+  readonly bundleId: string;
+  readonly kind: AssetKind;
+  readonly defaultLayer: RenderLayer;
+  readonly allowLayerOverride?: boolean;
+  readonly frame: {
+    readonly atlasId: string;
+    readonly regionId: string;
+  };
+  readonly logicalSize: PixelSize;
+  readonly anchor: PixelPoint;
+  readonly visualBounds?: PixelRectangle;
+  readonly interactionBounds?: PixelRectangle;
+  readonly footprint: readonly AssetFootprintCell[];
+  readonly orientations: readonly Orientation[];
+  readonly mirrorSafe?: boolean;
+  readonly variants: readonly string[];
+  readonly tags?: readonly string[];
+}
+
+export interface TextureAtlasRegion {
+  readonly atlasPosition: PixelPoint;
+  readonly packedSize: PixelSize;
+  readonly logicalSize: PixelSize;
+  readonly sourceOffset: PixelPoint;
+  readonly rotated?: false;
+}
+
+export interface TextureAtlas {
+  readonly schemaVersion: 1;
+  readonly atlasId: string;
+  readonly image: string;
+  readonly size: PixelSize;
+  readonly pixelRatio: number;
+  readonly contentHash?: string;
+  readonly regions: Readonly<Record<string, TextureAtlasRegion>>;
+}
+
+export interface AssetBundleDescriptor {
+  readonly bundleId: string;
+  readonly source: string;
+}
+
+export interface AssetCatalog {
+  readonly schemaVersion: 1;
+  readonly catalogId: string;
+  readonly bundles: readonly AssetBundleDescriptor[];
+}
+
+export interface AssetBundle {
+  readonly schemaVersion: 1;
+  readonly bundleId: string;
+  readonly manifestSources: readonly string[];
+  readonly atlasSources: readonly string[];
+}
+
+export interface LoadedAssetCatalog {
+  readonly url: URL;
+  readonly catalog: AssetCatalog;
+}
+
+export interface ResolvedAssetBundle {
+  readonly url: URL;
+  readonly bundle: AssetBundle;
+  readonly manifests: readonly AssetManifest[];
+  readonly atlases: readonly TextureAtlas[];
 }

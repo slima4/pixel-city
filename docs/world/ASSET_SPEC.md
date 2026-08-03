@@ -12,7 +12,7 @@ Three files answer three different questions:
 
 Never put world coordinates into an atlas file, and never make a world chunk calculate anchors from image dimensions.
 
-The executable contracts are [`texture-atlas.schema.json`](../../schemas/texture-atlas.schema.json), [`asset-manifest.schema.json`](../../schemas/asset-manifest.schema.json), and [`chunk.schema.json`](../../schemas/chunk.schema.json).
+The executable contracts are [`asset-catalog.schema.json`](../../schemas/asset-catalog.schema.json), [`asset-bundle.schema.json`](../../schemas/asset-bundle.schema.json), [`texture-atlas.schema.json`](../../schemas/texture-atlas.schema.json), [`asset-manifest.schema.json`](../../schemas/asset-manifest.schema.json), and [`chunk.schema.json`](../../schemas/chunk.schema.json).
 
 ## 2. Asset identity
 
@@ -105,7 +105,19 @@ Atlases should follow loading locality, not one global sheet:
 
 Each chunk's compiled metadata lists required bundles. Bundle budgets will be set after measurement. Atlases require content hashes for cache-safe deployment.
 
-[`examples/assets/example.atlas.json`](../../examples/assets/example.atlas.json) demonstrates region coordinates without providing an actual texture.
+The runtime resolution chain is explicit and relative to the file that owns each reference:
+
+```text
+world.assetCatalogSource
+  -> catalog bundle descriptor
+    -> bundle manifestSources + atlasSources
+      -> manifest frame.atlasId + regionId
+        -> atlas region pixel coordinates
+```
+
+Only bundles declared by currently loaded chunk descriptors are resolved. Phase 1 retains resolved metadata in memory; reference-counted texture upload and release will be added when real atlas images exist.
+
+[`examples/assets/example.catalog.json`](../../examples/assets/example.catalog.json), [`examples/assets/example.bundle.json`](../../examples/assets/example.bundle.json), and [`examples/assets/example.atlas.json`](../../examples/assets/example.atlas.json) demonstrate the complete resolution chain without providing an actual texture.
 
 ## 9. Animation
 

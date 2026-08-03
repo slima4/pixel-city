@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "prototype.assets.v1",
+  "bundles": [
+    {
+      "bundleId": "prototype.placeholders.v1",
+      "source": "bundles/prototype.placeholders.v1.bundle.json"
+    }
+  ]
+}

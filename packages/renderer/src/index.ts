@@ -1,6 +1,16 @@
+export { createDenseGrayboxFixture, type DenseFixtureOptions } from './dense-fixture.js';
+export type {
+  GrayboxAssetKind,
+  GrayboxChunk,
+  GrayboxFootprintCell,
+  GrayboxHitTarget,
+  GrayboxPlacement,
+  GrayboxRenderLayer,
+  PickResult,
+} from './graybox-contracts.js';
 export {
   createGrayboxRenderer,
-  type GrayboxChunk,
-  type GrayboxPlacement,
   type GrayboxRenderer,
 } from './graybox-renderer.js';
+export { pointInPolygon } from './picking.js';
+export { compareRenderOrder } from './render-order.js';

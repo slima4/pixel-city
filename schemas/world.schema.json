@@ -4,7 +4,15 @@
   "title": "Pixme City World Index",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "worldId", "projection", "chunkSizeCells", "initialView", "chunks"],
+  "required": [
+    "schemaVersion",
+    "worldId",
+    "projection",
+    "chunkSizeCells",
+    "assetCatalogSource",
+    "initialView",
+    "chunks"
+  ],
   "properties": {
     "schemaVersion": { "const": 1 },
     "worldId": {
@@ -23,6 +31,10 @@
       }
     },
     "chunkSizeCells": { "type": "integer", "minimum": 8, "maximum": 128 },
+    "assetCatalogSource": {
+      "type": "string",
+      "pattern": "^[^\\\\]+\\.json$"
+    },
     "initialView": {
       "type": "object",
       "additionalProperties": false,
