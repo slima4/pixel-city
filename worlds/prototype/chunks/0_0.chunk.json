@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pixme.prototype",
+  "chunk": { "x": 0, "y": 0 },
+  "placements": [
+    {
+      "id": "placeholder.chunk.p0.p0.001",
+      "assetId": "prototype.block.marker.v1",
+      "position": { "x": 8, "y": 8, "z": 0 },
+      "orientation": "se",
+      "tags": ["prototype", "building"]
+    },
+    {
+      "id": "placeholder.chunk.p0.p0.002",
+      "assetId": "prototype.block.marker.v1",
+      "position": { "x": 16, "y": 20, "z": 0 },
+      "orientation": "sw",
+      "tags": ["prototype", "vegetation"]
+    },
+    {
+      "id": "placeholder.chunk.p0.p0.003",
+      "assetId": "prototype.block.marker.v1",
+      "position": { "x": 25, "y": 10, "z": 0 },
+      "orientation": "nw",
+      "tags": ["prototype", "vehicle"]
+    }
+  ]
+}

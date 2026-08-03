@@ -54,4 +54,4 @@ Quality checks:
 pnpm check
 ```
 
-`pnpm check` runs formatting/lint checks, strict TypeScript checks, content-contract tests, projection/camera tests, and the production build. The current browser app is deliberately an interactive gray-box coordinate and chunk grid; it contains no production city artwork.
+`pnpm check` runs formatting/lint checks, strict TypeScript checks, content-contract tests, projection/camera tests, chunk-lifecycle tests, and the production build. The current browser app loads validated world/chunk JSON and renders only interactive gray-box geometry; it contains no production city artwork.

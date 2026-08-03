@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pixme.prototype",
+  "chunk": { "x": 0, "y": -1 },
+  "placements": [
+    {
+      "id": "placeholder.chunk.p0.m1.001",
+      "assetId": "prototype.block.marker.v1",
+      "position": { "x": 8, "y": -23, "z": 0 },
+      "orientation": "se",
+      "tags": ["prototype", "building"]
+    },
+    {
+      "id": "placeholder.chunk.p0.m1.002",
+      "assetId": "prototype.block.marker.v1",
+      "position": { "x": 24, "y": -9, "z": 0 },
+      "orientation": "sw",
+      "tags": ["prototype", "actor"]
+    }
+  ]
+}

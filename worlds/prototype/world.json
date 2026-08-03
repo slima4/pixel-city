@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pixme.prototype",
+  "projection": {
+    "kind": "isometric-2to1",
+    "tileWidthPixels": 64,
+    "tileHeightPixels": 32,
+    "elevationStepPixels": 16
+  },
+  "chunkSizeCells": 32,
+  "initialView": {
+    "position": { "x": 16, "y": 16, "z": 0 },
+    "zoom": 1
+  },
+  "chunks": [
+    {
+      "x": -1,
+      "y": -1,
+      "source": "chunks/-1_-1.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "source": "chunks/-1_0.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    },
+    {
+      "x": -1,
+      "y": 1,
+      "source": "chunks/-1_1.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    },
+    {
+      "x": 0,
+      "y": -1,
+      "source": "chunks/0_-1.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "source": "chunks/0_0.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "source": "chunks/0_1.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    },
+    {
+      "x": 1,
+      "y": -1,
+      "source": "chunks/1_-1.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "source": "chunks/1_0.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "source": "chunks/1_1.chunk.json",
+      "bundleIds": ["prototype.placeholders.v1"]
+    }
+  ]
+}

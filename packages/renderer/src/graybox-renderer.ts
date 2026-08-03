@@ -14,7 +14,21 @@ export interface GrayboxRenderer {
   readonly canvas: HTMLCanvasElement;
   readonly viewport: ViewportSize;
   clientToViewport(clientX: number, clientY: number): Point2D;
+  onViewportResize(listener: (viewport: Readonly<ViewportSize>) => void): () => void;
   setCamera(camera: Readonly<CameraState>): void;
+  setChunks(chunks: readonly GrayboxChunk[]): void;
+}
+
+export interface GrayboxPlacement {
+  readonly id: string;
+  readonly position: WorldPoint;
+  readonly tags?: readonly string[];
+}
+
+export interface GrayboxChunk {
+  readonly x: number;
+  readonly y: number;
+  readonly placements: readonly GrayboxPlacement[];
 }
 
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
@@ -32,18 +46,69 @@ function addWorldLine(
   graphics.moveTo(start.x, start.y).lineTo(end.x, end.y);
 }
 
+function polygonPoints(points: readonly Readonly<Point2D>[]): number[] {
+  return points.flatMap(({ x, y }) => [x, y]);
+}
+
+function cellCorners(
+  origin: Readonly<WorldPoint>,
+  camera: Readonly<CameraState>,
+  viewport: Readonly<ViewportSize>,
+): readonly [Point2D, Point2D, Point2D, Point2D] {
+  return [
+    worldToViewport(origin, camera, viewport, projection),
+    worldToViewport({ ...origin, x: origin.x + 1 }, camera, viewport, projection),
+    worldToViewport({ ...origin, x: origin.x + 1, y: origin.y + 1 }, camera, viewport, projection),
+    worldToViewport({ ...origin, y: origin.y + 1 }, camera, viewport, projection),
+  ];
+}
+
+function placeholderStyle(tags: readonly string[] | undefined): {
+  readonly color: string;
+  readonly heightSteps: number;
+} {
+  if (tags?.includes('building') === true) {
+    return { color: '#d46b55', heightSteps: 8 };
+  }
+  if (tags?.includes('vegetation') === true) {
+    return { color: '#70a66b', heightSteps: 5 };
+  }
+  if (tags?.includes('vehicle') === true) {
+    return { color: '#e0b94f', heightSteps: 2 };
+  }
+  if (tags?.includes('actor') === true) {
+    return { color: '#b889d6', heightSteps: 3 };
+  }
+  return { color: '#6ca8c7', heightSteps: 2 };
+}
+
 class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #app: Application;
+  readonly #loadedAreas = new Graphics();
   readonly #fineGrid = new Graphics();
   readonly #chunkGrid = new Graphics();
+  readonly #content = new Graphics();
   readonly #focusCell = new Graphics();
+  readonly #resizeListeners = new Set<(viewport: Readonly<ViewportSize>) => void>();
   #camera: Readonly<CameraState>;
+  #chunks: readonly GrayboxChunk[] = [];
 
   constructor(app: Application, camera: Readonly<CameraState>) {
     this.#app = app;
     this.#camera = camera;
-    this.#app.stage.addChild(this.#fineGrid, this.#chunkGrid, this.#focusCell);
-    this.#app.renderer.on('resize', () => this.#redraw());
+    this.#app.stage.addChild(
+      this.#loadedAreas,
+      this.#fineGrid,
+      this.#chunkGrid,
+      this.#content,
+      this.#focusCell,
+    );
+    this.#app.renderer.on('resize', () => {
+      this.#redraw();
+      for (const listener of this.#resizeListeners) {
+        listener(this.viewport);
+      }
+    });
     this.#redraw();
   }
 
@@ -64,8 +129,18 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     };
   }
 
+  onViewportResize(listener: (viewport: Readonly<ViewportSize>) => void): () => void {
+    this.#resizeListeners.add(listener);
+    return () => this.#resizeListeners.delete(listener);
+  }
+
   setCamera(camera: Readonly<CameraState>): void {
     this.#camera = camera;
+    this.#redraw();
+  }
+
+  setChunks(chunks: readonly GrayboxChunk[]): void {
+    this.#chunks = chunks;
     this.#redraw();
   }
 
@@ -78,9 +153,47 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     const maximumX = (centerChunkX + visibleChunkRadius + 1) * WORLD_CHUNK_SIZE_CELLS;
     const maximumY = (centerChunkY + visibleChunkRadius + 1) * WORLD_CHUNK_SIZE_CELLS;
 
+    this.#loadedAreas.clear();
     this.#fineGrid.clear();
     this.#chunkGrid.clear();
+    this.#content.clear();
     this.#focusCell.clear();
+
+    for (const chunk of this.#chunks) {
+      const chunkOrigin = {
+        x: chunk.x * WORLD_CHUNK_SIZE_CELLS,
+        y: chunk.y * WORLD_CHUNK_SIZE_CELLS,
+        z: 0,
+      };
+      const corners = [
+        worldToViewport(chunkOrigin, this.#camera, viewport, projection),
+        worldToViewport(
+          { ...chunkOrigin, x: chunkOrigin.x + WORLD_CHUNK_SIZE_CELLS },
+          this.#camera,
+          viewport,
+          projection,
+        ),
+        worldToViewport(
+          {
+            ...chunkOrigin,
+            x: chunkOrigin.x + WORLD_CHUNK_SIZE_CELLS,
+            y: chunkOrigin.y + WORLD_CHUNK_SIZE_CELLS,
+          },
+          this.#camera,
+          viewport,
+          projection,
+        ),
+        worldToViewport(
+          { ...chunkOrigin, y: chunkOrigin.y + WORLD_CHUNK_SIZE_CELLS },
+          this.#camera,
+          viewport,
+          projection,
+        ),
+      ];
+      const color = (chunk.x + chunk.y) % 2 === 0 ? '#17313a' : '#1b3740';
+
+      this.#loadedAreas.poly(polygonPoints(corners)).fill({ color, alpha: 0.7 });
+    }
 
     for (let x = minimumX; x <= maximumX; x += 1) {
       const target = x % WORLD_CHUNK_SIZE_CELLS === 0 ? this.#chunkGrid : this.#fineGrid;
@@ -107,6 +220,35 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#fineGrid.stroke({ color: '#29434d', alpha: 0.48, width: 1 });
     this.#chunkGrid.stroke({ color: '#51d6c2', alpha: 0.9, width: 2 });
 
+    const placements = this.#chunks
+      .flatMap(({ placements: chunkPlacements }) => chunkPlacements)
+      .toSorted(
+        (left, right) =>
+          left.position.x + left.position.y - (right.position.x + right.position.y) ||
+          left.position.z - right.position.z ||
+          left.position.y - right.position.y ||
+          left.id.localeCompare(right.id),
+      );
+
+    for (const placement of placements) {
+      const style = placeholderStyle(placement.tags);
+      const base = cellCorners(placement.position, this.#camera, viewport);
+      const top = cellCorners(
+        { ...placement.position, z: placement.position.z + style.heightSteps },
+        this.#camera,
+        viewport,
+      );
+
+      this.#content
+        .poly(polygonPoints([base[1], base[2], top[2], top[1]]))
+        .fill({ color: style.color, alpha: 0.58 })
+        .poly(polygonPoints([base[2], base[3], top[3], top[2]]))
+        .fill({ color: style.color, alpha: 0.76 })
+        .poly(polygonPoints(top))
+        .fill({ color: style.color, alpha: 1 })
+        .stroke({ color: '#0b1216', alpha: 0.8, width: 1 });
+    }
+
     const cellX = Math.floor(this.#camera.target.x);
     const cellY = Math.floor(this.#camera.target.y);
     const corners = [
@@ -117,7 +259,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     ];
 
     this.#focusCell
-      .poly(corners.flatMap(({ x, y }) => [x, y]))
+      .poly(polygonPoints(corners))
       .fill({ color: '#f6c453', alpha: 0.3 })
       .stroke({ color: '#f6c453', alpha: 0.95, width: 2 });
 

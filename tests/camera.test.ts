@@ -4,6 +4,7 @@ import {
   createIsometricProjection,
   panCameraByScreenDelta,
   viewportToWorld,
+  viewportWorldBounds,
   WORLD_PROJECTION_CONFIG,
   worldToViewport,
   zoomCameraAtViewportPoint,
@@ -69,5 +70,20 @@ describe('camera transformations', () => {
     );
 
     expect(zoomed.zoom).toBe(CAMERA_CONSTRAINTS.maxZoom);
+  });
+
+  it('derives world bounds from all four viewport corners', () => {
+    const bounds = viewportWorldBounds(0, camera, viewport, projection);
+    const corners = [
+      viewportToWorld({ x: 0, y: 0 }, 0, camera, viewport, projection),
+      viewportToWorld({ x: viewport.width, y: 0 }, 0, camera, viewport, projection),
+      viewportToWorld({ x: viewport.width, y: viewport.height }, 0, camera, viewport, projection),
+      viewportToWorld({ x: 0, y: viewport.height }, 0, camera, viewport, projection),
+    ];
+
+    expect(bounds.minimumX).toBe(Math.min(...corners.map(({ x }) => x)));
+    expect(bounds.maximumX).toBe(Math.max(...corners.map(({ x }) => x)));
+    expect(bounds.minimumY).toBe(Math.min(...corners.map(({ y }) => y)));
+    expect(bounds.maximumY).toBe(Math.max(...corners.map(({ y }) => y)));
   });
 });

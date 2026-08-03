@@ -130,7 +130,7 @@ h1 {
   position: absolute;
   inset: 50% auto auto 50%;
   color: #ffb4a8;
-  content: "WebGL renderer unavailable";
+  content: "Pixel City could not start";
   transform: translate(-50%, -50%);
 }
 

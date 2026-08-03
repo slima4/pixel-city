@@ -27,3 +27,10 @@ export interface CameraConstraints {
   readonly minZoom: number;
   readonly maxZoom: number;
 }
+
+export interface WorldBounds {
+  readonly minimumX: number;
+  readonly minimumY: number;
+  readonly maximumX: number;
+  readonly maximumY: number;
+}

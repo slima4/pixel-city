@@ -101,4 +101,4 @@ Deliverables:
 
 ## Next working session
 
-The next step is not production art. Projection, inverse picking, camera pan/zoom, and visible grid/chunk boundaries now exist. Next, load the example world index and chunk through validated content adapters, then mount and unmount placeholder chunk content as the camera moves.
+The next step is not production art. Projection, inverse picking, camera controls, content validation, visible-chunk loading/unloading, and geometric placeholder mounting now exist. Next, resolve asset manifests into renderable placeholder view models, validate stable depth sorting and picking across chunk boundaries, and create the dense performance fixture.

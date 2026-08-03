@@ -10,7 +10,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@pixel-city/content": "workspace:*",
     "@pixel-city/domain": "workspace:*",
-    "@pixel-city/renderer": "workspace:*"
+    "@pixel-city/renderer": "workspace:*",
+    "@pixel-city/world": "workspace:*"
   }
 }

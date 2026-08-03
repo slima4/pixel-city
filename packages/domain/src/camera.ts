@@ -1,5 +1,12 @@
 import type { IsometricProjection } from './isometric-projection.js';
-import type { CameraConstraints, CameraState, Point2D, ViewportSize, WorldPoint } from './types.js';
+import type {
+  CameraConstraints,
+  CameraState,
+  Point2D,
+  ViewportSize,
+  WorldBounds,
+  WorldPoint,
+} from './types.js';
 
 function assertViewport(viewport: Readonly<ViewportSize>): void {
   if (viewport.width <= 0 || viewport.height <= 0) {
@@ -84,4 +91,33 @@ export function zoomCameraAtViewportPoint(
   );
 
   return { target, zoom };
+}
+
+export function viewportWorldBounds(
+  elevation: number,
+  camera: Readonly<CameraState>,
+  viewport: Readonly<ViewportSize>,
+  projection: IsometricProjection,
+): WorldBounds {
+  const corners = [
+    viewportToWorld({ x: 0, y: 0 }, elevation, camera, viewport, projection),
+    viewportToWorld({ x: viewport.width, y: 0 }, elevation, camera, viewport, projection),
+    viewportToWorld(
+      { x: viewport.width, y: viewport.height },
+      elevation,
+      camera,
+      viewport,
+      projection,
+    ),
+    viewportToWorld({ x: 0, y: viewport.height }, elevation, camera, viewport, projection),
+  ];
+  const xCoordinates = corners.map(({ x }) => x);
+  const yCoordinates = corners.map(({ y }) => y);
+
+  return {
+    minimumX: Math.min(...xCoordinates),
+    minimumY: Math.min(...yCoordinates),
+    maximumX: Math.max(...xCoordinates),
+    maximumY: Math.max(...yCoordinates),
+  };
 }

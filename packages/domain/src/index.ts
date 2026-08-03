@@ -1,6 +1,7 @@
 export {
   panCameraByScreenDelta,
   viewportToWorld,
+  viewportWorldBounds,
   worldToViewport,
   zoomCameraAtViewportPoint,
 } from './camera.js';
@@ -11,6 +12,7 @@ export type {
   Point2D,
   ProjectionConfig,
   ViewportSize,
+  WorldBounds,
   WorldPoint,
 } from './types.js';
 export {

@@ -11,9 +11,15 @@ importers:
       '@biomejs/biome':
         specifier: 2.5.6
         version: 2.5.6
+      '@pixel-city/content':
+        specifier: workspace:*
+        version: link:packages/content
       '@pixel-city/domain':
         specifier: workspace:*
         version: link:packages/domain
+      '@pixel-city/world':
+        specifier: workspace:*
+        version: link:packages/world
       '@playwright/test':
         specifier: 1.62.1
         version: 1.62.1
@@ -35,12 +41,24 @@ importers:
 
   apps/web:
     dependencies:
+      '@pixel-city/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@pixel-city/domain':
         specifier: workspace:*
         version: link:../../packages/domain
       '@pixel-city/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
+      '@pixel-city/world':
+        specifier: workspace:*
+        version: link:../../packages/world
+
+  packages/content:
+    dependencies:
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
 
   packages/domain: {}
 
@@ -52,6 +70,15 @@ importers:
       pixi.js:
         specifier: 8.19.0
         version: 8.19.0
+
+  packages/world:
+    dependencies:
+      '@pixel-city/content':
+        specifier: workspace:*
+        version: link:../content
+      '@pixel-city/domain':
+        specifier: workspace:*
+        version: link:../domain
 
 packages:
 

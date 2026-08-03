@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pixme.prototype",
+  "chunk": { "x": -1, "y": 1 },
+  "placements": [
+    {
+      "id": "placeholder.chunk.m1.p1.001",
+      "assetId": "prototype.block.marker.v1",
+      "position": { "x": -22, "y": 40, "z": 0 },
+      "orientation": "se",
+      "tags": ["prototype", "building"]
+    },
+    {
+      "id": "placeholder.chunk.m1.p1.002",
+      "assetId": "prototype.block.marker.v1",
+      "position": { "x": -8, "y": 55, "z": 0 },
+      "orientation": "sw",
+      "tags": ["prototype", "vehicle"]
+    }
+  ]
+}

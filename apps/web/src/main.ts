@@ -1,3 +1,4 @@
+import { HttpWorldRepository, type LoadedWorldIndex } from '@pixel-city/content';
 import {
   adjacentZoomLevel,
   CAMERA_CONSTRAINTS,
@@ -7,10 +8,13 @@ import {
   type Point2D,
   panCameraByScreenDelta,
   viewportToWorld,
+  viewportWorldBounds,
+  WORLD_CHUNK_SIZE_CELLS,
   WORLD_PROJECTION_CONFIG,
   zoomCameraAtViewportPoint,
 } from '@pixel-city/domain';
-import { createGrayboxRenderer } from '@pixel-city/renderer';
+import { createGrayboxRenderer, type GrayboxRenderer } from '@pixel-city/renderer';
+import { VisibleChunkRuntime, type VisibleChunkSnapshot } from '@pixel-city/world';
 
 import './styles.css';
 
@@ -29,18 +33,67 @@ const status = requireElement<HTMLElement>('#renderer-status');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 let camera: CameraState = INITIAL_CAMERA_STATE;
 let activePointerId: number | undefined;
+let chunkSnapshot: VisibleChunkSnapshot = { loaded: [], loadingKeys: [], failures: [] };
 let previousPointer: Point2D | undefined;
 
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
-  status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}×`;
+  const failures =
+    chunkSnapshot.failures.length > 0 ? ` · ${chunkSnapshot.failures.length} failed` : '';
+  status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${chunkSnapshot.loaded.length} loaded · ${chunkSnapshot.loadingKeys.length} loading${failures}`;
+}
+
+function assertAcceptedWorldContract(world: Readonly<LoadedWorldIndex>): void {
+  const { projection: worldProjection } = world.index;
+  if (
+    worldProjection.tileWidthPixels !== WORLD_PROJECTION_CONFIG.tileWidthPixels ||
+    worldProjection.tileHeightPixels !== WORLD_PROJECTION_CONFIG.tileHeightPixels ||
+    worldProjection.elevationStepPixels !== WORLD_PROJECTION_CONFIG.elevationStepPixels ||
+    world.index.chunkSizeCells !== WORLD_CHUNK_SIZE_CELLS
+  ) {
+    throw new Error(`World ${world.index.worldId} does not use the accepted projection contract.`);
+  }
+}
+
+function applyChunkSnapshot(
+  renderer: GrayboxRenderer,
+  snapshot: Readonly<VisibleChunkSnapshot>,
+): void {
+  chunkSnapshot = snapshot;
+  renderer.setChunks(
+    snapshot.loaded.map((chunk) => ({
+      x: chunk.chunk.x,
+      y: chunk.chunk.y,
+      placements: chunk.placements,
+    })),
+  );
+  updateStatus();
 }
 
 try {
+  status.textContent = 'Loading prototype world…';
+  const repository = new HttpWorldRepository();
+  const loadedWorld = await repository.loadWorld(
+    new URL('/prototype/world.json', window.location.href),
+  );
+  assertAcceptedWorldContract(loadedWorld);
+  camera = {
+    target: loadedWorld.index.initialView.position,
+    zoom: loadedWorld.index.initialView.zoom,
+  };
   const renderer = await createGrayboxRenderer(viewportElement, camera);
+  const worldRuntime = new VisibleChunkRuntime(repository, loadedWorld);
+
+  function synchronizeVisibleChunks(): void {
+    void worldRuntime.synchronize(viewportWorldBounds(0, camera, renderer.viewport, projection));
+  }
+
+  worldRuntime.subscribe((snapshot) => applyChunkSnapshot(renderer, snapshot));
+  renderer.onViewportResize(synchronizeVisibleChunks);
 
   function applyCamera(nextCamera: CameraState): void {
     camera = nextCamera;
     renderer.setCamera(camera);
+    synchronizeVisibleChunks();
     updateStatus();
   }
 
@@ -137,6 +190,7 @@ try {
     });
   }
 
+  synchronizeVisibleChunks();
   updateStatus();
 } catch (error: unknown) {
   status.textContent = 'Renderer failed to start';
