@@ -14,6 +14,7 @@ import {
   Container,
   Graphics,
   Rectangle,
+  RenderTexture,
   Sprite,
   Texture,
   TextureStyle,
@@ -23,6 +24,7 @@ import type {
   GrayboxAssetKind,
   GrayboxChunk,
   GrayboxDebugOverlays,
+  GrayboxDynamicLight,
   GrayboxHitTarget,
   GrayboxLightingState,
   GrayboxPlacement,
@@ -40,12 +42,12 @@ import {
   shadowWorldPoints,
   validateLightingState,
 } from './lighting.js';
-import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import {
-  createPixelLightingFilter,
-  type PixelLightingFilter,
-  setPixelLightingFilterState,
-} from './pixel-lighting-filter.js';
+  createLightingCompositeFilter,
+  type LightingCompositeFilter,
+  setLightingCompositeViewport,
+} from './lighting-composite-filter.js';
+import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
 
 export interface GrayboxRenderer {
@@ -150,6 +152,20 @@ function hexColorToRgb(color: string): readonly [number, number, number] {
   ];
 }
 
+function footprintCentroid(placement: Readonly<GrayboxPlacement>): Point2D {
+  if (placement.footprint.length === 0) {
+    return { x: placement.position.x + 0.5, y: placement.position.y + 0.5 };
+  }
+  const total = placement.footprint.reduce(
+    (sum, cell) => ({ x: sum.x + cell.x + 0.5, y: sum.y + cell.y + 0.5 }),
+    { x: 0, y: 0 },
+  );
+  return {
+    x: placement.position.x + total.x / placement.footprint.length,
+    y: placement.position.y + total.y / placement.footprint.length,
+  };
+}
+
 function cellCorners(
   origin: Readonly<WorldPoint>,
   camera: Readonly<CameraState>,
@@ -244,14 +260,22 @@ function rectangleCorners(rectangle: Readonly<ScreenRectangle>): readonly Point2
 
 class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #app: Application;
+  readonly #scene = new Container();
+  readonly #sceneFilterArea = new Rectangle(0, 0, 1, 1);
   readonly #loadedAreas = new Graphics();
   readonly #fineGrid = new Graphics();
   readonly #chunkGrid = new Graphics();
   readonly #content = new Container();
-  readonly #ambientLight = new Graphics();
-  readonly #dynamicLights = new Graphics();
-  readonly #shadows = new Graphics();
-  readonly #emissive = new Graphics();
+  readonly #lightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
+  readonly #lightScratchTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
+  readonly #lightMapRoot = new Container();
+  readonly #lightMapBase = new Graphics();
+  readonly #lightMapAdditive = new Graphics();
+  readonly #lightScratchRoot = new Container();
+  readonly #lightScratchLight = new Graphics();
+  readonly #lightScratchShadow = new Graphics();
+  readonly #lightScratchBlit = new Container();
+  readonly #compositeFilter: LightingCompositeFilter;
   readonly #debug = new Graphics();
   readonly #selection = new Graphics();
   readonly #focusCell = new Graphics();
@@ -260,7 +284,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #textureBundles = new Map<string, LoadedTextureBundle>();
   readonly #textureInFlight = new Map<string, Promise<void>>();
   readonly #sprites = new Map<string, Sprite>();
-  readonly #pixelLightingFilters = new Map<string, PixelLightingFilter>();
   readonly #fallbacks = new Map<string, Graphics>();
   #camera: Readonly<CameraState>;
   #chunks: readonly GrayboxChunk[] = [];
@@ -289,23 +312,20 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   constructor(app: Application, camera: Readonly<CameraState>) {
     this.#app = app;
     this.#camera = camera;
-    this.#app.stage.addChild(
-      this.#loadedAreas,
-      this.#fineGrid,
-      this.#chunkGrid,
-      this.#content,
-      this.#ambientLight,
-      this.#dynamicLights,
-      this.#shadows,
-      this.#emissive,
-      this.#debug,
-      this.#selection,
-      this.#focusCell,
-    );
-    this.#ambientLight.blendMode = 'multiply';
-    this.#dynamicLights.blendMode = 'add';
-    this.#shadows.blendMode = 'multiply';
-    this.#emissive.blendMode = 'add';
+    this.#scene.addChild(this.#loadedAreas, this.#fineGrid, this.#chunkGrid, this.#content);
+    this.#app.stage.addChild(this.#scene, this.#debug, this.#selection, this.#focusCell);
+
+    // Offscreen light-map scenes; rendered manually into the light-map textures.
+    this.#lightMapAdditive.blendMode = 'add';
+    this.#lightMapRoot.addChild(this.#lightMapBase, this.#lightMapAdditive);
+    this.#lightScratchLight.blendMode = 'add';
+    this.#lightScratchShadow.blendMode = 'erase';
+    this.#lightScratchRoot.addChild(this.#lightScratchLight, this.#lightScratchShadow);
+    const scratchSprite = new Sprite(this.#lightScratchTexture);
+    scratchSprite.blendMode = 'add';
+    this.#lightScratchBlit.addChild(scratchSprite);
+    this.#compositeFilter = createLightingCompositeFilter(this.#lightMapTexture.source);
+
     this.#app.renderer.on('resize', () => {
       this.#redraw();
       for (const listener of this.#resizeListeners) {
@@ -518,10 +538,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#fineGrid.clear();
     this.#chunkGrid.clear();
     this.#content.removeChildren();
-    this.#ambientLight.clear();
-    this.#dynamicLights.clear();
-    this.#shadows.clear();
-    this.#emissive.clear();
+    this.#lightMapBase.clear();
+    this.#lightMapAdditive.clear();
     this.#debug.clear();
     this.#selection.clear();
     this.#focusCell.clear();
@@ -728,16 +746,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           sprite = new Sprite({ roundPixels: true });
           this.#sprites.set(key, sprite);
         }
-        if (placement.tags?.includes('pixel-art') === true) {
-          let filter = this.#pixelLightingFilters.get(key);
-          if (filter === undefined) {
-            filter = createPixelLightingFilter();
-            this.#pixelLightingFilters.set(key, filter);
-          }
-          sprite.filters = [filter];
-        } else {
-          sprite.filters = [];
-        }
         sprite.texture = textureRegion.texture;
         sprite.position.set(origin.x, origin.y);
         sprite.anchor.set(
@@ -835,13 +843,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       }
     }
 
-    if (this.#lighting.ambient.intensity < 1) {
-      this.#ambientLight.rect(0, 0, viewport.width, viewport.height).fill({
-        color: this.#lighting.ambient.color,
-        alpha: (1 - this.#lighting.ambient.intensity) * 0.9,
-      });
-    }
-
     const activeLights = this.#lighting.lights
       .map((light) => {
         const polygon = lightWorldPolygon(light).map((point) =>
@@ -850,75 +851,137 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         return { light, polygon };
       })
       .filter(({ polygon }) => polygonIntersectsViewport(polygon, viewport, cullingPaddingPixels));
+    const shadowLights = activeLights.filter(({ light }) => light.castsShadows);
+    const emissiveGeometries = placements.filter(
+      ({ placement }) => (placement.lighting?.emissive?.intensity ?? 0) > 0,
+    );
+    const lightingActive =
+      this.#lighting.ambient.intensity < 1 ||
+      activeLights.length > 0 ||
+      emissiveGeometries.length > 0;
 
-    for (const entry of renderEntries) {
-      if (entry.geometry.placement.tags?.includes('pixel-art') !== true) {
-        continue;
+    let shadowPolygons = 0;
+    if (lightingActive) {
+      // One light-map texel per art pixel keeps quantized falloff edges chunky.
+      const artScale = Math.max(1, this.#camera.zoom);
+      const lightMapWidth = Math.max(1, Math.ceil(viewport.width / artScale));
+      const lightMapHeight = Math.max(1, Math.ceil(viewport.height / artScale));
+      if (
+        this.#lightMapTexture.width !== lightMapWidth ||
+        this.#lightMapTexture.height !== lightMapHeight
+      ) {
+        this.#lightMapTexture.resize(lightMapWidth, lightMapHeight);
+        this.#lightScratchTexture.resize(lightMapWidth, lightMapHeight);
       }
-      const filter = this.#pixelLightingFilters.get(entry.key);
-      if (filter === undefined) {
-        continue;
-      }
-      const spriteTopLeft = {
-        x: entry.geometry.origin.x - entry.part.anchor.x * this.#camera.zoom,
-        y: entry.geometry.origin.y - entry.part.anchor.y * this.#camera.zoom,
-      };
-      const filterLight = (index: number) => {
-        const active = activeLights[index]?.light;
-        if (active === undefined) {
-          return {
-            position: [0, 0] as const,
-            color: [1, 1, 1] as const,
-            radius: 1,
-            intensity: 0,
-            enabled: 0,
-          };
-        }
-        const screen = worldToViewport(active.position, this.#camera, viewport, projection);
-        return {
-          position: [screen.x - spriteTopLeft.x, screen.y - spriteTopLeft.y] as const,
-          color: hexColorToRgb(active.color),
-          radius: active.radiusCells * 32 * this.#camera.zoom,
-          intensity: active.intensity,
-          enabled: 1,
-        };
-      };
-      const light0 = filterLight(0);
-      const light1 = filterLight(1);
-      setPixelLightingFilterState(filter, {
-        ambientColor: hexColorToRgb(this.#lighting.ambient.color),
-        ambientIntensity: this.#lighting.ambient.intensity,
-        quantizationBands: this.#lighting.quantizationBands,
-        spriteSize: [
-          entry.part.logicalSize.width * this.#camera.zoom,
-          entry.part.logicalSize.height * this.#camera.zoom,
+      this.#lightMapRoot.scale.set(1 / artScale);
+      this.#lightScratchRoot.scale.set(1 / artScale);
+
+      const ambientColor = hexColorToRgb(this.#lighting.ambient.color);
+      this.#lightMapBase.rect(0, 0, viewport.width, viewport.height).fill({
+        color: [
+          ambientColor[0] * this.#lighting.ambient.intensity,
+          ambientColor[1] * this.#lighting.ambient.intensity,
+          ambientColor[2] * this.#lighting.ambient.intensity,
         ],
-        light0Position: light0.position,
-        light0Color: light0.color,
-        light0Radius: light0.radius,
-        light0Intensity: light0.intensity,
-        light0Enabled: light0.enabled,
-        light1Position: light1.position,
-        light1Color: light1.color,
-        light1Radius: light1.radius,
-        light1Intensity: light1.intensity,
-        light1Enabled: light1.enabled,
       });
-    }
 
-    for (const { light, polygon } of activeLights) {
-      for (let band = this.#lighting.quantizationBands; band >= 1; band -= 1) {
-        const radius = light.radiusCells * (band / this.#lighting.quantizationBands);
-        const bandPolygon = lightWorldPolygon(light, radius).map((point) =>
-          worldToViewport(point, this.#camera, viewport, projection),
-        );
-        this.#dynamicLights.poly(polygonPoints(bandPolygon)).fill({
-          color: light.color,
-          alpha: (light.intensity / this.#lighting.quantizationBands) * 0.26,
+      const drawLightBands = (target: Graphics, light: GrayboxDynamicLight): void => {
+        for (let band = this.#lighting.quantizationBands; band >= 1; band -= 1) {
+          const radius = light.radiusCells * (band / this.#lighting.quantizationBands);
+          const bandPolygon = lightWorldPolygon(light, radius).map((point) =>
+            worldToViewport(point, this.#camera, viewport, projection),
+          );
+          target.poly(polygonPoints(bandPolygon)).fill({
+            color: light.color,
+            alpha: light.intensity / this.#lighting.quantizationBands,
+          });
+        }
+      };
+
+      for (const { light } of activeLights) {
+        if (!light.castsShadows) {
+          drawLightBands(this.#lightMapAdditive, light);
+        }
+      }
+      for (const { placement, polygon } of emissiveGeometries) {
+        const emissive = placement.lighting?.emissive;
+        if (emissive === undefined) {
+          continue;
+        }
+        this.#lightMapAdditive.poly(polygonPoints(polygon)).fill({
+          color: emissive.color,
+          alpha: emissive.intensity * 0.4,
         });
       }
 
-      if (this.#debugOverlays.lighting) {
+      this.#app.renderer.render({
+        container: this.#lightMapRoot,
+        target: this.#lightMapTexture,
+        clear: true,
+      });
+
+      // Shadow-casting lights render alone into a scratch texture so their
+      // shadow hulls erase only that light's contribution before it is added
+      // to the accumulated light map.
+      for (const { light } of shadowLights) {
+        this.#lightScratchLight.clear();
+        this.#lightScratchShadow.clear();
+        drawLightBands(this.#lightScratchLight, light);
+        const influence = lightWorldPolygon(light).map(({ x, y }) => ({ x, y }));
+        for (const { placement } of placements) {
+          const material = placement.lighting;
+          if (
+            material?.castsShadow !== true ||
+            material.shadowHeightSteps === undefined ||
+            !pointInPolygon(footprintCentroid(placement), influence)
+          ) {
+            continue;
+          }
+          const shadow = convexHull(
+            shadowWorldPoints(
+              placement.position,
+              placement.footprint,
+              material.shadowHeightSteps,
+              light,
+            ).map((point) => worldToViewport(point, this.#camera, viewport, projection)),
+          );
+          if (!polygonIntersectsViewport(shadow, viewport, cullingPaddingPixels)) {
+            continue;
+          }
+          shadowPolygons += 1;
+          this.#lightScratchShadow.poly(polygonPoints(shadow)).fill({
+            color: '#000000',
+            alpha: 0.8,
+          });
+          if (this.#debugOverlays.lighting) {
+            this.#debug
+              .poly(polygonPoints(shadow))
+              .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
+          }
+        }
+        this.#app.renderer.render({
+          container: this.#lightScratchRoot,
+          target: this.#lightScratchTexture,
+          clear: true,
+        });
+        this.#app.renderer.render({
+          container: this.#lightScratchBlit,
+          target: this.#lightMapTexture,
+          clear: false,
+        });
+      }
+
+      this.#sceneFilterArea.width = viewport.width;
+      this.#sceneFilterArea.height = viewport.height;
+      this.#scene.filterArea = this.#sceneFilterArea;
+      setLightingCompositeViewport(this.#compositeFilter, viewport.width, viewport.height);
+      this.#scene.filters = [this.#compositeFilter];
+    } else {
+      this.#scene.filters = [];
+    }
+
+    if (this.#debugOverlays.lighting) {
+      for (const { light, polygon } of activeLights) {
         const center = worldToViewport(light.position, this.#camera, viewport, projection);
         this.#debug
           .poly(polygonPoints(polygon))
@@ -931,62 +994,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       }
     }
 
-    let shadowPolygons = 0;
-    const shadowLights = activeLights.filter(({ light }) => light.castsShadows);
-    for (const { light } of shadowLights) {
-      const influence = lightWorldPolygon(light).map(({ x, y }) => ({ x, y }));
-      for (const { placement } of placements) {
-        const material = placement.lighting;
-        if (
-          material?.castsShadow !== true ||
-          material.shadowHeightSteps === undefined ||
-          !pointInPolygon(
-            { x: placement.position.x + 0.5, y: placement.position.y + 0.5 },
-            influence,
-          )
-        ) {
-          continue;
-        }
-        const shadow = convexHull(
-          shadowWorldPoints(
-            placement.position,
-            placement.footprint,
-            material.shadowHeightSteps,
-            light,
-          ).map((point) => worldToViewport(point, this.#camera, viewport, projection)),
-        );
-        if (!polygonIntersectsViewport(shadow, viewport, cullingPaddingPixels)) {
-          continue;
-        }
-        shadowPolygons += 1;
-        this.#shadows.poly(polygonPoints(shadow)).fill({
-          color: '#101820',
-          alpha: Math.min(0.32, 0.08 + material.shadowHeightSteps * 0.008),
-        });
-        if (this.#debugOverlays.lighting) {
-          this.#debug
-            .poly(polygonPoints(shadow))
-            .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
-        }
-      }
-    }
-
-    for (const { placement, polygon } of placements) {
-      const emissive = placement.lighting?.emissive;
-      if (emissive === undefined || emissive.intensity <= 0) {
-        continue;
-      }
-      this.#emissive.poly(polygonPoints(polygon)).fill({
-        color: emissive.color,
-        alpha: emissive.intensity * 0.25,
-      });
-    }
-
     for (const [renderPartId, sprite] of this.#sprites) {
       if (!activeSpriteIds.has(renderPartId)) {
         this.#sprites.delete(renderPartId);
-        this.#pixelLightingFilters.get(renderPartId)?.destroy();
-        this.#pixelLightingFilters.delete(renderPartId);
         sprite.destroy(false);
       }
     }
