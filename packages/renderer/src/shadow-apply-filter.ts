@@ -27,10 +27,11 @@ void main() {
   // A wall receives a cast shadow only when it faces the light. The visible
   // walls have +x / +y normals; the ceiling's blue channel carries the
   // shadow travel-direction sign bits, and light travelling toward positive
-  // x (or y) arrives from behind the matching wall.
-  int directionBits = int(ceiling.b * 3.0 + 0.5);
-  bool travelXPositive = (directionBits & 1) == 1;
-  bool travelYPositive = (directionBits & 2) == 2;
+  // x (or y) arrives from behind the matching wall. Float math only: the
+  // filter compiles as GLSL ES 1.00, which has no bitwise operators.
+  float directionBits = floor(ceiling.b * 3.0 + 0.5);
+  bool travelXPositive = mod(directionBits, 2.0) >= 1.0;
+  bool travelYPositive = directionBits >= 2.0;
   bool faceReceives = surface.b < 0.25
     ? true
     : surface.b < 0.75
