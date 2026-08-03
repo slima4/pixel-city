@@ -128,7 +128,9 @@ const lightSettings = {
     azimuthDegrees: initialSunMode === 'west' ? 180 : 0,
     elevationCells: 14,
     intensity: 0.78,
-    radiusCells: 20,
+    // Must cover the 21-cell sun orbit plus the scene around its center, or
+    // casters drift out of the sun's influence across the day.
+    radiusCells: 30,
     color: initialSunMode === 'west' ? '#ff9566' : '#ffd27a',
     castsShadows: true,
   },
