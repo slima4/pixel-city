@@ -336,8 +336,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #lightMapAdditive = new Graphics();
   readonly #lightScratchRoot = new Container();
   readonly #lightScratchLight = new Graphics();
-  readonly #lightScratchShadowPool: Graphics[] = [];
-  readonly #lightScratchMaskPool: Graphics[] = [];
+  readonly #lightScratchShadowSlots: {
+    readonly shadow: Graphics;
+    readonly maskSprite: Sprite;
+    readonly maskGraphics: Graphics;
+  }[] = [];
   readonly #lightScratchBlit = new Container();
   readonly #compositeFilter: LightingCompositeFilter;
   readonly #debug = new Graphics();
@@ -581,21 +584,21 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     }
   }
 
-  #scratchShadowSlot(index: number): { readonly shadow: Graphics; readonly mask: Graphics } {
-    let shadow = this.#lightScratchShadowPool[index];
-    let mask = this.#lightScratchMaskPool[index];
-    if (shadow === undefined || mask === undefined) {
-      shadow = new Graphics();
-      shadow.blendMode = 'erase';
-      mask = new Graphics();
-      shadow.setMask({ mask, inverse: true });
-      this.#lightScratchRoot.addChild(shadow, mask);
-      this.#lightScratchShadowPool[index] = shadow;
-      this.#lightScratchMaskPool[index] = mask;
+  #scratchShadowSlot(index: number): {
+    readonly shadow: Graphics;
+    readonly maskSprite: Sprite;
+    readonly maskGraphics: Graphics;
+  } {
+    let slot = this.#lightScratchShadowSlots[index];
+    if (slot === undefined) {
+      slot = { shadow: new Graphics(), maskSprite: new Sprite(), maskGraphics: new Graphics() };
+      slot.shadow.blendMode = 'erase';
+      this.#lightScratchRoot.addChild(slot.shadow, slot.maskSprite, slot.maskGraphics);
+      this.#lightScratchShadowSlots[index] = slot;
     }
-    shadow.clear();
-    mask.clear();
-    return { shadow, mask };
+    slot.shadow.clear();
+    slot.maskGraphics.clear();
+    return slot;
   }
 
   #textureRegion(
@@ -1056,7 +1059,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         drawLightBands(this.#lightScratchLight, light);
         const influence = lightWorldPolygon(light).map(({ x, y }) => ({ x, y }));
         let usedShadowSlots = 0;
-        for (const { placement, polygon } of placements) {
+        for (const { placement, polygon, origin } of placements) {
           const material = placement.lighting;
           if (
             material?.castsShadow !== true ||
@@ -1077,21 +1080,50 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             continue;
           }
           shadowPolygons += 1;
-          // Inverse mask of the caster's own silhouette: the shadow lands on
+          // Inverse mask of the caster's own pixels: the shadow lands on
           // ground and neighbours but never darkens the building casting it.
+          // Textured casters mask with their sprite alpha, since the art can
+          // be visually smaller than the footprint block; fallbacks mask with
+          // the cuboid silhouette.
           const slot = this.#scratchShadowSlot(usedShadowSlots);
           usedShadowSlots += 1;
           slot.shadow.poly(polygonPoints(shadow)).fill({ color: '#000000', alpha: 0.8 });
-          slot.mask.poly(polygonPoints(polygon)).fill({ color: '#ffffff' });
+          const maskRegion =
+            placement.frame === undefined ? undefined : this.#textureRegion(placement.frame);
+          if (maskRegion === undefined) {
+            slot.maskGraphics.poly(polygonPoints(polygon)).fill({ color: '#ffffff' });
+            slot.maskGraphics.visible = true;
+            slot.maskSprite.visible = false;
+            slot.shadow.setMask({ mask: slot.maskGraphics, inverse: true });
+          } else {
+            slot.maskSprite.texture = maskRegion.texture;
+            slot.maskSprite.position.set(origin.x, origin.y);
+            slot.maskSprite.anchor.set(
+              placement.anchor.x / placement.logicalSize.width,
+              placement.anchor.y / placement.logicalSize.height,
+            );
+            slot.maskSprite.scale.set(this.#camera.zoom / maskRegion.pixelRatio);
+            slot.maskSprite.visible = true;
+            slot.maskGraphics.visible = false;
+            slot.shadow.setMask({ mask: slot.maskSprite, inverse: true });
+          }
           if (this.#debugOverlays.lighting) {
             this.#debug
               .poly(polygonPoints(shadow))
               .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
           }
         }
-        for (let index = usedShadowSlots; index < this.#lightScratchShadowPool.length; index += 1) {
-          this.#lightScratchShadowPool[index]?.clear();
-          this.#lightScratchMaskPool[index]?.clear();
+        for (
+          let index = usedShadowSlots;
+          index < this.#lightScratchShadowSlots.length;
+          index += 1
+        ) {
+          const slot = this.#lightScratchShadowSlots[index];
+          if (slot !== undefined) {
+            slot.shadow.clear();
+            slot.maskGraphics.clear();
+            slot.maskSprite.visible = false;
+          }
         }
         this.#app.renderer.render({
           container: this.#lightScratchRoot,
