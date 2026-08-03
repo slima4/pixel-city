@@ -24,6 +24,7 @@ export interface DenseFixtureOptions {
   readonly radius?: number;
   readonly columns?: number;
   readonly rows?: number;
+  readonly lighting?: boolean;
 }
 
 export function createDenseGrayboxFixture(
@@ -32,6 +33,7 @@ export function createDenseGrayboxFixture(
   const radius = options.radius ?? 2;
   const columns = options.columns ?? 16;
   const rows = options.rows ?? 16;
+  const lighting = options.lighting ?? false;
 
   if (!Number.isInteger(radius) || radius < 0) {
     throw new RangeError('Dense fixture radius must be a non-negative integer.');
@@ -57,6 +59,7 @@ export function createDenseGrayboxFixture(
             continue;
           }
           const id = `dense.${chunkX}.${chunkY}.${column}.${row}`;
+          const castsShadow = kind === 'building' || kind === 'vegetation';
           placements.push({
             id,
             assetId: `fixture.${kind}.v1`,
@@ -77,6 +80,18 @@ export function createDenseGrayboxFixture(
               atlasId: 'prototype.placeholders.v1',
               regionId: 'block_marker',
             },
+            ...(lighting
+              ? {
+                  lighting: {
+                    ...(castsShadow
+                      ? { castsShadow: true, shadowHeightSteps: kind === 'building' ? 6 : 4 }
+                      : {}),
+                    ...(kind === 'vehicle'
+                      ? { emissive: { color: '#ffd36a', intensity: 0.45 } }
+                      : {}),
+                  },
+                }
+              : {}),
             tags: ['dense-fixture', kind],
           });
         }

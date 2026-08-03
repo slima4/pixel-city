@@ -31,9 +31,27 @@ Recorded 2026-08-03 in headless installed Chrome on an arm64 macOS development m
 
 | Input | Visible | Median | p95 | Maximum | Result |
 |---:|---:|---:|---:|---:|---|
-| 6,400 | 334 textured sprites | 2.5–3.4 ms | 7.2 ms worst | 8.5 ms worst | Pass |
+| 6,400 | 334 textured sprites | 3.0–3.7 ms | 7.9 ms worst | 10.1 ms worst | Pass |
 
-The table records three consecutive runs after the world-object display-stream change. The same browser verification traversed outside the prototype world and observed `0 loaded` chunks and `0 bundles`, proving the current metadata ownership/release path. These numbers are development evidence, not a guarantee for all hardware.
+The table records three consecutive runs after adding the empty-default lighting passes. The same browser verification traversed outside the prototype world and observed `0 loaded` chunks and `0 bundles`, proving the current metadata ownership/release path. These numbers are development evidence, not a guarantee for all hardware.
+
+### Quantized dynamic-lighting fixture
+
+The repeatable lighting stress route is:
+
+```text
+/?fixture=lighting&benchmark=1
+```
+
+It uses 256 source placements, the real technical atlas, 32 visible quantized lights, and eight shadow-casting lights. Every benchmark sample submits a new snapshot with moving point-light positions and spot directions, exercising real-time lighting rather than camera-only redraws. Three consecutive 30-update runs produced:
+
+| Source | Visible | Lights | Shadow lights | Median | p95 | Maximum | Result |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 256 | 233 textured sprites | 32 | 8 | 2.2–2.3 ms | 5.6 ms worst | 9.0 ms worst | Pass |
+
+The readable route uses 64 visible textured placements, eight lights, four shadow-casting lights, and 13 visible shadow hulls. Day, sunset, and night presets loaded without page or content errors. A canvas-only comparison after 500 ms on `&animate=1` confirmed that the opt-in light state changes in real time.
+
+A ten-second `&animate=1` forced-GC soak measured 21,657,072 B at baseline, 22,823,352 B after five seconds of warm-up, and 22,672,256 B after ten seconds. The second interval decreased by 151,096 bytes, providing short-run evidence that rebuilt light/shadow geometry does not accumulate per frame. Multi-hour stability remains a Phase 3 gate.
 
 ### Texture ownership and traversal stability
 

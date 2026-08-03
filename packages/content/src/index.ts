@@ -6,6 +6,7 @@ export type {
   AssetCatalog,
   AssetFootprintCell,
   AssetKind,
+  AssetLightingMaterial,
   AssetManifest,
   AssetRenderPart,
   FootprintOccupancy,

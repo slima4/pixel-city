@@ -68,6 +68,23 @@ Implemented evidence so far:
 
 Phase 1 exit review: accepted on 2026-08-03. No fundamental anchor or overlap issue remains in the chosen model; distant traversal releases chunk and texture ownership; real-sprite density passes the desktop redraw budget; and invalid content failures are actionable. Portable browser-reported GPU allocation is unavailable, so the accepted technical proxy is atlas RGBA accounting plus release-to-zero verification. Animation cost, simulation cost, production atlases, broader browser coverage, and multi-hour stability remain explicit Phase 3 gates rather than blockers for the static gray-box architecture.
 
+## Phase 2A — Dynamic-lighting foundation
+
+Status: Complete
+
+Completed before production art:
+
+- Renderer-neutral ambient, point-light, and spot-light snapshots
+- Quantized hard-edged pixel-light bands
+- Manifest-declared shadow height and emissive response
+- Coarse footprint/height shadow hulls
+- Day, sunset, night, animated, debug, and 32-light stress fixtures
+- Accepted limits of 32 visible lights and eight shadow-casting lights
+- Three-run stress benchmark below the Phase 1 desktop redraw budget
+- ADR 0004 and an explicit list of deferred normal-map/emissive-mask decisions
+
+Exit review: accepted on 2026-08-03. The foundation is sufficient to begin the art-direction scale kit without committing every asset to normal maps or custom shaders. Representative art must still prove palette response, baked-light direction, emissive masks/parts, and the visual quality of coarse shadows before city production.
+
 ## Phase 2 — Art-direction scale kit
 
 Status: Next

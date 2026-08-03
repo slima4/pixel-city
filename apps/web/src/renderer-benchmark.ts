@@ -1,5 +1,5 @@
 import type { CameraState } from '@pixel-city/domain';
-import type { GrayboxRenderer } from '@pixel-city/renderer';
+import type { GrayboxLightingState, GrayboxRenderer } from '@pixel-city/renderer';
 
 export interface RendererBenchmarkSummary {
   readonly samples: number;
@@ -53,5 +53,25 @@ export async function runRendererBenchmark(
   }
 
   renderer.setCamera(origin);
+  return summarizeDurations(durations);
+}
+
+export async function runLightingRendererBenchmark(
+  renderer: GrayboxRenderer,
+  stateAtPhase: (phase: number) => Readonly<GrayboxLightingState>,
+  sampleCount = 30,
+): Promise<RendererBenchmarkSummary> {
+  if (!Number.isInteger(sampleCount) || sampleCount < 1) {
+    throw new RangeError('Lighting benchmark sample count must be a positive integer.');
+  }
+
+  const durations: number[] = [];
+  for (let index = 0; index < sampleCount; index += 1) {
+    await nextAnimationFrame();
+    renderer.setLighting(stateAtPhase(index * 0.12));
+    durations.push(renderer.stats.redrawDurationMs);
+  }
+
+  renderer.setLighting(stateAtPhase(0));
   return summarizeDurations(durations);
 }

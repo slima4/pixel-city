@@ -16,6 +16,8 @@ The project has completed **Phase 1: gray-box technical prototype**. Projection,
 8. [`docs/architecture/decisions/0002-projection-scale-and-camera.md`](docs/architecture/decisions/0002-projection-scale-and-camera.md) — accepted coordinates, scale, chunks, and camera contract.
 9. [`docs/PERFORMANCE_BUDGETS.md`](docs/PERFORMANCE_BUDGETS.md) — provisional budgets and repeatable measurement records.
 10. [`docs/architecture/decisions/0003-world-object-depth-and-occlusion-parts.md`](docs/architecture/decisions/0003-world-object-depth-and-occlusion-parts.md) — accepted world-object depth and multi-part occlusion contract.
+11. [`docs/LIGHTING_SPEC.md`](docs/LIGHTING_SPEC.md) — quantized dynamic-lighting contracts, pixel rules, fixtures, and budgets.
+12. [`docs/architecture/decisions/0004-quantized-dynamic-lighting.md`](docs/architecture/decisions/0004-quantized-dynamic-lighting.md) — accepted technical lighting foundation and deferred production decisions.
 
 ## Machine-readable contracts
 
@@ -55,6 +57,8 @@ pnpm dev
 Open `http://localhost:5173/?fixture=dense` to run the deterministic 6,400-object gray-box stress scene. Add `&benchmark=1` for the 30-redraw measurement. The debug panel independently switches the coordinate grid, chunk boundaries, anchors, footprints, visual/interaction bounds, and sort markers.
 
 Open `http://localhost:5173/?fixture=occlusion` for the cross-chunk structure/actor/vehicle ordering scene. Regenerate the deterministic trimmed technical PNG with `pnpm generate:placeholders`; its dimensions, regions, and SHA-256 are enforced by tests.
+
+Open `http://localhost:5173/?fixture=lighting&time=night` for the readable quantized-lighting scene. Change `time` to `day` or `sunset`, add `&animate=1` for moving lights, or use `?fixture=lighting&benchmark=1` for the 32-light stress gate.
 
 Quality checks:
 

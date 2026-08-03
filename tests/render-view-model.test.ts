@@ -27,6 +27,7 @@ const manifest: AssetManifest = {
       sortOffset: { x: 0, y: 0, z: 0 },
     },
   ],
+  lighting: { castsShadow: true, shadowHeightSteps: 5 },
   footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
   orientations: ['se'],
   variants: [],
@@ -80,6 +81,7 @@ describe('render view-model adapter', () => {
       anchor: manifest.anchor,
       frame: manifest.frame,
       renderParts: manifest.renderParts,
+      lighting: manifest.lighting,
       tags: ['commerce', 'corner'],
     });
   });

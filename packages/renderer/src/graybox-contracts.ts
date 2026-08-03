@@ -54,6 +54,15 @@ export interface GrayboxRenderPart {
   readonly sortBias?: number;
 }
 
+export interface GrayboxLightingMaterial {
+  readonly castsShadow?: boolean;
+  readonly shadowHeightSteps?: number;
+  readonly emissive?: {
+    readonly color: string;
+    readonly intensity: number;
+  };
+}
+
 export interface GrayboxPlacement {
   readonly id: string;
   readonly assetId: string;
@@ -67,6 +76,7 @@ export interface GrayboxPlacement {
   readonly visualBounds?: GrayboxPixelRectangle;
   readonly interactionBounds?: GrayboxPixelRectangle;
   readonly renderParts?: readonly GrayboxRenderPart[];
+  readonly lighting?: GrayboxLightingMaterial;
   readonly frame?: {
     readonly atlasId: string;
     readonly regionId: string;
@@ -96,6 +106,30 @@ export interface GrayboxDebugOverlays {
   readonly footprints: boolean;
   readonly bounds: boolean;
   readonly sortOrder: boolean;
+  readonly lighting: boolean;
+}
+
+export interface GrayboxAmbientLight {
+  readonly color: string;
+  readonly intensity: number;
+}
+
+export interface GrayboxDynamicLight {
+  readonly id: string;
+  readonly kind: 'point' | 'spot';
+  readonly position: WorldPoint;
+  readonly color: string;
+  readonly intensity: number;
+  readonly radiusCells: number;
+  readonly castsShadows: boolean;
+  readonly direction?: Readonly<{ x: number; y: number }>;
+  readonly coneAngleDegrees?: number;
+}
+
+export interface GrayboxLightingState {
+  readonly ambient: GrayboxAmbientLight;
+  readonly lights: readonly GrayboxDynamicLight[];
+  readonly quantizationBands: number;
 }
 
 export interface GrayboxRenderStats {
@@ -108,6 +142,9 @@ export interface GrayboxRenderStats {
   readonly textureBundles: number;
   readonly textureAtlases: number;
   readonly estimatedTextureBytes: number;
+  readonly activeLights: number;
+  readonly shadowCastingLights: number;
+  readonly shadowPolygons: number;
 }
 
 export interface GrayboxTextureRegion {
@@ -137,6 +174,13 @@ export const DEFAULT_GRAYBOX_DEBUG_OVERLAYS: GrayboxDebugOverlays = {
   footprints: false,
   bounds: false,
   sortOrder: false,
+  lighting: false,
+};
+
+export const DEFAULT_GRAYBOX_LIGHTING: GrayboxLightingState = {
+  ambient: { color: '#ffffff', intensity: 1 },
+  lights: [],
+  quantizationBands: 6,
 };
 
 export interface GrayboxHitTarget {

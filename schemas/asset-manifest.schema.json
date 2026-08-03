@@ -59,6 +59,7 @@
       "minItems": 1,
       "items": { "$ref": "#/$defs/renderPart" }
     },
+    "lighting": { "$ref": "#/$defs/lightingMaterial" },
     "footprint": {
       "type": "array",
       "minItems": 1,
@@ -142,6 +143,39 @@
         "y": { "type": "integer" },
         "z": { "type": "integer" }
       }
+    },
+    "lightingMaterial": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "castsShadow": { "type": "boolean", "default": false },
+        "shadowHeightSteps": { "type": "integer", "minimum": 0, "maximum": 256 },
+        "emissive": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["color", "intensity"],
+          "properties": {
+            "color": { "$ref": "#/$defs/color" },
+            "intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["castsShadow"],
+            "properties": { "castsShadow": { "const": true } }
+          },
+          "then": {
+            "required": ["shadowHeightSteps"],
+            "properties": { "shadowHeightSteps": {} }
+          }
+        }
+      ]
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
     },
     "pixelPoint": {
       "type": "object",

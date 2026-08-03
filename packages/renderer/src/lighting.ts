@@ -1,0 +1,186 @@
+import type { Point2D, WorldPoint } from '@pixel-city/domain';
+
+import type {
+  GrayboxDynamicLight,
+  GrayboxFootprintCell,
+  GrayboxLightingState,
+} from './graybox-contracts.js';
+
+export const MAX_VISIBLE_LIGHTS = 32;
+export const MAX_SHADOW_CASTING_LIGHTS = 8;
+
+const colorPattern = /^#[0-9a-fA-F]{6}$/;
+
+function isFinitePoint(point: Readonly<WorldPoint>): boolean {
+  return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
+}
+
+export function validateLightingState(state: Readonly<GrayboxLightingState>): void {
+  const issues: string[] = [];
+  if (!colorPattern.test(state.ambient.color)) {
+    issues.push('ambient color must be a six-digit hex color');
+  }
+  if (
+    !Number.isFinite(state.ambient.intensity) ||
+    state.ambient.intensity < 0 ||
+    state.ambient.intensity > 1
+  ) {
+    issues.push('ambient intensity must be between 0 and 1');
+  }
+  if (
+    !Number.isInteger(state.quantizationBands) ||
+    state.quantizationBands < 2 ||
+    state.quantizationBands > 12
+  ) {
+    issues.push('quantization bands must be an integer from 2 through 12');
+  }
+  if (state.lights.length > MAX_VISIBLE_LIGHTS) {
+    issues.push(`lighting state exceeds ${MAX_VISIBLE_LIGHTS} lights`);
+  }
+  if (state.lights.filter(({ castsShadows }) => castsShadows).length > MAX_SHADOW_CASTING_LIGHTS) {
+    issues.push(`lighting state exceeds ${MAX_SHADOW_CASTING_LIGHTS} shadow-casting lights`);
+  }
+
+  const ids = new Set<string>();
+  for (const light of state.lights) {
+    if (ids.has(light.id)) {
+      issues.push(`duplicate light ID ${light.id}`);
+    }
+    ids.add(light.id);
+    if (!isFinitePoint(light.position)) {
+      issues.push(`light ${light.id} has a non-finite position`);
+    }
+    if (!colorPattern.test(light.color)) {
+      issues.push(`light ${light.id} color must be a six-digit hex color`);
+    }
+    if (!Number.isFinite(light.intensity) || light.intensity < 0 || light.intensity > 1) {
+      issues.push(`light ${light.id} intensity must be between 0 and 1`);
+    }
+    if (!Number.isFinite(light.radiusCells) || light.radiusCells <= 0 || light.radiusCells > 64) {
+      issues.push(`light ${light.id} radius must be greater than 0 and at most 64 cells`);
+    }
+    if (light.kind === 'spot') {
+      if (
+        light.direction === undefined ||
+        !Number.isFinite(light.direction.x) ||
+        !Number.isFinite(light.direction.y) ||
+        Math.hypot(light.direction.x, light.direction.y) === 0
+      ) {
+        issues.push(`spot light ${light.id} requires a finite non-zero direction`);
+      }
+      if (
+        light.coneAngleDegrees === undefined ||
+        !Number.isFinite(light.coneAngleDegrees) ||
+        light.coneAngleDegrees < 10 ||
+        light.coneAngleDegrees > 170
+      ) {
+        issues.push(`spot light ${light.id} cone angle must be between 10 and 170 degrees`);
+      }
+    }
+  }
+
+  if (issues.length > 0) {
+    throw new RangeError(`Invalid lighting state: ${issues.join('; ')}.`);
+  }
+}
+
+export function lightWorldPolygon(
+  light: Readonly<GrayboxDynamicLight>,
+  radiusCells = light.radiusCells,
+  segments = 16,
+): readonly WorldPoint[] {
+  if (light.kind === 'spot') {
+    const direction = light.direction ?? { x: 1, y: 0 };
+    const centerAngle = Math.atan2(direction.y, direction.x);
+    const halfCone = (((light.coneAngleDegrees ?? 60) / 2) * Math.PI) / 180;
+    const arc = Array.from({ length: segments + 1 }, (_, index) => {
+      const angle = centerAngle - halfCone + (index / segments) * halfCone * 2;
+      return {
+        x: light.position.x + Math.cos(angle) * radiusCells,
+        y: light.position.y + Math.sin(angle) * radiusCells,
+        z: light.position.z,
+      };
+    });
+    return [light.position, ...arc];
+  }
+
+  return Array.from({ length: segments }, (_, index) => {
+    const angle = (index / segments) * Math.PI * 2;
+    return {
+      x: light.position.x + Math.cos(angle) * radiusCells,
+      y: light.position.y + Math.sin(angle) * radiusCells,
+      z: light.position.z,
+    };
+  });
+}
+
+export function shadowWorldPoints(
+  origin: Readonly<WorldPoint>,
+  footprint: readonly GrayboxFootprintCell[],
+  shadowHeightSteps: number,
+  light: Readonly<GrayboxDynamicLight>,
+): readonly WorldPoint[] {
+  const center = footprint.reduce(
+    (total, cell) => ({ x: total.x + cell.x + 0.5, y: total.y + cell.y + 0.5 }),
+    { x: 0, y: 0 },
+  );
+  center.x = origin.x + center.x / footprint.length;
+  center.y = origin.y + center.y / footprint.length;
+  const deltaX = center.x - light.position.x;
+  const deltaY = center.y - light.position.y;
+  const distance = Math.hypot(deltaX, deltaY);
+  const directionX = distance === 0 ? Math.SQRT1_2 : deltaX / distance;
+  const directionY = distance === 0 ? Math.SQRT1_2 : deltaY / distance;
+  const length = Math.min(light.radiusCells, shadowHeightSteps * 0.45);
+
+  return footprint.flatMap((cell) => {
+    const x = origin.x + cell.x;
+    const y = origin.y + cell.y;
+    const base = [
+      { x, y, z: origin.z },
+      { x: x + 1, y, z: origin.z },
+      { x: x + 1, y: y + 1, z: origin.z },
+      { x, y: y + 1, z: origin.z },
+    ];
+    return [
+      ...base,
+      ...base.map((point) => ({
+        x: point.x + directionX * length,
+        y: point.y + directionY * length,
+        z: point.z,
+      })),
+    ];
+  });
+}
+
+function cross(
+  origin: Readonly<Point2D>,
+  left: Readonly<Point2D>,
+  right: Readonly<Point2D>,
+): number {
+  return (left.x - origin.x) * (right.y - origin.y) - (left.y - origin.y) * (right.x - origin.x);
+}
+
+export function convexHull(points: readonly Point2D[]): readonly Point2D[] {
+  if (points.length <= 2) {
+    return points;
+  }
+  const sorted = points.toSorted((left, right) => left.x - right.x || left.y - right.y);
+  const lower: Point2D[] = [];
+  for (const point of sorted) {
+    while (lower.length >= 2 && cross(lower.at(-2) ?? point, lower.at(-1) ?? point, point) <= 0) {
+      lower.pop();
+    }
+    lower.push(point);
+  }
+  const upper: Point2D[] = [];
+  for (const point of sorted.toReversed()) {
+    while (upper.length >= 2 && cross(upper.at(-2) ?? point, upper.at(-1) ?? point, point) <= 0) {
+      upper.pop();
+    }
+    upper.push(point);
+  }
+  lower.pop();
+  upper.pop();
+  return [...lower, ...upper];
+}

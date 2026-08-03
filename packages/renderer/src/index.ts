@@ -1,11 +1,15 @@
 export { polygonIntersectsViewport } from './culling.js';
 export { createDenseGrayboxFixture, type DenseFixtureOptions } from './dense-fixture.js';
 export type {
+  GrayboxAmbientLight,
   GrayboxAssetKind,
   GrayboxChunk,
   GrayboxDebugOverlays,
+  GrayboxDynamicLight,
   GrayboxFootprintCell,
   GrayboxHitTarget,
+  GrayboxLightingMaterial,
+  GrayboxLightingState,
   GrayboxPixelPoint,
   GrayboxPixelRectangle,
   GrayboxPixelSize,
@@ -18,11 +22,25 @@ export type {
   GrayboxTextureRegion,
   PickResult,
 } from './graybox-contracts.js';
-export { DEFAULT_GRAYBOX_DEBUG_OVERLAYS } from './graybox-contracts.js';
+export { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './graybox-contracts.js';
 export {
   createGrayboxRenderer,
   type GrayboxRenderer,
 } from './graybox-renderer.js';
+export {
+  convexHull,
+  lightWorldPolygon,
+  MAX_SHADOW_CASTING_LIGHTS,
+  MAX_VISIBLE_LIGHTS,
+  shadowWorldPoints,
+  validateLightingState,
+} from './lighting.js';
+export {
+  createLightingFixtureState,
+  createLightingGrayboxFixture,
+  type LightingFixtureOptions,
+  type LightingFixtureTime,
+} from './lighting-fixture.js';
 export { createOcclusionGrayboxFixture } from './occlusion-fixture.js';
 export { cuboidSilhouette, pointInPolygon } from './picking.js';
 export { compareRenderOrder } from './render-order.js';

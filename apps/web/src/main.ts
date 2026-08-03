@@ -21,15 +21,18 @@ import {
 import {
   createDenseGrayboxFixture,
   createGrayboxRenderer,
+  createLightingFixtureState,
+  createLightingGrayboxFixture,
   createOcclusionGrayboxFixture,
   DEFAULT_GRAYBOX_DEBUG_OVERLAYS,
   type GrayboxDebugOverlays,
   type GrayboxRenderStats,
+  type LightingFixtureTime,
 } from '@pixel-city/renderer';
 import { VisibleChunkRuntime, type VisibleChunkSnapshot } from '@pixel-city/world';
 
 import { createGrayboxChunks, createGrayboxTextureBundles } from './render-view-model.js';
-import { runRendererBenchmark } from './renderer-benchmark.js';
+import { runLightingRendererBenchmark, runRendererBenchmark } from './renderer-benchmark.js';
 import './styles.css';
 
 function requireElement<T extends Element>(selector: string): T {
@@ -53,8 +56,16 @@ const benchmarkStatus = requireElement<HTMLElement>('#benchmark-status');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const searchParameters = new URLSearchParams(window.location.search);
 const fixtureName = searchParameters.get('fixture');
-const fixtureMode = fixtureName === 'dense' || fixtureName === 'occlusion';
-const benchmarkRequested = fixtureName === 'dense' && searchParameters.get('benchmark') === '1';
+const fixtureMode =
+  fixtureName === 'dense' || fixtureName === 'occlusion' || fixtureName === 'lighting';
+const benchmarkRequested =
+  (fixtureName === 'dense' || fixtureName === 'lighting') &&
+  searchParameters.get('benchmark') === '1';
+const requestedLightingTime = searchParameters.get('time');
+const lightingTime: LightingFixtureTime =
+  requestedLightingTime === 'day' || requestedLightingTime === 'sunset'
+    ? requestedLightingTime
+    : 'night';
 let camera: CameraState = INITIAL_CAMERA_STATE;
 let activePointerId: number | undefined;
 let chunkSnapshot: VisibleChunkSnapshot = { loaded: [], loadingKeys: [], failures: [] };
@@ -74,12 +85,19 @@ let renderStats: GrayboxRenderStats = {
   textureBundles: 0,
   textureAtlases: 0,
   estimatedTextureBytes: 0,
+  activeLights: 0,
+  shadowCastingLights: 0,
+  shadowPolygons: 0,
 };
 
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
   if (denseObjectCount !== undefined) {
     const textureKiB = renderStats.estimatedTextureBytes / 1024;
-    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${fixtureLabel} ${renderStats.visiblePlacements.toLocaleString()}/${denseObjectCount.toLocaleString()} visible · ${renderStats.texturedPlacements.toLocaleString()} textured · ${textureKiB.toFixed(0)} KiB · ${renderStats.redrawDurationMs.toFixed(1)} ms`;
+    const lightingStatus =
+      renderStats.activeLights > 0
+        ? ` · ${renderStats.activeLights} lights · ${renderStats.shadowPolygons} shadows`
+        : '';
+    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${fixtureLabel} ${renderStats.visiblePlacements.toLocaleString()}/${denseObjectCount.toLocaleString()} visible · ${renderStats.texturedPlacements.toLocaleString()} textured · ${textureKiB.toFixed(0)} KiB${lightingStatus} · ${renderStats.redrawDurationMs.toFixed(1)} ms`;
     return;
   }
 
@@ -98,6 +116,7 @@ function debugOverlayKey(value: string | undefined): keyof GrayboxDebugOverlays 
     case 'footprints':
     case 'bounds':
     case 'sortOrder':
+    case 'lighting':
       return value;
     default:
       return undefined;
@@ -147,12 +166,23 @@ try {
 
   if (fixtureMode) {
     const fixture =
-      fixtureName === 'occlusion' ? createOcclusionGrayboxFixture() : createDenseGrayboxFixture();
+      fixtureName === 'occlusion'
+        ? createOcclusionGrayboxFixture()
+        : fixtureName === 'lighting'
+          ? createLightingGrayboxFixture({ stress: benchmarkRequested })
+          : createDenseGrayboxFixture();
     if (fixtureName === 'occlusion') {
       camera = { target: { x: 31, y: 16, z: 0 }, zoom: 2 };
       renderer.setCamera(camera);
     }
-    if (fixtureName === 'dense') {
+    if (fixtureName === 'lighting') {
+      camera = {
+        target: benchmarkRequested ? { x: 15, y: 15, z: 0 } : { x: 7, y: 7, z: 0 },
+        zoom: 1,
+      };
+      renderer.setCamera(camera);
+    }
+    if (fixtureName === 'dense' || fixtureName === 'lighting') {
       const assetRegistry = new AssetRegistry(
         new HttpAssetRepository(),
         new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
@@ -166,6 +196,21 @@ try {
     fixtureLabel = fixtureName ?? 'fixture';
     denseObjectCount = fixture.reduce((count, chunk) => count + chunk.placements.length, 0);
     renderer.setChunks(fixture);
+    if (fixtureName === 'lighting') {
+      renderer.setLighting(
+        createLightingFixtureState(0, benchmarkRequested ? 32 : 8, lightingTime),
+      );
+      if (searchParameters.get('animate') === '1' && !benchmarkRequested) {
+        const animationStarted = performance.now();
+        const animateLighting = (timestamp: number): void => {
+          renderer.setLighting(
+            createLightingFixtureState((timestamp - animationStarted) / 1_600, 8, lightingTime),
+          );
+          requestAnimationFrame(animateLighting);
+        };
+        requestAnimationFrame(animateLighting);
+      }
+    }
   } else {
     const assetRegistry = new AssetRegistry(
       new HttpAssetRepository(),
@@ -339,14 +384,24 @@ try {
 
   if (benchmarkRequested) {
     benchmarkStatus.hidden = false;
-    benchmarkStatus.textContent = 'Dense redraw benchmark running…';
-    void runRendererBenchmark(renderer, camera)
+    benchmarkStatus.textContent =
+      fixtureName === 'lighting'
+        ? 'Dynamic lighting benchmark running…'
+        : 'Dense redraw benchmark running…';
+    const benchmark =
+      fixtureName === 'lighting'
+        ? runLightingRendererBenchmark(renderer, (phase) =>
+            createLightingFixtureState(phase, 32, lightingTime),
+          )
+        : runRendererBenchmark(renderer, camera);
+    void benchmark
       .then((summary) => {
         const targetMs = 16.7;
         const result = summary.p95Ms <= targetMs ? 'pass' : 'review';
+        const sampleLabel = fixtureName === 'lighting' ? 'light updates' : 'redraws';
         benchmarkStatus.dataset.result = result;
         benchmarkStatus.dataset.p95Ms = summary.p95Ms.toFixed(2);
-        benchmarkStatus.textContent = `${summary.samples} redraws · median ${summary.medianMs.toFixed(1)} ms · p95 ${summary.p95Ms.toFixed(1)} ms · max ${summary.maximumMs.toFixed(1)} ms · ${result}`;
+        benchmarkStatus.textContent = `${summary.samples} ${sampleLabel} · median ${summary.medianMs.toFixed(1)} ms · p95 ${summary.p95Ms.toFixed(1)} ms · max ${summary.maximumMs.toFixed(1)} ms · ${result}`;
       })
       .catch((error: unknown) => {
         benchmarkStatus.dataset.result = 'failed';

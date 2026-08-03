@@ -125,9 +125,12 @@ The renderer receives projection-neutral world coordinates but the first impleme
 - Stable sorting based on render phase, ground position, elevation, and explicit local bias
 - Sprite pooling or equivalent low-allocation reuse
 - Texture atlas loading by bundle
+- Immutable quantized lighting snapshots with renderer-owned composition
 - Explicit bundle owners; resources remain retained while any owner references them and are released at zero owners
 - Serialized texture synchronization so stale camera snapshots cannot race image upload against unload
 - Debug overlays independent of production art
+
+Dynamic lighting follows [`ADR 0004`](decisions/0004-quantized-dynamic-lighting.md). Simulation may choose semantic light states, but ambient/light/shadow drawing, PixiJS blend modes, and future shader decisions remain inside the renderer. Asset manifests provide semantic shadow height and optional emissive response.
 
 Accepted sort tuple, compared from left to right (see [`ADR 0003`](decisions/0003-world-object-depth-and-occlusion-parts.md)):
 

@@ -82,8 +82,11 @@ An asset manifest declares:
 - `visualBounds`: projected bounds used for coarse culling
 - `interactionBounds`: optional hit shape for inspection
 - `renderParts`: optional atlas slices with authored sort offsets for objects that pass behind/in front
+- `lighting`: optional semantic shadow height and emissive response
 
 Footprint cells are relative to the placement origin. They may include occupancy types such as `solid`, `walkable`, `road`, `decorative`, or `overhang`.
+
+Shadow height belongs to the manifest and uses accepted world elevation steps. It is never calculated from sprite height or transparent padding. Normal maps and authored emissive masks are deferred until the Phase 2 scale kit proves that their visual value justifies additional source and atlas complexity; see [`LIGHTING_SPEC.md`](../LIGHTING_SPEC.md).
 
 ## 7. Orientations and variants
 

@@ -28,6 +28,10 @@
       "sortOffset": { "x": 0, "y": 1, "z": 0 }
     }
   ],
+  "lighting": {
+    "castsShadow": true,
+    "shadowHeightSteps": 6
+  },
   "footprint": [{ "x": 0, "y": 0, "occupancy": "solid" }],
   "orientations": ["ne", "se", "sw", "nw"],
   "mirrorSafe": false,

@@ -113,6 +113,15 @@ export interface AssetRenderPart {
   readonly sortBias?: number;
 }
 
+export interface AssetLightingMaterial {
+  readonly castsShadow?: boolean;
+  readonly shadowHeightSteps?: number;
+  readonly emissive?: {
+    readonly color: string;
+    readonly intensity: number;
+  };
+}
+
 export interface AssetManifest {
   readonly schemaVersion: 1;
   readonly assetId: string;
@@ -129,6 +138,7 @@ export interface AssetManifest {
   readonly visualBounds?: PixelRectangle;
   readonly interactionBounds?: PixelRectangle;
   readonly renderParts?: readonly AssetRenderPart[];
+  readonly lighting?: AssetLightingMaterial;
   readonly footprint: readonly AssetFootprintCell[];
   readonly orientations: readonly Orientation[];
   readonly mirrorSafe?: boolean;

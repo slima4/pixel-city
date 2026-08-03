@@ -85,6 +85,10 @@ describe('prototype content runtime contracts', () => {
     expect(registry.getBundleReferenceCount('prototype.placeholders.v1')).toBe(1);
     expect(registry.getAsset('prototype.building.marker.v1')?.defaultLayer).toBe('structure');
     expect(registry.getAsset('prototype.building.marker.v1')?.renderParts).toHaveLength(2);
+    expect(registry.getAsset('prototype.building.marker.v1')?.lighting).toEqual({
+      castsShadow: true,
+      shadowHeightSteps: 6,
+    });
     expect(requests).toEqual([
       '/prototype/assets/catalog.json',
       '/prototype/assets/bundles/prototype.placeholders.v1.bundle.json',
@@ -147,6 +151,17 @@ describe('prototype content runtime contracts', () => {
     document.renderParts.push(document.renderParts[0]);
 
     expect(() => validateAssetManifest(document, 'duplicate-render-parts.json')).toThrow(
+      ContentValidationError,
+    );
+  });
+
+  it('rejects a shadow-casting asset without semantic height', async () => {
+    const document = (await readJson(
+      'worlds/prototype/assets/manifests/prototype.building.marker.v1.asset.json',
+    )) as { lighting: { castsShadow: boolean; shadowHeightSteps?: number } };
+    delete document.lighting.shadowHeightSteps;
+
+    expect(() => validateAssetManifest(document, 'missing-shadow-height.json')).toThrow(
       ContentValidationError,
     );
   });

@@ -24,6 +24,7 @@ import type {
   GrayboxChunk,
   GrayboxDebugOverlays,
   GrayboxHitTarget,
+  GrayboxLightingState,
   GrayboxPlacement,
   GrayboxRenderLayer,
   GrayboxRenderPart,
@@ -32,7 +33,13 @@ import type {
   GrayboxTextureBundle,
   PickResult,
 } from './graybox-contracts.js';
-import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS } from './graybox-contracts.js';
+import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './graybox-contracts.js';
+import {
+  convexHull,
+  lightWorldPolygon,
+  shadowWorldPoints,
+  validateLightingState,
+} from './lighting.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
 
@@ -47,6 +54,7 @@ export interface GrayboxRenderer {
   setCamera(camera: Readonly<CameraState>): void;
   setChunks(chunks: readonly GrayboxChunk[]): void;
   setDebugOverlays(overlays: Readonly<GrayboxDebugOverlays>): void;
+  setLighting(lighting: Readonly<GrayboxLightingState>): void;
   setSelectedPlacement(id: string | undefined): void;
   synchronizeTextureBundles(bundles: readonly GrayboxTextureBundle[]): Promise<boolean>;
 }
@@ -227,6 +235,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #fineGrid = new Graphics();
   readonly #chunkGrid = new Graphics();
   readonly #content = new Container();
+  readonly #ambientLight = new Graphics();
+  readonly #dynamicLights = new Graphics();
+  readonly #shadows = new Graphics();
+  readonly #emissive = new Graphics();
   readonly #debug = new Graphics();
   readonly #selection = new Graphics();
   readonly #focusCell = new Graphics();
@@ -241,6 +253,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   #hitTargets: readonly GrayboxHitTarget[] = [];
   #selectedPlacementId: string | undefined;
   #debugOverlays: Readonly<GrayboxDebugOverlays> = DEFAULT_GRAYBOX_DEBUG_OVERLAYS;
+  #lighting: Readonly<GrayboxLightingState> = DEFAULT_GRAYBOX_LIGHTING;
   #stats: GrayboxRenderStats = {
     sourcePlacements: 0,
     visiblePlacements: 0,
@@ -251,6 +264,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     textureBundles: 0,
     textureAtlases: 0,
     estimatedTextureBytes: 0,
+    activeLights: 0,
+    shadowCastingLights: 0,
+    shadowPolygons: 0,
   };
   #textureRevision = 0;
   #desiredTextureBundleIds = new Set<string>();
@@ -264,10 +280,18 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#fineGrid,
       this.#chunkGrid,
       this.#content,
+      this.#ambientLight,
+      this.#dynamicLights,
+      this.#shadows,
+      this.#emissive,
       this.#debug,
       this.#selection,
       this.#focusCell,
     );
+    this.#ambientLight.blendMode = 'multiply';
+    this.#dynamicLights.blendMode = 'add';
+    this.#shadows.blendMode = 'multiply';
+    this.#emissive.blendMode = 'add';
     this.#app.renderer.on('resize', () => {
       this.#redraw();
       for (const listener of this.#resizeListeners) {
@@ -330,6 +354,20 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
 
   setDebugOverlays(overlays: Readonly<GrayboxDebugOverlays>): void {
     this.#debugOverlays = { ...overlays };
+    this.#redraw();
+  }
+
+  setLighting(lighting: Readonly<GrayboxLightingState>): void {
+    validateLightingState(lighting);
+    this.#lighting = {
+      ambient: { ...lighting.ambient },
+      lights: lighting.lights.map((light) => ({
+        ...light,
+        position: { ...light.position },
+        ...(light.direction === undefined ? {} : { direction: { ...light.direction } }),
+      })),
+      quantizationBands: lighting.quantizationBands,
+    };
     this.#redraw();
   }
 
@@ -466,6 +504,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#fineGrid.clear();
     this.#chunkGrid.clear();
     this.#content.removeChildren();
+    this.#ambientLight.clear();
+    this.#dynamicLights.clear();
+    this.#shadows.clear();
+    this.#emissive.clear();
     this.#debug.clear();
     this.#selection.clear();
     this.#focusCell.clear();
@@ -769,6 +811,98 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       }
     }
 
+    if (this.#lighting.ambient.intensity < 1) {
+      this.#ambientLight.rect(0, 0, viewport.width, viewport.height).fill({
+        color: this.#lighting.ambient.color,
+        alpha: (1 - this.#lighting.ambient.intensity) * 0.9,
+      });
+    }
+
+    const activeLights = this.#lighting.lights
+      .map((light) => {
+        const polygon = lightWorldPolygon(light).map((point) =>
+          worldToViewport(point, this.#camera, viewport, projection),
+        );
+        return { light, polygon };
+      })
+      .filter(({ polygon }) => polygonIntersectsViewport(polygon, viewport, cullingPaddingPixels));
+
+    for (const { light, polygon } of activeLights) {
+      for (let band = this.#lighting.quantizationBands; band >= 1; band -= 1) {
+        const radius = light.radiusCells * (band / this.#lighting.quantizationBands);
+        const bandPolygon = lightWorldPolygon(light, radius).map((point) =>
+          worldToViewport(point, this.#camera, viewport, projection),
+        );
+        this.#dynamicLights.poly(polygonPoints(bandPolygon)).fill({
+          color: light.color,
+          alpha: (light.intensity / this.#lighting.quantizationBands) * 0.26,
+        });
+      }
+
+      if (this.#debugOverlays.lighting) {
+        const center = worldToViewport(light.position, this.#camera, viewport, projection);
+        this.#debug
+          .poly(polygonPoints(polygon))
+          .stroke({ color: light.color, alpha: 0.9, width: 2 })
+          .moveTo(center.x - 5, center.y)
+          .lineTo(center.x + 5, center.y)
+          .moveTo(center.x, center.y - 5)
+          .lineTo(center.x, center.y + 5)
+          .stroke({ color: '#ffffff', alpha: 1, width: 1 });
+      }
+    }
+
+    let shadowPolygons = 0;
+    const shadowLights = activeLights.filter(({ light }) => light.castsShadows);
+    for (const { light } of shadowLights) {
+      const influence = lightWorldPolygon(light).map(({ x, y }) => ({ x, y }));
+      for (const { placement } of placements) {
+        const material = placement.lighting;
+        if (
+          material?.castsShadow !== true ||
+          material.shadowHeightSteps === undefined ||
+          !pointInPolygon(
+            { x: placement.position.x + 0.5, y: placement.position.y + 0.5 },
+            influence,
+          )
+        ) {
+          continue;
+        }
+        const shadow = convexHull(
+          shadowWorldPoints(
+            placement.position,
+            placement.footprint,
+            material.shadowHeightSteps,
+            light,
+          ).map((point) => worldToViewport(point, this.#camera, viewport, projection)),
+        );
+        if (!polygonIntersectsViewport(shadow, viewport, cullingPaddingPixels)) {
+          continue;
+        }
+        shadowPolygons += 1;
+        this.#shadows.poly(polygonPoints(shadow)).fill({
+          color: '#101820',
+          alpha: Math.min(0.32, 0.08 + material.shadowHeightSteps * 0.008),
+        });
+        if (this.#debugOverlays.lighting) {
+          this.#debug
+            .poly(polygonPoints(shadow))
+            .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
+        }
+      }
+    }
+
+    for (const { placement, polygon } of placements) {
+      const emissive = placement.lighting?.emissive;
+      if (emissive === undefined || emissive.intensity <= 0) {
+        continue;
+      }
+      this.#emissive.poly(polygonPoints(polygon)).fill({
+        color: emissive.color,
+        alpha: emissive.intensity * 0.25,
+      });
+    }
+
     for (const [renderPartId, sprite] of this.#sprites) {
       if (!activeSpriteIds.has(renderPartId)) {
         this.#sprites.delete(renderPartId);
@@ -825,6 +959,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       textureBundles: this.#textureBundles.size,
       textureAtlases,
       estimatedTextureBytes,
+      activeLights: activeLights.length,
+      shadowCastingLights: shadowLights.length,
+      shadowPolygons,
     };
     for (const listener of this.#statsListeners) {
       listener(this.#stats);

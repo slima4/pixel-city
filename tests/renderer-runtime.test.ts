@@ -3,6 +3,16 @@ import { summarizeDurations } from '../apps/web/src/renderer-benchmark.js';
 import { polygonIntersectsViewport } from '../packages/renderer/src/culling.js';
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
+import {
+  convexHull,
+  lightWorldPolygon,
+  shadowWorldPoints,
+  validateLightingState,
+} from '../packages/renderer/src/lighting.js';
+import {
+  createLightingFixtureState,
+  createLightingGrayboxFixture,
+} from '../packages/renderer/src/lighting-fixture.js';
 import { createOcclusionGrayboxFixture } from '../packages/renderer/src/occlusion-fixture.js';
 import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
 import { compareRenderOrder } from '../packages/renderer/src/render-order.js';
@@ -157,6 +167,65 @@ describe('renderer runtime rules', () => {
     expect(first).toHaveLength(25);
     expect(firstPlacements).toHaveLength(6_400);
     expect(new Set(firstPlacements.map(({ id }) => id))).toHaveProperty('size', 6_400);
+  });
+
+  it('creates a deterministic bounded dynamic-lighting fixture', () => {
+    const chunks = createLightingGrayboxFixture();
+    const state = createLightingFixtureState();
+
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]?.placements).toHaveLength(64);
+    expect(state.lights).toHaveLength(8);
+    expect(state.lights.filter(({ castsShadows }) => castsShadows)).toHaveLength(4);
+    expect(() => validateLightingState(state)).not.toThrow();
+    expect(createLightingFixtureState()).toEqual(state);
+    expect(createLightingFixtureState(0, 8, 'day').ambient.intensity).toBe(0.92);
+    expect(createLightingFixtureState(0, 8, 'sunset').ambient.color).toBe('#d98262');
+    expect(createLightingGrayboxFixture({ stress: true })[0]?.placements).toHaveLength(256);
+    expect(createLightingFixtureState(0, 32).lights).toHaveLength(32);
+  });
+
+  it('validates lighting limits and constructs point and spot influence polygons', () => {
+    const state = createLightingFixtureState(0, 32);
+    const point = state.lights.find(({ kind }) => kind === 'point');
+    const spot = state.lights.find(({ kind }) => kind === 'spot');
+
+    expect(point).toBeDefined();
+    expect(spot).toBeDefined();
+    if (point === undefined || spot === undefined) {
+      return;
+    }
+    expect(lightWorldPolygon(point)).toHaveLength(16);
+    expect(lightWorldPolygon(spot)).toHaveLength(18);
+    expect(() => validateLightingState({ ...state, lights: [...state.lights, point] })).toThrow(
+      RangeError,
+    );
+  });
+
+  it('projects coarse shadows away from a light and builds their convex hull', () => {
+    const light = createLightingFixtureState().lights[0];
+    expect(light).toBeDefined();
+    if (light === undefined) {
+      return;
+    }
+    const points = shadowWorldPoints(
+      { x: 10, y: 10, z: 0 },
+      [{ x: 0, y: 0, occupancy: 'solid' }],
+      6,
+      { ...light, position: { x: 5, y: 5, z: 4 } },
+    );
+
+    expect(points).toHaveLength(8);
+    expect(Math.max(...points.map(({ x }) => x))).toBeGreaterThan(11);
+    expect(
+      convexHull([
+        { x: 0, y: 0 },
+        { x: 2, y: 0 },
+        { x: 2, y: 2 },
+        { x: 0, y: 2 },
+        { x: 1, y: 1 },
+      ]),
+    ).toHaveLength(4);
   });
 
   it('orders tall overlap cases across chunks, moving objects, equal depth, and bias', () => {
