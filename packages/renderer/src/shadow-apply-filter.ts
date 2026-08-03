@@ -20,10 +20,13 @@ void main() {
   vec4 ceiling = texture(uShadowCeiling, mapPosition);
   vec4 surface = texture(uHeightMap, mapPosition);
   bool selfOwned = abs(ceiling.g - surface.g) < 0.002;
+  // Quantize both heights to whole elevation steps before comparing; raw
+  // 8-bit gradient values flip against the slab ceilings every few rows and
+  // striped shadow boundaries across walls.
+  float surfaceSteps = floor(surface.r * uShadowParams.y + 0.5);
+  float ceilingSteps = floor(ceiling.r * uShadowParams.y + 0.5);
   float shadowed =
-    ceiling.a > 0.001 && !selfOwned && ceiling.r > surface.r + uShadowParams.y
-      ? uShadowParams.x
-      : 0.0;
+    ceiling.a > 0.001 && !selfOwned && ceilingSteps > surfaceSteps ? uShadowParams.x : 0.0;
   finalColor = light * (1.0 - shadowed);
 }
 `;
@@ -46,11 +49,11 @@ export function createShadowApplyFilter(
   shadowCeiling: TextureSource,
   heightMap: TextureSource,
   shadowStrength: number,
-  heightEpsilon: number,
+  maxHeightSteps: number,
 ): ShadowApplyFilter {
   const shadowApplyUniforms = new UniformGroup({
     uMapSize: { value: [1, 1], type: 'vec2<f32>' },
-    uShadowParams: { value: [shadowStrength, heightEpsilon], type: 'vec2<f32>' },
+    uShadowParams: { value: [shadowStrength, maxHeightSteps], type: 'vec2<f32>' },
   });
   const filter = Filter.from({
     gl: { vertex: defaultFilterVert, fragment },

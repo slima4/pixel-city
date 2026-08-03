@@ -41,8 +41,8 @@ import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './gray
 import {
   convexHull,
   encodeHeightOwnerColor,
-  LIGHTING_HEIGHT_EPSILON,
   lightWorldPolygon,
+  MAX_LIGHTING_HEIGHT_STEPS,
   shadowProjection,
   shadowSlicePoints,
   shadowWorldPoints,
@@ -428,7 +428,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#lightShadowMaskTexture.source,
       this.#heightMapTexture.source,
       0.85,
-      LIGHTING_HEIGHT_EPSILON,
+      MAX_LIGHTING_HEIGHT_STEPS,
     );
     scratchSprite.filters = [this.#shadowApplyFilter];
     this.#lightScratchBlit.addChild(scratchSprite);
@@ -1327,7 +1327,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#sceneFilterArea.width = viewport.width;
       this.#sceneFilterArea.height = viewport.height;
       this.#scene.filterArea = this.#sceneFilterArea;
-      setLightingCompositeViewport(this.#compositeFilter, viewport.width, viewport.height);
+      setLightingCompositeViewport(this.#compositeFilter, lightMapWidth, lightMapHeight, artScale);
       this.#scene.filters = [this.#compositeFilter];
     } else {
       this.#scene.filters = [];

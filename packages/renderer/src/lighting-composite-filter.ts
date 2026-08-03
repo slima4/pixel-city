@@ -10,12 +10,17 @@ uniform sampler2D uTexture;
 uniform sampler2D uLightMap;
 uniform vec4 uInputSize;
 uniform vec4 uOutputFrame;
-uniform vec2 uViewportSize;
+uniform vec2 uMapSize;
+uniform float uArtScale;
 
 void main() {
   vec4 scene = texture(uTexture, vTextureCoord);
   vec2 screenPosition = vTextureCoord * uInputSize.xy + uOutputFrame.xy;
-  vec3 light = texture(uLightMap, screenPosition / uViewportSize).rgb;
+  // Snap every screen pixel to its art texel's center. Dividing by the
+  // viewport instead drifts when the viewport is not an exact multiple of
+  // the art scale, duplicating light-map rows as thin line artifacts.
+  vec2 artTexel = (floor(screenPosition / uArtScale) + 0.5) / uMapSize;
+  vec3 light = texture(uLightMap, artTexel).rgb;
   finalColor = vec4(scene.rgb * light, scene.a);
 }
 `;
@@ -31,7 +36,8 @@ export interface LightingCompositeFilter extends Filter {
  */
 export function createLightingCompositeFilter(lightMap: TextureSource): LightingCompositeFilter {
   const lightingCompositeUniforms = new UniformGroup({
-    uViewportSize: { value: [1, 1], type: 'vec2<f32>' },
+    uMapSize: { value: [1, 1], type: 'vec2<f32>' },
+    uArtScale: { value: 1, type: 'f32' },
   });
   const filter = Filter.from({
     gl: { vertex: defaultFilterVert, fragment },
@@ -45,8 +51,10 @@ export function createLightingCompositeFilter(lightMap: TextureSource): Lighting
 
 export function setLightingCompositeViewport(
   filter: LightingCompositeFilter,
-  width: number,
-  height: number,
+  mapWidth: number,
+  mapHeight: number,
+  artScale: number,
 ): void {
-  filter.lightingCompositeUniforms.uniforms.uViewportSize = [width, height];
+  filter.lightingCompositeUniforms.uniforms.uMapSize = [mapWidth, mapHeight];
+  filter.lightingCompositeUniforms.uniforms.uArtScale = artScale;
 }
