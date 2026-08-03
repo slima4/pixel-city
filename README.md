@@ -64,6 +64,8 @@ Open `http://localhost:5173/?scene=debug` for the dedicated engine debug scene. 
 
 Open `http://localhost:5173/?scene=debug&fixture=pixelart` for the isolated authored corner-store and tall apartment region. It contains no dense stress objects, so the buildings and their movable lights are easy to inspect. Use the Sun buttons, or `E`/`W`/`N`, to switch east, west, and night lighting.
 
+The authored sprite lighting pipeline is documented in [`docs/PIXEL_LIGHTING_PIPELINE.md`](docs/PIXEL_LIGHTING_PIPELINE.md).
+
 Quality checks:
 
 ```sh

@@ -41,6 +41,11 @@ import {
   validateLightingState,
 } from './lighting.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
+import {
+  createPixelLightingFilter,
+  type PixelLightingFilter,
+  setPixelLightingFilterState,
+} from './pixel-lighting-filter.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
 
 export interface GrayboxRenderer {
@@ -135,6 +140,14 @@ function addWorldLine(
 
 function polygonPoints(points: readonly Readonly<Point2D>[]): number[] {
   return points.flatMap(({ x, y }) => [x, y]);
+}
+
+function hexColorToRgb(color: string): readonly [number, number, number] {
+  return [
+    Number.parseInt(color.slice(1, 3), 16) / 255,
+    Number.parseInt(color.slice(3, 5), 16) / 255,
+    Number.parseInt(color.slice(5, 7), 16) / 255,
+  ];
 }
 
 function cellCorners(
@@ -247,6 +260,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #textureBundles = new Map<string, LoadedTextureBundle>();
   readonly #textureInFlight = new Map<string, Promise<void>>();
   readonly #sprites = new Map<string, Sprite>();
+  readonly #pixelLightingFilters = new Map<string, PixelLightingFilter>();
   readonly #fallbacks = new Map<string, Graphics>();
   #camera: Readonly<CameraState>;
   #chunks: readonly GrayboxChunk[] = [];
@@ -714,6 +728,16 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           sprite = new Sprite({ roundPixels: true });
           this.#sprites.set(key, sprite);
         }
+        if (placement.tags?.includes('pixel-art') === true) {
+          let filter = this.#pixelLightingFilters.get(key);
+          if (filter === undefined) {
+            filter = createPixelLightingFilter();
+            this.#pixelLightingFilters.set(key, filter);
+          }
+          sprite.filters = [filter];
+        } else {
+          sprite.filters = [];
+        }
         sprite.texture = textureRegion.texture;
         sprite.position.set(origin.x, origin.y);
         sprite.anchor.set(
@@ -827,6 +851,57 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       })
       .filter(({ polygon }) => polygonIntersectsViewport(polygon, viewport, cullingPaddingPixels));
 
+    for (const entry of renderEntries) {
+      if (entry.geometry.placement.tags?.includes('pixel-art') !== true) {
+        continue;
+      }
+      const filter = this.#pixelLightingFilters.get(entry.key);
+      if (filter === undefined) {
+        continue;
+      }
+      const spriteTopLeft = {
+        x: entry.geometry.origin.x - entry.part.anchor.x * this.#camera.zoom,
+        y: entry.geometry.origin.y - entry.part.anchor.y * this.#camera.zoom,
+      };
+      const filterLight = (index: number) => {
+        const active = activeLights[index]?.light;
+        if (active === undefined) {
+          return {
+            position: [0, 0] as const,
+            color: [1, 1, 1] as const,
+            radius: 1,
+            intensity: 0,
+            enabled: 0,
+          };
+        }
+        const screen = worldToViewport(active.position, this.#camera, viewport, projection);
+        return {
+          position: [screen.x - spriteTopLeft.x, screen.y - spriteTopLeft.y] as const,
+          color: hexColorToRgb(active.color),
+          radius: active.radiusCells * 32 * this.#camera.zoom,
+          intensity: active.intensity,
+          enabled: 1,
+        };
+      };
+      const light0 = filterLight(0);
+      const light1 = filterLight(1);
+      setPixelLightingFilterState(filter, {
+        ambientColor: hexColorToRgb(this.#lighting.ambient.color),
+        ambientIntensity: this.#lighting.ambient.intensity,
+        quantizationBands: this.#lighting.quantizationBands,
+        light0Position: light0.position,
+        light0Color: light0.color,
+        light0Radius: light0.radius,
+        light0Intensity: light0.intensity,
+        light0Enabled: light0.enabled,
+        light1Position: light1.position,
+        light1Color: light1.color,
+        light1Radius: light1.radius,
+        light1Intensity: light1.intensity,
+        light1Enabled: light1.enabled,
+      });
+    }
+
     for (const { light, polygon } of activeLights) {
       for (let band = this.#lighting.quantizationBands; band >= 1; band -= 1) {
         const radius = light.radiusCells * (band / this.#lighting.quantizationBands);
@@ -906,6 +981,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     for (const [renderPartId, sprite] of this.#sprites) {
       if (!activeSpriteIds.has(renderPartId)) {
         this.#sprites.delete(renderPartId);
+        this.#pixelLightingFilters.get(renderPartId)?.destroy();
+        this.#pixelLightingFilters.delete(renderPartId);
         sprite.destroy(false);
       }
     }
