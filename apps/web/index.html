@@ -37,6 +37,19 @@
         can use the camera controls.
       </p>
       <p id="selection-status" class="selection-status" role="status">Nothing selected</p>
+      <details class="debug-panel">
+        <summary>Debug overlays</summary>
+        <fieldset>
+          <legend>Renderer diagnostics</legend>
+          <label><input type="checkbox" data-debug-overlay="coordinates" checked /> Grid</label>
+          <label><input type="checkbox" data-debug-overlay="chunks" checked /> Chunks</label>
+          <label><input type="checkbox" data-debug-overlay="anchors" /> Anchors</label>
+          <label><input type="checkbox" data-debug-overlay="footprints" /> Footprints</label>
+          <label><input type="checkbox" data-debug-overlay="bounds" /> Bounds</label>
+          <label><input type="checkbox" data-debug-overlay="sortOrder" /> Sort order</label>
+        </fieldset>
+      </details>
+      <p id="benchmark-status" class="benchmark-status" role="status" hidden></p>
       <noscript>Pixel City requires JavaScript to render the interactive city.</noscript>
     </main>
     <script type="module" src="/src/main.ts"></script>

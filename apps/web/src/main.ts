@@ -18,10 +18,17 @@ import {
   WORLD_PROJECTION_CONFIG,
   zoomCameraAtViewportPoint,
 } from '@pixel-city/domain';
-import { createDenseGrayboxFixture, createGrayboxRenderer } from '@pixel-city/renderer';
+import {
+  createDenseGrayboxFixture,
+  createGrayboxRenderer,
+  DEFAULT_GRAYBOX_DEBUG_OVERLAYS,
+  type GrayboxDebugOverlays,
+  type GrayboxRenderStats,
+} from '@pixel-city/renderer';
 import { VisibleChunkRuntime, type VisibleChunkSnapshot } from '@pixel-city/world';
 
 import { createGrayboxChunks } from './render-view-model.js';
+import { runRendererBenchmark } from './renderer-benchmark.js';
 import './styles.css';
 
 function requireElement<T extends Element>(selector: string): T {
@@ -41,8 +48,11 @@ function normalizeError(error: unknown): Error {
 const viewportElement = requireElement<HTMLElement>('#city-viewport');
 const status = requireElement<HTMLElement>('#renderer-status');
 const selectionStatus = requireElement<HTMLElement>('#selection-status');
+const benchmarkStatus = requireElement<HTMLElement>('#benchmark-status');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
-const fixtureMode = new URLSearchParams(window.location.search).get('fixture') === 'dense';
+const searchParameters = new URLSearchParams(window.location.search);
+const fixtureMode = searchParameters.get('fixture') === 'dense';
+const benchmarkRequested = fixtureMode && searchParameters.get('benchmark') === '1';
 let camera: CameraState = INITIAL_CAMERA_STATE;
 let activePointerId: number | undefined;
 let chunkSnapshot: VisibleChunkSnapshot = { loaded: [], loadingKeys: [], failures: [] };
@@ -51,17 +61,37 @@ let dragDistance = 0;
 let assetLoadFailure: Error | undefined;
 let loadedBundleCount = 0;
 let denseObjectCount: number | undefined;
+let renderStats: GrayboxRenderStats = {
+  sourcePlacements: 0,
+  visiblePlacements: 0,
+  culledPlacements: 0,
+  redrawDurationMs: 0,
+};
 
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
   if (denseObjectCount !== undefined) {
-    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · dense fixture · ${denseObjectCount.toLocaleString()} objects`;
+    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · dense ${renderStats.visiblePlacements.toLocaleString()}/${denseObjectCount.toLocaleString()} visible · ${renderStats.redrawDurationMs.toFixed(1)} ms`;
     return;
   }
 
   const chunkFailures =
     chunkSnapshot.failures.length > 0 ? ` · ${chunkSnapshot.failures.length} chunk failed` : '';
   const assetFailure = assetLoadFailure === undefined ? '' : ' · asset metadata failed';
-  status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${chunkSnapshot.loaded.length} loaded · ${chunkSnapshot.loadingKeys.length} loading · ${loadedBundleCount} bundles${chunkFailures}${assetFailure}`;
+  status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${chunkSnapshot.loaded.length} loaded · ${renderStats.visiblePlacements}/${renderStats.sourcePlacements} visible · ${loadedBundleCount} bundles · ${renderStats.redrawDurationMs.toFixed(1)} ms${chunkFailures}${assetFailure}`;
+}
+
+function debugOverlayKey(value: string | undefined): keyof GrayboxDebugOverlays | undefined {
+  switch (value) {
+    case 'coordinates':
+    case 'chunks':
+    case 'anchors':
+    case 'footprints':
+    case 'bounds':
+    case 'sortOrder':
+      return value;
+    default:
+      return undefined;
+  }
 }
 
 function assertAcceptedWorldContract(world: Readonly<LoadedWorldIndex>): void {
@@ -88,6 +118,21 @@ try {
     zoom: loadedWorld.index.initialView.zoom,
   };
   const renderer = await createGrayboxRenderer(viewportElement, camera);
+  let debugOverlays: GrayboxDebugOverlays = { ...DEFAULT_GRAYBOX_DEBUG_OVERLAYS };
+  for (const input of document.querySelectorAll<HTMLInputElement>('[data-debug-overlay]')) {
+    input.addEventListener('change', () => {
+      const key = debugOverlayKey(input.dataset.debugOverlay);
+      if (key === undefined) {
+        return;
+      }
+      debugOverlays = { ...debugOverlays, [key]: input.checked };
+      renderer.setDebugOverlays(debugOverlays);
+    });
+  }
+  renderer.onStatsChange((stats) => {
+    renderStats = stats;
+    updateStatus();
+  });
   let synchronizeVisibleChunks = (): void => undefined;
 
   if (fixtureMode) {
@@ -116,8 +161,12 @@ try {
           const requiredBundleIds = snapshot.loaded.flatMap(
             ({ descriptor }) => descriptor.bundleIds,
           );
-          await assetRegistry.ensureBundles(requiredBundleIds);
-          if (revision !== renderRevision) {
+          const ownerIsCurrent = await assetRegistry.synchronizeBundleOwner(
+            'visible-world',
+            requiredBundleIds,
+          );
+          if (!ownerIsCurrent || revision !== renderRevision) {
+            assetRegistry.pruneUnownedBundles();
             return;
           }
           renderer.setChunks(createGrayboxChunks(snapshot, assetRegistry));
@@ -204,7 +253,7 @@ try {
       selectionStatus.textContent =
         picked === undefined
           ? 'Nothing selected'
-          : `Selected ${picked.kind}: ${picked.id} at ${picked.position.x}, ${picked.position.y}, ${picked.position.z}`;
+          : `Selected ${picked.kind}: ${picked.id} at ${picked.position.x}, ${picked.position.y}, ${picked.position.z} · ${picked.renderLayer} · bias ${picked.sortBias}`;
     }
     clearPointerInteraction();
   });
@@ -254,6 +303,23 @@ try {
 
   synchronizeVisibleChunks();
   updateStatus();
+
+  if (benchmarkRequested) {
+    benchmarkStatus.hidden = false;
+    benchmarkStatus.textContent = 'Dense redraw benchmark running…';
+    void runRendererBenchmark(renderer, camera)
+      .then((summary) => {
+        const targetMs = 16.7;
+        const result = summary.p95Ms <= targetMs ? 'pass' : 'review';
+        benchmarkStatus.dataset.result = result;
+        benchmarkStatus.dataset.p95Ms = summary.p95Ms.toFixed(2);
+        benchmarkStatus.textContent = `${summary.samples} redraws · median ${summary.medianMs.toFixed(1)} ms · p95 ${summary.p95Ms.toFixed(1)} ms · max ${summary.maximumMs.toFixed(1)} ms · ${result}`;
+      })
+      .catch((error: unknown) => {
+        benchmarkStatus.dataset.result = 'failed';
+        benchmarkStatus.textContent = `Dense redraw benchmark failed: ${normalizeError(error).message}`;
+      });
+  }
 } catch (error: unknown) {
   status.textContent = 'Renderer failed to start';
   viewportElement.dataset.state = 'error';

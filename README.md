@@ -14,6 +14,7 @@ The project is currently in **Phase 1: gray-box technical prototype**. The archi
 6. [`docs/ROADMAP.md`](docs/ROADMAP.md) — approval gates and incremental delivery plan.
 7. [`docs/architecture/decisions/0001-technology-stack.md`](docs/architecture/decisions/0001-technology-stack.md) — approved technology stack and version policy.
 8. [`docs/architecture/decisions/0002-projection-scale-and-camera.md`](docs/architecture/decisions/0002-projection-scale-and-camera.md) — accepted coordinates, scale, chunks, and camera contract.
+9. [`docs/PERFORMANCE_BUDGETS.md`](docs/PERFORMANCE_BUDGETS.md) — provisional budgets and repeatable measurement records.
 
 ## Machine-readable contracts
 
@@ -50,7 +51,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:5173/?fixture=dense` to run the deterministic 6,400-object gray-box stress scene. It is a measurement fixture, not a performance claim or production content.
+Open `http://localhost:5173/?fixture=dense` to run the deterministic 6,400-object gray-box stress scene. Add `&benchmark=1` for the 30-redraw measurement. The debug panel independently switches the coordinate grid, chunk boundaries, anchors, footprints, visual/interaction bounds, and sort markers.
 
 Quality checks:
 

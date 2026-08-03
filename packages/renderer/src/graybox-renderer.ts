@@ -9,29 +9,61 @@ import {
   worldToViewport,
 } from '@pixel-city/domain';
 import { Application, Graphics, TextureStyle } from 'pixi.js';
-
+import { polygonIntersectsViewport } from './culling.js';
 import type {
   GrayboxAssetKind,
   GrayboxChunk,
+  GrayboxDebugOverlays,
   GrayboxHitTarget,
+  GrayboxPlacement,
+  GrayboxRenderLayer,
+  GrayboxRenderStats,
   PickResult,
 } from './graybox-contracts.js';
+import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS } from './graybox-contracts.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder } from './render-order.js';
 
 export interface GrayboxRenderer {
   readonly canvas: HTMLCanvasElement;
+  readonly stats: GrayboxRenderStats;
   readonly viewport: ViewportSize;
   clientToViewport(clientX: number, clientY: number): Point2D;
   onViewportResize(listener: (viewport: Readonly<ViewportSize>) => void): () => void;
+  onStatsChange(listener: (stats: Readonly<GrayboxRenderStats>) => void): () => void;
   pick(point: Readonly<Point2D>): PickResult | undefined;
   setCamera(camera: Readonly<CameraState>): void;
   setChunks(chunks: readonly GrayboxChunk[]): void;
+  setDebugOverlays(overlays: Readonly<GrayboxDebugOverlays>): void;
   setSelectedPlacement(id: string | undefined): void;
 }
 
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const visibleChunkRadius = 2;
+const cullingPaddingPixels = 64;
+
+type CellCorners = readonly [Point2D, Point2D, Point2D, Point2D];
+
+interface PlaceholderStyle {
+  readonly color: string;
+  readonly heightSteps: number;
+}
+
+interface PlacementGeometry {
+  readonly placement: GrayboxPlacement;
+  readonly style: PlaceholderStyle;
+  readonly base: CellCorners;
+  readonly top: CellCorners;
+  readonly polygon: readonly Point2D[];
+  readonly visualBounds: ScreenRectangle;
+}
+
+interface ScreenRectangle {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
 
 function addWorldLine(
   graphics: Graphics,
@@ -53,7 +85,7 @@ function cellCorners(
   origin: Readonly<WorldPoint>,
   camera: Readonly<CameraState>,
   viewport: Readonly<ViewportSize>,
-): readonly [Point2D, Point2D, Point2D, Point2D] {
+): CellCorners {
   return [
     worldToViewport(origin, camera, viewport, projection),
     worldToViewport({ ...origin, x: origin.x + 1 }, camera, viewport, projection),
@@ -65,10 +97,7 @@ function cellCorners(
 function placeholderStyle(
   kind: GrayboxAssetKind,
   tags: readonly string[] | undefined,
-): {
-  readonly color: string;
-  readonly heightSteps: number;
-} {
+): PlaceholderStyle {
   if (tags?.includes('building') === true) {
     return { color: '#d46b55', heightSteps: 8 };
   }
@@ -95,19 +124,75 @@ function placeholderStyle(
   }
 }
 
+function renderLayerColor(layer: GrayboxRenderLayer): string {
+  switch (layer) {
+    case 'ground':
+    case 'ground_detail':
+      return '#8fa7a5';
+    case 'infrastructure':
+      return '#6ca8c7';
+    case 'ground_prop':
+      return '#70a66b';
+    case 'structure':
+      return '#d46b55';
+    case 'vehicle':
+      return '#e0b94f';
+    case 'actor':
+      return '#b889d6';
+    case 'overhead':
+      return '#51d6c2';
+    case 'effect':
+      return '#f29f67';
+    case 'annotation':
+      return '#f6d98d';
+  }
+}
+
+function placementScreenBounds(
+  placement: Readonly<GrayboxPlacement>,
+  origin: Readonly<Point2D>,
+  zoom: number,
+): ScreenRectangle {
+  const bounds = placement.visualBounds ?? { x: 0, y: 0, ...placement.logicalSize };
+  return {
+    x: origin.x + (bounds.x - placement.anchor.x) * zoom,
+    y: origin.y + (bounds.y - placement.anchor.y) * zoom,
+    width: bounds.width * zoom,
+    height: bounds.height * zoom,
+  };
+}
+
+function rectangleCorners(rectangle: Readonly<ScreenRectangle>): readonly Point2D[] {
+  return [
+    { x: rectangle.x, y: rectangle.y },
+    { x: rectangle.x + rectangle.width, y: rectangle.y },
+    { x: rectangle.x + rectangle.width, y: rectangle.y + rectangle.height },
+    { x: rectangle.x, y: rectangle.y + rectangle.height },
+  ];
+}
+
 class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #app: Application;
   readonly #loadedAreas = new Graphics();
   readonly #fineGrid = new Graphics();
   readonly #chunkGrid = new Graphics();
   readonly #content = new Graphics();
+  readonly #debug = new Graphics();
   readonly #selection = new Graphics();
   readonly #focusCell = new Graphics();
   readonly #resizeListeners = new Set<(viewport: Readonly<ViewportSize>) => void>();
+  readonly #statsListeners = new Set<(stats: Readonly<GrayboxRenderStats>) => void>();
   #camera: Readonly<CameraState>;
   #chunks: readonly GrayboxChunk[] = [];
   #hitTargets: readonly GrayboxHitTarget[] = [];
   #selectedPlacementId: string | undefined;
+  #debugOverlays: Readonly<GrayboxDebugOverlays> = DEFAULT_GRAYBOX_DEBUG_OVERLAYS;
+  #stats: GrayboxRenderStats = {
+    sourcePlacements: 0,
+    visiblePlacements: 0,
+    culledPlacements: 0,
+    redrawDurationMs: 0,
+  };
 
   constructor(app: Application, camera: Readonly<CameraState>) {
     this.#app = app;
@@ -117,6 +202,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#fineGrid,
       this.#chunkGrid,
       this.#content,
+      this.#debug,
       this.#selection,
       this.#focusCell,
     );
@@ -131,6 +217,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
 
   get canvas(): HTMLCanvasElement {
     return this.#app.canvas;
+  }
+
+  get stats(): GrayboxRenderStats {
+    return this.#stats;
   }
 
   get viewport(): ViewportSize {
@@ -149,6 +239,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   onViewportResize(listener: (viewport: Readonly<ViewportSize>) => void): () => void {
     this.#resizeListeners.add(listener);
     return () => this.#resizeListeners.delete(listener);
+  }
+
+  onStatsChange(listener: (stats: Readonly<GrayboxRenderStats>) => void): () => void {
+    this.#statsListeners.add(listener);
+    listener(this.#stats);
+    return () => this.#statsListeners.delete(listener);
   }
 
   pick(point: Readonly<Point2D>): PickResult | undefined {
@@ -170,12 +266,18 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#redraw();
   }
 
+  setDebugOverlays(overlays: Readonly<GrayboxDebugOverlays>): void {
+    this.#debugOverlays = { ...overlays };
+    this.#redraw();
+  }
+
   setSelectedPlacement(id: string | undefined): void {
     this.#selectedPlacementId = id;
     this.#redraw();
   }
 
   #redraw(): void {
+    const redrawStarted = performance.now();
     const viewport = this.viewport;
     const centerChunkX = Math.floor(this.#camera.target.x / WORLD_CHUNK_SIZE_CELLS);
     const centerChunkY = Math.floor(this.#camera.target.y / WORLD_CHUNK_SIZE_CELLS);
@@ -188,10 +290,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#fineGrid.clear();
     this.#chunkGrid.clear();
     this.#content.clear();
+    this.#debug.clear();
     this.#selection.clear();
     this.#focusCell.clear();
 
-    for (const chunk of this.#chunks) {
+    for (const chunk of this.#debugOverlays.chunks ? this.#chunks : []) {
       const chunkOrigin = {
         x: chunk.x * WORLD_CHUNK_SIZE_CELLS,
         y: chunk.y * WORLD_CHUNK_SIZE_CELLS,
@@ -228,7 +331,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     }
 
     for (let x = minimumX; x <= maximumX; x += 1) {
-      const target = x % WORLD_CHUNK_SIZE_CELLS === 0 ? this.#chunkGrid : this.#fineGrid;
+      const isChunkBoundary = x % WORLD_CHUNK_SIZE_CELLS === 0;
+      const target = isChunkBoundary ? this.#chunkGrid : this.#fineGrid;
+      if (
+        (isChunkBoundary && !this.#debugOverlays.chunks) ||
+        (!isChunkBoundary && !this.#debugOverlays.coordinates)
+      ) {
+        continue;
+      }
       addWorldLine(
         target,
         { x, y: minimumY, z: 0 },
@@ -239,7 +349,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     }
 
     for (let y = minimumY; y <= maximumY; y += 1) {
-      const target = y % WORLD_CHUNK_SIZE_CELLS === 0 ? this.#chunkGrid : this.#fineGrid;
+      const isChunkBoundary = y % WORLD_CHUNK_SIZE_CELLS === 0;
+      const target = isChunkBoundary ? this.#chunkGrid : this.#fineGrid;
+      if (
+        (isChunkBoundary && !this.#debugOverlays.chunks) ||
+        (!isChunkBoundary && !this.#debugOverlays.coordinates)
+      ) {
+        continue;
+      }
       addWorldLine(
         target,
         { x: minimumX, y, z: 0 },
@@ -252,21 +369,39 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#fineGrid.stroke({ color: '#29434d', alpha: 0.48, width: 1 });
     this.#chunkGrid.stroke({ color: '#51d6c2', alpha: 0.9, width: 2 });
 
-    const placements = this.#chunks
-      .flatMap(({ placements: chunkPlacements }) => chunkPlacements)
-      .toSorted(compareRenderOrder);
+    const sourcePlacements = this.#chunks.flatMap(
+      ({ placements: chunkPlacements }) => chunkPlacements,
+    );
+    const placements = sourcePlacements
+      .map((placement): PlacementGeometry => {
+        const style = placeholderStyle(placement.kind, placement.tags);
+        const base = cellCorners(placement.position, this.#camera, viewport);
+        const top = cellCorners(
+          { ...placement.position, z: placement.position.z + style.heightSteps },
+          this.#camera,
+          viewport,
+        );
+        return {
+          placement,
+          style,
+          base,
+          top,
+          polygon: cuboidSilhouette(base, top),
+          visualBounds: placementScreenBounds(placement, base[0], this.#camera.zoom),
+        };
+      })
+      .filter(({ polygon, visualBounds }) =>
+        polygonIntersectsViewport(
+          [...polygon, ...rectangleCorners(visualBounds)],
+          viewport,
+          cullingPaddingPixels,
+        ),
+      )
+      .toSorted((left, right) => compareRenderOrder(left.placement, right.placement));
 
     const hitTargets: GrayboxHitTarget[] = [];
 
-    for (const placement of placements) {
-      const style = placeholderStyle(placement.kind, placement.tags);
-      const base = cellCorners(placement.position, this.#camera, viewport);
-      const top = cellCorners(
-        { ...placement.position, z: placement.position.z + style.heightSteps },
-        this.#camera,
-        viewport,
-      );
-
+    for (const { placement, style, base, top, polygon, visualBounds } of placements) {
       this.#content
         .poly(polygonPoints([base[1], base[2], top[2], top[1]]))
         .fill({ color: style.color, alpha: 0.58 })
@@ -276,13 +411,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         .fill({ color: style.color, alpha: 1 })
         .stroke({ color: '#0b1216', alpha: 0.8, width: 1 });
 
-      const polygon = cuboidSilhouette(base, top);
       hitTargets.push({
         result: {
           id: placement.id,
           assetId: placement.assetId,
           kind: placement.kind,
           position: placement.position,
+          renderLayer: placement.renderLayer,
+          sortBias: placement.sortBias,
         },
         polygon,
       });
@@ -292,6 +428,58 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           .poly(polygonPoints(polygon))
           .fill({ color: '#f6c453', alpha: 0.14 })
           .stroke({ color: '#f6c453', alpha: 1, width: 3 });
+      }
+
+      const origin = worldToViewport(placement.position, this.#camera, viewport, projection);
+      if (this.#debugOverlays.anchors) {
+        this.#debug
+          .moveTo(origin.x - 5, origin.y)
+          .lineTo(origin.x + 5, origin.y)
+          .moveTo(origin.x, origin.y - 5)
+          .lineTo(origin.x, origin.y + 5)
+          .stroke({ color: '#f6c453', alpha: 1, width: 2 });
+      }
+      if (this.#debugOverlays.footprints) {
+        for (const footprintCell of placement.footprint) {
+          const corners = cellCorners(
+            {
+              x: placement.position.x + footprintCell.x,
+              y: placement.position.y + footprintCell.y,
+              z: placement.position.z,
+            },
+            this.#camera,
+            viewport,
+          );
+          this.#debug
+            .poly(polygonPoints(corners))
+            .fill({ color: '#51d6c2', alpha: 0.12 })
+            .stroke({ color: '#51d6c2', alpha: 0.95, width: 2 });
+        }
+      }
+      if (this.#debugOverlays.bounds) {
+        const frameX = origin.x - placement.anchor.x * this.#camera.zoom;
+        const frameY = origin.y - placement.anchor.y * this.#camera.zoom;
+        this.#debug
+          .rect(visualBounds.x, visualBounds.y, visualBounds.width, visualBounds.height)
+          .stroke({ color: '#f29f67', alpha: 0.95, width: 2 });
+        if (placement.interactionBounds !== undefined) {
+          this.#debug
+            .rect(
+              frameX + placement.interactionBounds.x * this.#camera.zoom,
+              frameY + placement.interactionBounds.y * this.#camera.zoom,
+              placement.interactionBounds.width * this.#camera.zoom,
+              placement.interactionBounds.height * this.#camera.zoom,
+            )
+            .stroke({ color: '#b889d6', alpha: 0.9, width: 1 });
+        }
+      }
+      if (this.#debugOverlays.sortOrder) {
+        this.#debug
+          .circle(origin.x, origin.y, 4)
+          .fill({ color: renderLayerColor(placement.renderLayer), alpha: 1 })
+          .moveTo(origin.x - 7, origin.y + 7)
+          .lineTo(origin.x + 7 + placement.sortBias, origin.y + 7)
+          .stroke({ color: '#edf5f2', alpha: 0.9, width: 1 });
       }
     }
 
@@ -306,12 +494,23 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       worldToViewport({ x: cellX, y: cellY + 1, z: 0 }, this.#camera, viewport, projection),
     ];
 
-    this.#focusCell
-      .poly(polygonPoints(corners))
-      .fill({ color: '#f6c453', alpha: 0.3 })
-      .stroke({ color: '#f6c453', alpha: 0.95, width: 2 });
+    if (this.#debugOverlays.coordinates) {
+      this.#focusCell
+        .poly(polygonPoints(corners))
+        .fill({ color: '#f6c453', alpha: 0.3 })
+        .stroke({ color: '#f6c453', alpha: 0.95, width: 2 });
+    }
 
     this.#app.renderer.render(this.#app.stage);
+    this.#stats = {
+      sourcePlacements: sourcePlacements.length,
+      visiblePlacements: placements.length,
+      culledPlacements: sourcePlacements.length - placements.length,
+      redrawDurationMs: performance.now() - redrawStarted,
+    };
+    for (const listener of this.#statsListeners) {
+      listener(this.#stats);
+    }
   }
 }
 

@@ -74,12 +74,14 @@ describe('prototype content runtime contracts', () => {
       new URL('https://example.test/prototype/assets/catalog.json'),
     );
 
+    registry.updateBundleOwner('visible-world', ['prototype.placeholders.v1']);
     await Promise.all([
       registry.ensureBundles(['prototype.placeholders.v1']),
       registry.ensureBundles(['prototype.placeholders.v1']),
     ]);
 
     expect(registry.loadedBundleIds).toEqual(['prototype.placeholders.v1']);
+    expect(registry.getBundleReferenceCount('prototype.placeholders.v1')).toBe(1);
     expect(registry.getAsset('prototype.building.marker.v1')?.defaultLayer).toBe('structure');
     expect(requests).toEqual([
       '/prototype/assets/catalog.json',
@@ -91,6 +93,21 @@ describe('prototype content runtime contracts', () => {
       '/prototype/assets/manifests/prototype.vehicle.marker.v1.asset.json',
       '/prototype/assets/atlases/prototype.placeholders.v1.atlas.json',
     ]);
+
+    registry.updateBundleOwner('inspector', ['prototype.placeholders.v1']);
+    registry.releaseBundleOwner('visible-world');
+    expect(registry.loadedBundleIds).toEqual(['prototype.placeholders.v1']);
+    expect(registry.getBundleReferenceCount('prototype.placeholders.v1')).toBe(1);
+
+    registry.releaseBundleOwner('inspector');
+    expect(registry.loadedBundleIds).toEqual([]);
+    expect(registry.getAsset('prototype.building.marker.v1')).toBeUndefined();
+
+    await expect(
+      registry.synchronizeBundleOwner('visible-world', ['prototype.placeholders.v1']),
+    ).resolves.toBe(true);
+    expect(registry.loadedBundleIds).toEqual(['prototype.placeholders.v1']);
+    registry.releaseBundleOwner('visible-world');
   });
 
   it('rejects a chunk request for an unknown asset bundle', async () => {

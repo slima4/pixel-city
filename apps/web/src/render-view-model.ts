@@ -49,6 +49,12 @@ export function createGrayboxChunks(
         renderLayer: placement.renderLayerOverride ?? manifest.defaultLayer,
         sortBias: placement.sortBias ?? 0,
         footprint: manifest.footprint,
+        logicalSize: manifest.logicalSize,
+        anchor: manifest.anchor,
+        ...(manifest.visualBounds === undefined ? {} : { visualBounds: manifest.visualBounds }),
+        ...(manifest.interactionBounds === undefined
+          ? {}
+          : { interactionBounds: manifest.interactionBounds }),
         tags: [...new Set([...(manifest.tags ?? []), ...(placement.tags ?? [])])],
       };
     }),

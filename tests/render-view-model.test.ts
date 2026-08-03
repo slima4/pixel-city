@@ -64,6 +64,8 @@ describe('render view-model adapter', () => {
       renderLayer: 'structure',
       sortBias: 0,
       footprint: manifest.footprint,
+      logicalSize: manifest.logicalSize,
+      anchor: manifest.anchor,
       tags: ['commerce', 'corner'],
     });
   });

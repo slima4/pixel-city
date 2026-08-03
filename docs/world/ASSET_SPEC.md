@@ -115,7 +115,7 @@ world.assetCatalogSource
         -> atlas region pixel coordinates
 ```
 
-Only bundles declared by currently loaded chunk descriptors are resolved. Phase 1 retains resolved metadata in memory; reference-counted texture upload and release will be added when real atlas images exist.
+Only bundles declared by currently loaded chunk descriptors are resolved. Bundle metadata now has explicit, reference-counted owners and is evicted at zero owners. Real texture uploads must use the same ownership boundary; GPU resource accounting remains blocked until atlas images exist.
 
 [`examples/assets/example.catalog.json`](../../examples/assets/example.catalog.json), [`examples/assets/example.bundle.json`](../../examples/assets/example.bundle.json), and [`examples/assets/example.atlas.json`](../../examples/assets/example.atlas.json) demonstrate the complete resolution chain without providing an actual texture.
 

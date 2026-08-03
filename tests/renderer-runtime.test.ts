@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-
+import { summarizeDurations } from '../apps/web/src/renderer-benchmark.js';
+import { polygonIntersectsViewport } from '../packages/renderer/src/culling.js';
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
 import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
@@ -14,6 +15,8 @@ function placement(id: string, overrides: Partial<GrayboxPlacement> = {}): Grayb
     renderLayer: 'structure',
     sortBias: 0,
     footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
+    logicalSize: { width: 64, height: 64 },
+    anchor: { x: 32, y: 48 },
     ...overrides,
   };
 }
@@ -74,6 +77,48 @@ describe('renderer runtime rules', () => {
       base[3],
       top[3],
     ]);
+  });
+
+  it('culls polygons that do not intersect the padded viewport', () => {
+    const viewport = { width: 100, height: 80 };
+
+    expect(
+      polygonIntersectsViewport(
+        [
+          { x: 20, y: 20 },
+          { x: 30, y: 30 },
+        ],
+        viewport,
+      ),
+    ).toBe(true);
+    expect(
+      polygonIntersectsViewport(
+        [
+          { x: 110, y: 20 },
+          { x: 120, y: 30 },
+        ],
+        viewport,
+      ),
+    ).toBe(false);
+    expect(
+      polygonIntersectsViewport(
+        [
+          { x: 110, y: 20 },
+          { x: 120, y: 30 },
+        ],
+        viewport,
+        16,
+      ),
+    ).toBe(true);
+  });
+
+  it('summarizes deterministic benchmark percentiles', () => {
+    expect(summarizeDurations([5, 1, 3, 2, 4])).toEqual({
+      samples: 5,
+      medianMs: 3,
+      p95Ms: 5,
+      maximumMs: 5,
+    });
   });
 
   it('creates a deterministic 6,400-object dense fixture', () => {

@@ -111,6 +111,62 @@ h1 {
   font-size: 0.75rem;
 }
 
+.debug-panel {
+  position: fixed;
+  top: 4.8rem;
+  right: 1rem;
+  z-index: 3;
+  width: 10rem;
+  border: 1px solid #334a55;
+  border-radius: 0.25rem;
+  color: #a9bbb8;
+  background: rgb(10 17 22 / 92%);
+  font-size: 0.75rem;
+}
+
+.debug-panel summary {
+  padding: 0.5rem 0.65rem;
+  cursor: pointer;
+}
+
+.debug-panel fieldset {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.35rem 0.65rem 0.65rem;
+  border: 0;
+}
+
+.debug-panel legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.debug-panel label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.benchmark-status {
+  position: fixed;
+  top: 7.25rem;
+  left: 1rem;
+  z-index: 2;
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #49636d;
+  border-radius: 0.25rem;
+  color: #b9d8d2;
+  background: rgb(10 17 22 / 92%);
+  font-size: 0.75rem;
+}
+
 .viewport-controls {
   position: fixed;
   bottom: 1rem;

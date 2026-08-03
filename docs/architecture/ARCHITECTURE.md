@@ -121,9 +121,11 @@ The renderer receives projection-neutral world coordinates but the first impleme
 
 - Camera pan and discrete or constrained zoom levels
 - View-frustum/chunk culling
+- Observable source/visible/culled counts and redraw duration
 - Stable sorting based on layer, ground position, elevation, and explicit local bias
 - Sprite pooling or equivalent low-allocation reuse
 - Texture atlas loading by bundle
+- Explicit bundle owners; resources remain retained while any owner references them and are released at zero owners
 - Debug overlays independent of production art
 
 Suggested sort tuple, compared from left to right:

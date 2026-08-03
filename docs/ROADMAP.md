@@ -54,8 +54,12 @@ Implemented evidence so far:
 - Reverse draw-order polygon picking, visible selection, and accessible inspection status
 - URL-selectable deterministic fixture containing 6,400 gray-box objects
 - Chrome smoke coverage for normal and dense modes with no runtime or content-load errors
+- Switchable coordinate, chunk, anchor, footprint, bounds, and sort-debug overlays
+- Viewport culling with visible/source counts and redraw timing
+- Reference-counted bundle ownership with verified release after world traversal
+- Repeatable 30-redraw Chrome benchmark and provisional desktop budgets
 
-Performance budgets, texture resource release, and the complete debug-overlay set are not yet approved.
+The geometric redraw path provisionally passes its frame budget. Texture upload/release, GPU memory, long-session stability, and representative animated density remain unapproved.
 
 ## Phase 2 — Art-direction scale kit
 
@@ -112,4 +116,4 @@ Deliverables:
 
 ## Next working session
 
-The next step is not production art. Add switchable anchor, footprint, bounds, chunk, and sort-debug overlays; introduce viewport culling and texture-resource ownership boundaries; then record repeatable frame-time and memory measurements against the dense fixture and set the first desktop budgets.
+The next step is not production art. Prove tall-object overlap and occlusion cases, replace one geometric marker with a generated placeholder atlas through the real texture upload/release path, measure GPU/heap ownership, and run a longer traversal stability test.

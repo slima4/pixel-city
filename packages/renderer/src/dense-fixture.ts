@@ -69,6 +69,10 @@ export function createDenseGrayboxFixture(
             renderLayer: layers[kind],
             sortBias: 0,
             footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
+            logicalSize: { width: 64, height: 128 },
+            anchor: { x: 32, y: 112 },
+            visualBounds: { x: 0, y: 0, width: 64, height: 128 },
+            interactionBounds: { x: 0, y: 0, width: 64, height: 128 },
             tags: ['dense-fixture', kind],
           });
         }
