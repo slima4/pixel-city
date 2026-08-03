@@ -146,6 +146,14 @@ h1 {
   text-transform: none;
 }
 
+.debug-scene-hint {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid #213d43;
+  color: #b9d8d2;
+  line-height: 1.35;
+}
+
 .debug-scene-panel dl {
   display: grid;
   gap: 0.35rem;

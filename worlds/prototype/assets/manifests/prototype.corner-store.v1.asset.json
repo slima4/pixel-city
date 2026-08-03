@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.corner-store.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "building",
+  "defaultLayer": "structure",
+  "frame": { "atlasId": "prototype.pixelart.v1", "regionId": "corner_store" },
+  "logicalSize": { "width": 118, "height": 128 },
+  "anchor": { "x": 59, "y": 120 },
+  "visualBounds": { "x": 0, "y": 0, "width": 118, "height": 128 },
+  "interactionBounds": { "x": 0, "y": 0, "width": 118, "height": 128 },
+  "footprint": [{ "x": 0, "y": 0, "occupancy": "solid" }],
+  "orientations": ["ne"],
+  "mirrorSafe": false,
+  "variants": [],
+  "lighting": {
+    "castsShadow": true,
+    "shadowHeightSteps": 5,
+    "emissive": { "color": "#ffb347", "intensity": 0.28 }
+  },
+  "tags": ["prototype", "pixel-art", "debug-scene", "building"]
+}

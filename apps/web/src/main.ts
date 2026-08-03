@@ -24,8 +24,10 @@ import {
   createLightingFixtureState,
   createLightingGrayboxFixture,
   createOcclusionGrayboxFixture,
+  createPixelArtLightingFixture,
   DEFAULT_GRAYBOX_DEBUG_OVERLAYS,
   type GrayboxDebugOverlays,
+  type GrayboxLightingState,
   type GrayboxRenderStats,
   type LightingFixtureTime,
 } from '@pixel-city/renderer';
@@ -96,6 +98,7 @@ let renderStats: GrayboxRenderStats = {
   shadowCastingLights: 0,
   shadowPolygons: 0,
 };
+let interactiveLighting: GrayboxLightingState | undefined;
 
 function setDebugValue(key: string, value: string): void {
   const element = document.querySelector<HTMLElement>(`[data-debug-value="${key}"]`);
@@ -146,7 +149,7 @@ function updateDebugScene(): void {
   setDebugValue('memory', `${textureKiB.toFixed(1)} KiB · ${renderStats.textureAtlases} atlases`);
   setDebugValue(
     'lighting',
-    `${renderStats.activeLights} active · ${renderStats.shadowCastingLights} shadow · ${renderStats.shadowPolygons} polygons`,
+    `${renderStats.activeLights} active · ${renderStats.shadowCastingLights} shadow · ${renderStats.shadowPolygons} polygons${interactiveLighting === undefined ? '' : ` · cursor x ${interactiveLighting.lights[0]?.position.x.toFixed(1) ?? '—'} y ${interactiveLighting.lights[0]?.position.y.toFixed(1) ?? '—'}`}`,
   );
   setDebugValue('redraw', `${renderStats.redrawDurationMs.toFixed(2)} ms`);
   setDebugValue('overlays', enabledOverlays.length > 0 ? enabledOverlays.join(', ') : 'none');
@@ -250,11 +253,15 @@ try {
   let synchronizeVisibleChunks = (): void => undefined;
 
   if (fixtureMode) {
+    const pixelArtDebugScene = debugScene && fixtureName === 'lighting' && !benchmarkRequested;
     const fixture =
       fixtureName === 'occlusion'
         ? createOcclusionGrayboxFixture()
         : fixtureName === 'lighting'
-          ? createLightingGrayboxFixture({ stress: benchmarkRequested })
+          ? [
+              ...createLightingGrayboxFixture({ stress: benchmarkRequested }),
+              ...(pixelArtDebugScene ? createPixelArtLightingFixture() : []),
+            ]
           : createDenseGrayboxFixture();
     if (fixtureName === 'occlusion') {
       camera = { target: { x: 31, y: 16, z: 0 }, zoom: 2 };
@@ -272,7 +279,9 @@ try {
         new HttpAssetRepository(),
         new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
       );
-      const bundleIds = ['prototype.placeholders.v1'];
+      const bundleIds = pixelArtDebugScene
+        ? ['prototype.placeholders.v1', 'prototype.pixelart.v1']
+        : ['prototype.placeholders.v1'];
       await assetRegistry.synchronizeBundleOwner('dense-fixture', bundleIds);
       await renderer.synchronizeTextureBundles(
         createGrayboxTextureBundles(bundleIds, assetRegistry),
@@ -284,15 +293,21 @@ try {
     denseObjectCount = fixture.reduce((count, chunk) => count + chunk.placements.length, 0);
     renderer.setChunks(fixture);
     if (fixtureName === 'lighting') {
-      renderer.setLighting(
-        createLightingFixtureState(0, benchmarkRequested ? 32 : 8, lightingTime),
+      interactiveLighting = createLightingFixtureState(
+        0,
+        benchmarkRequested ? 32 : 8,
+        lightingTime,
       );
+      renderer.setLighting(interactiveLighting);
       if (searchParameters.get('animate') === '1' && !benchmarkRequested) {
         const animationStarted = performance.now();
         const animateLighting = (timestamp: number): void => {
-          renderer.setLighting(
-            createLightingFixtureState((timestamp - animationStarted) / 1_600, 8, lightingTime),
+          interactiveLighting = createLightingFixtureState(
+            (timestamp - animationStarted) / 1_600,
+            8,
+            lightingTime,
           );
+          renderer.setLighting(interactiveLighting);
           requestAnimationFrame(animateLighting);
         };
         requestAnimationFrame(animateLighting);
@@ -385,6 +400,30 @@ try {
     const pointer = renderer.clientToViewport(event.clientX, event.clientY);
     const world = viewportToWorld(pointer, 0, camera, renderer.viewport, projection);
     updateStatus(world.x, world.y);
+
+    if (debugScene && fixtureName === 'lighting' && !benchmarkRequested && interactiveLighting) {
+      const [cursorLight, ...otherLights] = interactiveLighting.lights;
+      if (cursorLight !== undefined) {
+        const nextLighting: GrayboxLightingState = {
+          ...interactiveLighting,
+          lights: [
+            {
+              ...cursorLight,
+              position: {
+                x: Math.max(-8, Math.min(24, world.x)),
+                y: Math.max(-8, Math.min(24, world.y)),
+                z: cursorLight.position.z,
+              },
+              castsShadows: true,
+            },
+            ...otherLights,
+          ],
+        };
+        interactiveLighting = nextLighting;
+        renderer.setLighting(nextLighting);
+        updateDebugScene();
+      }
+    }
 
     if (event.pointerId !== activePointerId || previousPointer === undefined) {
       return;

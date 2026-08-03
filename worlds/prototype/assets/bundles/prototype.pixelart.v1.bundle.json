@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "prototype.pixelart.v1",
+  "manifestSources": ["../manifests/prototype.corner-store.v1.asset.json"],
+  "atlasSources": ["../atlases/prototype.pixelart.v1.atlas.json"]
+}

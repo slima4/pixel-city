@@ -5,6 +5,10 @@
     {
       "bundleId": "prototype.placeholders.v1",
       "source": "bundles/prototype.placeholders.v1.bundle.json"
+    },
+    {
+      "bundleId": "prototype.pixelart.v1",
+      "source": "bundles/prototype.pixelart.v1.bundle.json"
     }
   ]
 }

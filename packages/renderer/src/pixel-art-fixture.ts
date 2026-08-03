@@ -1,0 +1,33 @@
+import type { GrayboxChunk } from './graybox-contracts.js';
+
+/** A small authored sprite block used to validate real atlas rendering. */
+export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
+  return [
+    {
+      x: 0,
+      y: 0,
+      placements: [
+        {
+          id: 'pixel-art.corner-store',
+          assetId: 'prototype.corner-store.v1',
+          position: { x: 7, y: 7, z: 0 },
+          kind: 'building',
+          renderLayer: 'structure',
+          sortBias: 0,
+          footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
+          logicalSize: { width: 118, height: 128 },
+          anchor: { x: 59, y: 120 },
+          visualBounds: { x: 0, y: 0, width: 118, height: 128 },
+          interactionBounds: { x: 0, y: 0, width: 118, height: 128 },
+          frame: { atlasId: 'prototype.pixelart.v1', regionId: 'corner_store' },
+          lighting: {
+            castsShadow: true,
+            shadowHeightSteps: 5,
+            emissive: { color: '#ffb347', intensity: 0.28 },
+          },
+          tags: ['prototype', 'pixel-art', 'debug-scene'],
+        },
+      ],
+    },
+  ];
+}
