@@ -331,6 +331,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #content = new Container();
   readonly #lightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #lightScratchTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
+  readonly #lightShadowMaskTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #lightMapRoot = new Container();
   readonly #lightMapBase = new Graphics();
   readonly #lightMapAdditive = new Graphics();
@@ -342,6 +343,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     readonly maskGraphics: Graphics;
   }[] = [];
   readonly #lightScratchBlit = new Container();
+  readonly #lightShadowMaskRoot = new Container();
+  readonly #lightShadowMaskBlit = new Container();
   readonly #compositeFilter: LightingCompositeFilter;
   readonly #debug = new Graphics();
   readonly #selection = new Graphics();
@@ -397,6 +400,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     const scratchSprite = new Sprite(this.#lightScratchTexture);
     scratchSprite.blendMode = 'add';
     this.#lightScratchBlit.addChild(scratchSprite);
+    // Shadow hulls render normally into their own texture (alpha masks are
+    // filter-based and produce nothing under an erase blend), then the whole
+    // texture erases the scratch light in a single pass.
+    const shadowMaskSprite = new Sprite(this.#lightShadowMaskTexture);
+    shadowMaskSprite.blendMode = 'erase';
+    this.#lightShadowMaskBlit.addChild(shadowMaskSprite);
     this.#compositeFilter = createLightingCompositeFilter(this.#lightMapTexture.source);
 
     this.#app.renderer.on('resize', () => {
@@ -592,8 +601,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     let slot = this.#lightScratchShadowSlots[index];
     if (slot === undefined) {
       slot = { shadow: new Graphics(), maskSprite: new Sprite(), maskGraphics: new Graphics() };
-      slot.shadow.blendMode = 'erase';
-      this.#lightScratchRoot.addChild(slot.shadow, slot.maskSprite, slot.maskGraphics);
+      this.#lightShadowMaskRoot.addChild(slot.shadow, slot.maskSprite, slot.maskGraphics);
       this.#lightScratchShadowSlots[index] = slot;
     }
     slot.shadow.clear();
@@ -1003,9 +1011,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       ) {
         this.#lightMapTexture.resize(lightMapWidth, lightMapHeight);
         this.#lightScratchTexture.resize(lightMapWidth, lightMapHeight);
+        this.#lightShadowMaskTexture.resize(lightMapWidth, lightMapHeight);
       }
       this.#lightMapRoot.scale.set(1 / artScale);
       this.#lightScratchRoot.scale.set(1 / artScale);
+      this.#lightShadowMaskRoot.scale.set(1 / artScale);
 
       const ambientColor = hexColorToRgb(this.#lighting.ambient.color);
       this.#lightMapBase.rect(0, 0, viewport.width, viewport.height).fill({
@@ -1087,7 +1097,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           // the cuboid silhouette.
           const slot = this.#scratchShadowSlot(usedShadowSlots);
           usedShadowSlots += 1;
-          slot.shadow.poly(polygonPoints(shadow)).fill({ color: '#000000', alpha: 0.8 });
+          slot.shadow.poly(polygonPoints(shadow)).fill({ color: '#000000', alpha: 0.85 });
           const maskRegion =
             placement.frame === undefined ? undefined : this.#textureRegion(placement.frame);
           if (maskRegion === undefined) {
@@ -1126,9 +1136,19 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           }
         }
         this.#app.renderer.render({
+          container: this.#lightShadowMaskRoot,
+          target: this.#lightShadowMaskTexture,
+          clear: true,
+        });
+        this.#app.renderer.render({
           container: this.#lightScratchRoot,
           target: this.#lightScratchTexture,
           clear: true,
+        });
+        this.#app.renderer.render({
+          container: this.#lightShadowMaskBlit,
+          target: this.#lightScratchTexture,
+          clear: false,
         });
         this.#app.renderer.render({
           container: this.#lightScratchBlit,

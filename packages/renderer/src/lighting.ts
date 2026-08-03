@@ -131,7 +131,7 @@ export function shadowWorldPoints(
   const distance = Math.hypot(deltaX, deltaY);
   const directionX = distance === 0 ? Math.SQRT1_2 : deltaX / distance;
   const directionY = distance === 0 ? Math.SQRT1_2 : deltaY / distance;
-  const length = Math.min(light.radiusCells, shadowHeightSteps * 0.45);
+  const length = Math.min(light.radiusCells * 0.75, shadowHeightSteps * 0.8);
 
   return footprint.flatMap((cell) => {
     const x = origin.x + cell.x;
