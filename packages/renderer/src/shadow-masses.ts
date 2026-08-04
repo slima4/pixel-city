@@ -30,6 +30,9 @@ export function occluderStamps(
 ): readonly OccluderStamp[] {
   const stamps: OccluderStamp[] = [];
   for (const mass of masses) {
+    if (mass.occludes === false) {
+      continue;
+    }
     const { minX, minY, widthCells, heightCells, baseSteps, heightSteps } = mass;
     if (
       ![minX, minY, widthCells, heightCells, baseSteps, heightSteps].every((value) =>

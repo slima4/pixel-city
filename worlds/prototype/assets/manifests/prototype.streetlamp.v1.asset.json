@@ -4,39 +4,95 @@
   "bundleId": "prototype.pixelart.v1",
   "kind": "infrastructure",
   "defaultLayer": "ground_prop",
-  "logicalSize": { "width": 64, "height": 80 },
-  "anchor": { "x": 32, "y": 64 },
-  "footprint": [{ "x": 0, "y": 0, "occupancy": "decorative" }],
+  "frame": {
+    "atlasId": "prototype.pixelart.streetlamp.v1",
+    "regionId": "streetlamp"
+  },
+  "heightFrame": {
+    "atlasId": "prototype.pixelart.streetlamp.v1.height",
+    "regionId": "streetlamp"
+  },
+  "emissiveFrame": {
+    "atlasId": "prototype.pixelart.streetlamp.v1.emissive",
+    "regionId": "streetlamp"
+  },
+  "logicalSize": {
+    "width": 64,
+    "height": 80
+  },
+  "anchor": {
+    "x": 32,
+    "y": 72
+  },
+  "visualBounds": {
+    "x": 26,
+    "y": 5,
+    "width": 23,
+    "height": 71
+  },
+  "interactionBounds": {
+    "x": 26,
+    "y": 5,
+    "width": 23,
+    "height": 71
+  },
+  "footprint": [
+    {
+      "x": 0,
+      "y": 0,
+      "occupancy": "decorative"
+    }
+  ],
   "orientations": ["ne"],
   "mirrorSafe": true,
   "variants": [],
   "lighting": {
     "castsShadow": true,
-    "shadowHeightSteps": 3,
+    "shadowHeightSteps": 4,
     "shadowMasses": [
       {
-        "minX": 0.42,
-        "minY": 0.42,
-        "widthCells": 0.16,
-        "heightCells": 0.16,
+        "minX": 0.46,
+        "minY": 0.46,
+        "widthCells": 0.08,
+        "heightCells": 0.08,
         "baseSteps": 0,
-        "heightSteps": 3
+        "heightSteps": 2.3
+      },
+      {
+        "minX": 0.41,
+        "minY": 0.41,
+        "widthCells": 0.18,
+        "heightCells": 0.18,
+        "baseSteps": 2.3,
+        "heightSteps": 1.3,
+        "occludes": false
+      },
+      {
+        "minX": 0.47,
+        "minY": 0.47,
+        "widthCells": 0.06,
+        "heightCells": 0.06,
+        "baseSteps": 3.6,
+        "heightSteps": 0.65,
+        "occludes": false
       }
     ],
     "emitters": [
       {
         "id": "head",
-        "kind": "spot",
-        "offset": { "x": 0.5, "y": 0.5, "z": 3 },
-        "direction": { "x": 0, "y": 1 },
-        "coneAngleDegrees": 120,
-        "color": "#ffd9a0",
-        "intensity": 0.7,
-        "radiusCells": 5,
+        "kind": "point",
+        "offset": {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 3
+        },
+        "color": "#ffb65c",
+        "intensity": 0.9,
+        "radiusCells": 6,
         "castsShadows": true,
         "activeBelowAmbient": 0.32
       }
     ]
   },
-  "tags": ["prototype", "graybox", "streetlamp"]
+  "tags": ["prototype", "pixel-art", "streetlamp"]
 }

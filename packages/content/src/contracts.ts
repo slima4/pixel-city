@@ -121,6 +121,8 @@ export interface AssetRenderPart {
  * these, which is why they live on the asset rather than in either tool.
  */
 export interface AssetShadowMass {
+  /** Whether the mass blocks light as well as receiving it; defaults to true. */
+  readonly occludes?: boolean;
   readonly minX: number;
   readonly minY: number;
   readonly widthCells: number;

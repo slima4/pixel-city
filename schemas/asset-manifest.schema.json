@@ -152,6 +152,7 @@
       "additionalProperties": false,
       "required": ["minX", "minY", "widthCells", "heightCells", "baseSteps", "heightSteps"],
       "properties": {
+        "occludes": { "type": "boolean", "default": true },
         "minX": { "type": "number", "minimum": 0 },
         "minY": { "type": "number", "minimum": 0 },
         "widthCells": { "type": "number", "exclusiveMinimum": 0 },

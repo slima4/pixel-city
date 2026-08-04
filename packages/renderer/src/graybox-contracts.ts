@@ -66,6 +66,13 @@ export interface GrayboxRenderPart {
  * height is known to be zero — can its plan position be read at all.
  */
 export interface GrayboxShadowMass {
+  /**
+   * Whether the mass blocks light as well as receiving it. Lamp glass, railings
+   * and grilles are surfaces a light lands on but does not stop at, and a mass
+   * standing where a light is emitted will shadow that light if it occludes.
+   * Defaults to true.
+   */
+  readonly occludes?: boolean;
   readonly minX: number;
   readonly minY: number;
   readonly widthCells: number;
@@ -141,7 +148,7 @@ export interface GrayboxPlacement {
   };
   /**
    * Optional per-pixel surface map for the shadow receiver pass: R = world
-   * height in elevation steps (steps / 32 * 255), G = 255 (the renderer
+   * height over MAX_LIGHTING_HEIGHT_STEPS, G = 255 (the renderer
    * multiplies the owner tag in via tint), B = face orientation (0 flat,
    * 128 +x wall, 255 +y wall), A = silhouette. Falls back to the footprint
    * cuboid when absent.

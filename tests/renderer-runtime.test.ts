@@ -376,6 +376,36 @@ describe('renderer runtime rules', () => {
     expect(towerMass).toMatchObject({ x: 0.15, y: 0.15, widthCells: 1.17, heightCells: 1.17 });
   });
 
+  it('keeps a light out of its own shadow by not occluding with glass', () => {
+    // The lamp head stands at the same cell the lamp lights from, and its top
+    // is above the bulb. Stamped as an occluder it blocks the very rays that
+    // converge on the light, which speckled the street with black dots.
+    const post = {
+      occludes: true,
+      minX: 0.46,
+      minY: 0.46,
+      widthCells: 0.08,
+      heightCells: 0.08,
+      baseSteps: 0,
+      heightSteps: 2.3,
+    };
+    const glass = {
+      occludes: false,
+      minX: 0.41,
+      minY: 0.41,
+      widthCells: 0.18,
+      heightCells: 0.18,
+      baseSteps: 2.3,
+      heightSteps: 1.3,
+    };
+
+    const stamps = occluderStamps({ x: 7, y: 3, z: 0 }, [post, glass]);
+
+    // Only the post reaches the field, and it stops below the bulb at 3 steps.
+    expect(stamps).toHaveLength(1);
+    expect(stamps[0]?.heightSteps).toBe(2.3);
+  });
+
   it('gives a sub-texel occluder a whole texel rather than none', () => {
     // A lamp post is 0.08 cells across. At four texels per cell that is under a
     // third of a texel: drawn at its true size it covers no pixel centre and
