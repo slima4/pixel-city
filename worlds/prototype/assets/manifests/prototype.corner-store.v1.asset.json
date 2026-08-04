@@ -39,22 +39,6 @@
         "heightCells": 0.3,
         "baseSteps": 4,
         "heightSteps": 1.5
-      },
-      {
-        "minX": 0.07,
-        "minY": 0.08,
-        "widthCells": 1.7,
-        "heightCells": 0.15,
-        "baseSteps": 4,
-        "heightSteps": 0.4
-      },
-      {
-        "minX": 0.07,
-        "minY": 0.08,
-        "widthCells": 0.15,
-        "heightCells": 1.7,
-        "baseSteps": 4,
-        "heightSteps": 0.4
       }
     ],
     "emissive": { "color": "#ffb347", "intensity": 0.28 }
