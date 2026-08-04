@@ -47,16 +47,27 @@ export function artExtent(
   return { leftPixels, rightPixels, topPixels, bottomPixels };
 }
 
+/** An axis-aligned window to cull against, in whatever space its polygons use. */
+export interface ViewBounds {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
 /**
- * Chunk-level pre-cull: the chunk's projected ground square grown by the art
- * overhang of everything standing on it. Keeps pan cost proportional to the
- * chunks on screen rather than to every placement the world hands over.
+ * Chunk-level pre-cull: the chunk's ground square grown by the art overhang of
+ * everything standing on it. Keeps pan cost proportional to the chunks on
+ * screen rather than to every placement the world hands over.
+ *
+ * Corners, extent and bounds all share one space. In projected space that means
+ * art pixels, so the overhang needs no zoom applied — the camera's scale lives
+ * on the container, not in the geometry.
  */
-export function chunkIntersectsViewport(
+export function chunkIntersectsBounds(
   groundCorners: readonly Readonly<Point2D>[],
   extent: ArtExtent,
-  zoom: number,
-  viewport: Readonly<ViewportSize>,
+  bounds: Readonly<ViewBounds>,
   padding = 0,
 ): boolean {
   if (groundCorners.length === 0) {
@@ -73,25 +84,19 @@ export function chunkIntersectsViewport(
     maximumY = Math.max(maximumY, corner.y);
   }
 
-  return polygonIntersectsViewport(
+  return polygonIntersectsBounds(
     [
-      {
-        x: minimumX - extent.leftPixels * zoom,
-        y: minimumY - extent.topPixels * zoom,
-      },
-      {
-        x: maximumX + extent.rightPixels * zoom,
-        y: maximumY + extent.bottomPixels * zoom,
-      },
+      { x: minimumX - extent.leftPixels, y: minimumY - extent.topPixels },
+      { x: maximumX + extent.rightPixels, y: maximumY + extent.bottomPixels },
     ],
-    viewport,
+    bounds,
     padding,
   );
 }
 
-export function polygonIntersectsViewport(
+export function polygonIntersectsBounds(
   polygon: readonly Readonly<Point2D>[],
-  viewport: Readonly<ViewportSize>,
+  bounds: Readonly<ViewBounds>,
   padding = 0,
 ): boolean {
   if (polygon.length === 0) {
@@ -114,9 +119,42 @@ export function polygonIntersectsViewport(
   }
 
   return (
-    maximumX >= -padding &&
-    minimumX <= viewport.width + padding &&
-    maximumY >= -padding &&
-    minimumY <= viewport.height + padding
+    maximumX >= bounds.minX - padding &&
+    minimumX <= bounds.maxX + padding &&
+    maximumY >= bounds.minY - padding &&
+    minimumY <= bounds.maxY + padding
+  );
+}
+
+/** Screen-space form: the viewport is the window, anchored at its own origin. */
+export function polygonIntersectsViewport(
+  polygon: readonly Readonly<Point2D>[],
+  viewport: Readonly<ViewportSize>,
+  padding = 0,
+): boolean {
+  return polygonIntersectsBounds(
+    polygon,
+    { minX: 0, minY: 0, maxX: viewport.width, maxY: viewport.height },
+    padding,
+  );
+}
+
+export function chunkIntersectsViewport(
+  groundCorners: readonly Readonly<Point2D>[],
+  extent: ArtExtent,
+  zoom: number,
+  viewport: Readonly<ViewportSize>,
+  padding = 0,
+): boolean {
+  return chunkIntersectsBounds(
+    groundCorners,
+    {
+      leftPixels: extent.leftPixels * zoom,
+      rightPixels: extent.rightPixels * zoom,
+      topPixels: extent.topPixels * zoom,
+      bottomPixels: extent.bottomPixels * zoom,
+    },
+    { minX: 0, minY: 0, maxX: viewport.width, maxY: viewport.height },
+    padding,
   );
 }

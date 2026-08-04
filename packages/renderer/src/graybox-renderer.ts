@@ -7,7 +7,6 @@ import {
   WORLD_CHUNK_SIZE_CELLS,
   WORLD_PROJECTION_CONFIG,
   type WorldPoint,
-  worldToViewport,
 } from '@pixel-city/domain';
 import {
   Application,
@@ -24,9 +23,10 @@ import { artHeightSteps } from './art-geometry.js';
 import {
   type ArtExtent,
   artExtent,
-  chunkIntersectsViewport,
+  chunkIntersectsBounds,
   EMPTY_ART_EXTENT,
-  polygonIntersectsViewport,
+  polygonIntersectsBounds,
+  type ViewBounds,
 } from './culling.js';
 import type {
   GrayboxAssetKind,
@@ -207,11 +207,9 @@ function addWorldLine(
   graphics: Graphics,
   from: Readonly<WorldPoint>,
   to: Readonly<WorldPoint>,
-  camera: Readonly<CameraState>,
-  viewport: Readonly<ViewportSize>,
 ): void {
-  const start = worldToViewport(from, camera, viewport, projection);
-  const end = worldToViewport(to, camera, viewport, projection);
+  const start = projection.project(from);
+  const end = projection.project(to);
   graphics.moveTo(start.x, start.y).lineTo(end.x, end.y);
 }
 
@@ -245,28 +243,17 @@ function blockCorners(
   origin: Readonly<WorldPoint>,
   widthCells: number,
   heightCells: number,
-  camera: Readonly<CameraState>,
-  viewport: Readonly<ViewportSize>,
 ): CellCorners {
   return [
-    worldToViewport(origin, camera, viewport, projection),
-    worldToViewport({ ...origin, x: origin.x + widthCells }, camera, viewport, projection),
-    worldToViewport(
-      { ...origin, x: origin.x + widthCells, y: origin.y + heightCells },
-      camera,
-      viewport,
-      projection,
-    ),
-    worldToViewport({ ...origin, y: origin.y + heightCells }, camera, viewport, projection),
+    projection.project(origin),
+    projection.project({ ...origin, x: origin.x + widthCells }),
+    projection.project({ ...origin, x: origin.x + widthCells, y: origin.y + heightCells }),
+    projection.project({ ...origin, y: origin.y + heightCells }),
   ];
 }
 
-function cellCorners(
-  origin: Readonly<WorldPoint>,
-  camera: Readonly<CameraState>,
-  viewport: Readonly<ViewportSize>,
-): CellCorners {
-  return blockCorners(origin, 1, 1, camera, viewport);
+function cellCorners(origin: Readonly<WorldPoint>): CellCorners {
+  return blockCorners(origin, 1, 1);
 }
 
 interface FootprintBounds {
@@ -296,22 +283,15 @@ function footprintBounds(footprint: readonly GrayboxFootprintCell[]): FootprintB
 function groundCirclePolygon(
   center: Readonly<WorldPoint>,
   radiusCells: number,
-  camera: Readonly<CameraState>,
-  viewport: Readonly<ViewportSize>,
   segments = 16,
 ): readonly Point2D[] {
   return Array.from({ length: segments }, (_, index) => {
     const angle = (index / segments) * Math.PI * 2;
-    return worldToViewport(
-      {
-        x: center.x + Math.cos(angle) * radiusCells,
-        y: center.y + Math.sin(angle) * radiusCells,
-        z: center.z,
-      },
-      camera,
-      viewport,
-      projection,
-    );
+    return projection.project({
+      x: center.x + Math.cos(angle) * radiusCells,
+      y: center.y + Math.sin(angle) * radiusCells,
+      z: center.z,
+    });
   });
 }
 
@@ -392,19 +372,51 @@ function chunkArtExtent(placements: readonly GrayboxPlacement[]): ArtExtent {
   return artExtent(sources, { ...EMPTY_ART_EXTENT, topPixels: cuboidTopPixels });
 }
 
-function screenBounds(
+/**
+ * Where a sprite's art lands around its origin. Projected space is art pixels,
+ * so the camera's zoom does not appear: it is the container's scale.
+ */
+function artBounds(
   logicalSize: Readonly<GrayboxRenderPart['logicalSize']>,
   anchor: Readonly<GrayboxRenderPart['anchor']>,
   visualBounds: Readonly<GrayboxRenderPart['visualBounds']>,
   origin: Readonly<Point2D>,
-  zoom: number,
 ): ScreenRectangle {
   const bounds = visualBounds ?? { x: 0, y: 0, ...logicalSize };
   return {
-    x: origin.x + (bounds.x - anchor.x) * zoom,
-    y: origin.y + (bounds.y - anchor.y) * zoom,
-    width: bounds.width * zoom,
-    height: bounds.height * zoom,
+    x: origin.x + (bounds.x - anchor.x),
+    y: origin.y + (bounds.y - anchor.y),
+    width: bounds.width,
+    height: bounds.height,
+  };
+}
+
+/**
+ * The camera as a container transform rather than an offset baked into every
+ * vertex. Geometry then survives a pan untouched, which is the difference
+ * between moving one object and re-tessellating every quad on screen.
+ */
+function viewTransform(
+  camera: Readonly<CameraState>,
+  viewport: Readonly<ViewportSize>,
+): { readonly x: number; readonly y: number; readonly scale: number } {
+  const target = projection.project(camera.target);
+  return {
+    // Whole pixels: a fractional offset makes pixel art shimmer while panning.
+    x: Math.round(viewport.width / 2 - target.x * camera.zoom),
+    y: Math.round(viewport.height / 2 - target.y * camera.zoom),
+    scale: camera.zoom,
+  };
+}
+
+/** The viewport expressed in projected space, for culling geometry built there. */
+function viewBounds(camera: Readonly<CameraState>, viewport: Readonly<ViewportSize>): ViewBounds {
+  const transform = viewTransform(camera, viewport);
+  return {
+    minX: -transform.x / transform.scale,
+    minY: -transform.y / transform.scale,
+    maxX: (viewport.width - transform.x) / transform.scale,
+    maxY: (viewport.height - transform.y) / transform.scale,
   };
 }
 
@@ -430,6 +442,9 @@ function rectangleCorners(rectangle: Readonly<ScreenRectangle>): readonly Point2
 class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #app: Application;
   readonly #scene = new Container();
+  // Everything the camera moves, so a pan is a transform and not a rebuild.
+  readonly #world = new Container();
+  readonly #overlayWorld = new Container();
   readonly #sceneFilterArea = new Rectangle(0, 0, 1, 1);
   readonly #loadedAreas = new Graphics();
   readonly #fineGrid = new Graphics();
@@ -448,6 +463,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   #chunkRevision = 0;
   readonly #lightMapRoot = new Container();
   readonly #lightMapBase = new Graphics();
+  readonly #lightMapWorld = new Container();
   readonly #lightMapAdditive = new Graphics();
   readonly #heightFieldRoot = new Container();
   readonly #heightFieldOccluders = new Graphics();
@@ -506,25 +522,22 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   constructor(app: Application, camera: Readonly<CameraState>) {
     this.#app = app;
     this.#camera = camera;
-    this.#scene.addChild(
+    this.#world.addChild(
       this.#loadedAreas,
       this.#fineGrid,
       this.#chunkGrid,
       this.#contactShadows,
       this.#content,
     );
+    this.#scene.addChild(this.#world);
+    this.#overlayWorld.addChild(this.#debug, this.#lightDebug, this.#selection, this.#focusCell);
     this.#contactShadows.blendMode = 'multiply';
-    this.#app.stage.addChild(
-      this.#scene,
-      this.#debug,
-      this.#lightDebug,
-      this.#selection,
-      this.#focusCell,
-    );
+    this.#app.stage.addChild(this.#scene, this.#overlayWorld);
 
     // Offscreen light-map scenes; rendered manually into the light-map textures.
     this.#lightMapAdditive.blendMode = 'add';
-    this.#lightMapRoot.addChild(this.#lightMapBase, this.#lightMapAdditive);
+    this.#lightMapWorld.addChild(this.#lightMapAdditive);
+    this.#lightMapRoot.addChild(this.#lightMapBase, this.#lightMapWorld);
     // Shadow hulls render into their own ceiling texture (alpha masks are
     // filter-based, so they only work under a normal render). One blank quad
     // per light then runs the apply filter, which evaluates that light for
@@ -581,8 +594,15 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   }
 
   pick(point: Readonly<Point2D>): PickResult | undefined {
+    // Hit shapes are built in projected space with the rest of the scene, so
+    // the pointer comes to them rather than the other way round.
+    const transform = viewTransform(this.#camera, this.viewport);
+    const projected = {
+      x: (point.x - transform.x) / transform.scale,
+      y: (point.y - transform.y) / transform.scale,
+    };
     for (const target of this.#hitTargets.toReversed()) {
-      if (pointInPolygon(point, target.polygon)) {
+      if (pointInPolygon(projected, target.polygon)) {
         return target.result;
       }
     }
@@ -799,6 +819,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#sceneFrame = frame;
       this.#hitTargets = frame.hitTargets;
     }
+    const transform = viewTransform(this.#camera, viewport);
+    for (const container of [this.#world, this.#overlayWorld]) {
+      container.position.set(transform.x, transform.y);
+      container.scale.set(transform.scale);
+    }
     const lighting = this.#renderLighting(frame, viewport);
 
     this.#app.renderer.render(this.#app.stage);
@@ -838,6 +863,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   }
 
   #rebuildScene(viewport: Readonly<ViewportSize>): SceneFrame {
+    const view = viewBounds(this.#camera, viewport);
     const centerChunkX = Math.floor(this.#camera.target.x / WORLD_CHUNK_SIZE_CELLS);
     const centerChunkY = Math.floor(this.#camera.target.y / WORLD_CHUNK_SIZE_CELLS);
     const minimumX = (centerChunkX - visibleChunkRadius) * WORLD_CHUNK_SIZE_CELLS;
@@ -861,29 +887,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         z: 0,
       };
       const corners = [
-        worldToViewport(chunkOrigin, this.#camera, viewport, projection),
-        worldToViewport(
-          { ...chunkOrigin, x: chunkOrigin.x + WORLD_CHUNK_SIZE_CELLS },
-          this.#camera,
-          viewport,
-          projection,
-        ),
-        worldToViewport(
-          {
-            ...chunkOrigin,
-            x: chunkOrigin.x + WORLD_CHUNK_SIZE_CELLS,
-            y: chunkOrigin.y + WORLD_CHUNK_SIZE_CELLS,
-          },
-          this.#camera,
-          viewport,
-          projection,
-        ),
-        worldToViewport(
-          { ...chunkOrigin, y: chunkOrigin.y + WORLD_CHUNK_SIZE_CELLS },
-          this.#camera,
-          viewport,
-          projection,
-        ),
+        projection.project(chunkOrigin),
+        projection.project({ ...chunkOrigin, x: chunkOrigin.x + WORLD_CHUNK_SIZE_CELLS }),
+        projection.project({
+          ...chunkOrigin,
+          x: chunkOrigin.x + WORLD_CHUNK_SIZE_CELLS,
+          y: chunkOrigin.y + WORLD_CHUNK_SIZE_CELLS,
+        }),
+        projection.project({ ...chunkOrigin, y: chunkOrigin.y + WORLD_CHUNK_SIZE_CELLS }),
       ];
       const color = (chunk.x + chunk.y) % 2 === 0 ? '#17313a' : '#1b3740';
 
@@ -899,13 +910,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       ) {
         continue;
       }
-      addWorldLine(
-        target,
-        { x, y: minimumY, z: 0 },
-        { x, y: maximumY, z: 0 },
-        this.#camera,
-        viewport,
-      );
+      addWorldLine(target, { x, y: minimumY, z: 0 }, { x, y: maximumY, z: 0 });
     }
 
     for (let y = minimumY; y <= maximumY; y += 1) {
@@ -917,13 +922,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       ) {
         continue;
       }
-      addWorldLine(
-        target,
-        { x: minimumX, y, z: 0 },
-        { x: maximumX, y, z: 0 },
-        this.#camera,
-        viewport,
-      );
+      addWorldLine(target, { x: minimumX, y, z: 0 }, { x: maximumX, y, z: 0 });
     }
 
     this.#fineGrid.stroke({ color: '#29434d', alpha: 0.48, width: 1 });
@@ -938,17 +937,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     );
     const visiblePlacements = this.#chunks
       .filter((chunk) =>
-        chunkIntersectsViewport(
+        chunkIntersectsBounds(
           blockCorners(
             { x: chunk.x * WORLD_CHUNK_SIZE_CELLS, y: chunk.y * WORLD_CHUNK_SIZE_CELLS, z: 0 },
             WORLD_CHUNK_SIZE_CELLS,
             WORLD_CHUNK_SIZE_CELLS,
-            this.#camera,
-            viewport,
           ),
           this.#chunkExtents.get(`${chunk.x}:${chunk.y}`) ?? EMPTY_ART_EXTENT,
-          this.#camera.zoom,
-          viewport,
+          view,
           cullingPaddingPixels,
         ),
       )
@@ -973,13 +969,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           y: placement.position.y + bounds.minY,
           z: placement.position.z,
         };
-        const base = blockCorners(
-          blockOrigin,
-          bounds.widthCells,
-          bounds.heightCells,
-          this.#camera,
-          viewport,
-        );
+        const base = blockCorners(blockOrigin, bounds.widthCells, bounds.heightCells);
         const origin = {
           x: (base[0].x + base[2].x) / 2,
           y: (base[0].y + base[2].y) / 2,
@@ -988,8 +978,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           { ...blockOrigin, z: blockOrigin.z + style.heightSteps },
           bounds.widthCells,
           bounds.heightCells,
-          this.#camera,
-          viewport,
         );
         return {
           placement,
@@ -1000,19 +988,18 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           blockOrigin,
           bounds,
           polygon: cuboidSilhouette(base, top),
-          visualBounds: screenBounds(
+          visualBounds: artBounds(
             placement.logicalSize,
             placement.anchor,
             placement.visualBounds,
             origin,
-            this.#camera.zoom,
           ),
         };
       })
       .filter(({ polygon, visualBounds }) =>
-        polygonIntersectsViewport(
+        polygonIntersectsBounds(
           [...polygon, ...rectangleCorners(visualBounds)],
-          viewport,
+          view,
           cullingPaddingPixels,
         ),
       );
@@ -1123,18 +1110,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           part.anchor.x / part.logicalSize.width,
           part.anchor.y / part.logicalSize.height,
         );
-        sprite.scale.set(this.#camera.zoom / textureRegion.pixelRatio);
+        sprite.scale.set(1 / textureRegion.pixelRatio);
         sprite.tint = style.color;
         this.#content.addChild(sprite);
       }
 
-      const partBounds = screenBounds(
-        part.logicalSize,
-        part.anchor,
-        part.visualBounds,
-        origin,
-        this.#camera.zoom,
-      );
+      const partBounds = artBounds(part.logicalSize, part.anchor, part.visualBounds, origin);
       hitTargets.push({
         result: {
           id: placement.id,
@@ -1172,15 +1153,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       }
       if (this.#debugOverlays.footprints) {
         for (const footprintCell of placement.footprint) {
-          const corners = cellCorners(
-            {
-              x: placement.position.x + footprintCell.x,
-              y: placement.position.y + footprintCell.y,
-              z: placement.position.z,
-            },
-            this.#camera,
-            viewport,
-          );
+          const corners = cellCorners({
+            x: placement.position.x + footprintCell.x,
+            y: placement.position.y + footprintCell.y,
+            z: placement.position.z,
+          });
           this.#debug
             .poly(polygonPoints(corners))
             .fill({ color: '#51d6c2', alpha: 0.12 })
@@ -1235,9 +1212,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       );
       const radius = reach + 0.9;
       this.#contactShadows
-        .poly(polygonPoints(groundCirclePolygon(center, radius, this.#camera, viewport)))
+        .poly(polygonPoints(groundCirclePolygon(center, radius)))
         .fill({ color: '#101820', alpha: 0.12 })
-        .poly(polygonPoints(groundCirclePolygon(center, radius * 0.62, this.#camera, viewport)))
+        .poly(polygonPoints(groundCirclePolygon(center, radius * 0.62)))
         .fill({ color: '#101820', alpha: 0.16 });
     }
 
@@ -1261,7 +1238,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         z: 0,
       };
       this.#focusCell
-        .poly(polygonPoints(cellCorners(focusOrigin, this.#camera, viewport)))
+        .poly(polygonPoints(cellCorners(focusOrigin)))
         .fill({ color: '#f6c453', alpha: 0.3 })
         .stroke({ color: '#f6c453', alpha: 0.95, width: 2 });
     }
@@ -1290,6 +1267,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     readonly shadowReachCells: number;
   } {
     const { placements, emissiveGeometries, orderedGeometries } = frame;
+    const view = viewBounds(this.#camera, viewport);
     this.#lightMapBase.clear();
     this.#lightMapAdditive.clear();
     this.#lightDebug.clear();
@@ -1299,15 +1277,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         const polygon =
           light.kind === 'directional'
             ? undefined
-            : lightWorldPolygon(light).map((point) =>
-                worldToViewport(point, this.#camera, viewport, projection),
-              );
+            : lightWorldPolygon(light).map((point) => projection.project(point));
         return { light, polygon };
       })
       .filter(
         ({ polygon }) =>
-          polygon === undefined ||
-          polygonIntersectsViewport(polygon, viewport, cullingPaddingPixels),
+          polygon === undefined || polygonIntersectsBounds(polygon, view, cullingPaddingPixels),
       );
     const shadowLights = activeLights.filter(({ light }) => light.castsShadows);
     const lightingActive =
@@ -1328,8 +1303,16 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         this.#lightMapTexture.resize(lightMapWidth, lightMapHeight);
         this.#heightMapTexture.resize(lightMapWidth, lightMapHeight);
       }
+      // Both maps are screen-space targets drawn at art resolution, so they
+      // carry the camera themselves rather than having it baked into every
+      // child. The light map's base fill is already screen-sized, so only its
+      // world part moves; the height map has no such fill and moves whole.
+      const mapTransform = viewTransform(this.#camera, viewport);
       this.#lightMapRoot.scale.set(1 / artScale);
-      this.#heightMapRoot.scale.set(1 / artScale);
+      this.#lightMapWorld.position.set(mapTransform.x, mapTransform.y);
+      this.#lightMapWorld.scale.set(mapTransform.scale);
+      this.#heightMapRoot.position.set(mapTransform.x / artScale, mapTransform.y / artScale);
+      this.#heightMapRoot.scale.set(mapTransform.scale / artScale);
       this.#lightQuad.width = lightMapWidth;
       this.#lightQuad.height = lightMapHeight;
       setLightApplyMapSize(this.#lightApplyFilter, lightMapWidth, lightMapHeight);
@@ -1478,7 +1461,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           if (sprite === undefined) {
             sprite = new Sprite({ roundPixels: true });
             sprite.blendMode = 'add';
-            this.#lightMapRoot.addChild(sprite);
+            this.#lightMapWorld.addChild(sprite);
             this.#emissiveSpritePool.set(placement.id, sprite);
           }
           sprite.visible = true;
@@ -1488,7 +1471,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             placement.anchor.x / placement.logicalSize.width,
             placement.anchor.y / placement.logicalSize.height,
           );
-          sprite.scale.set(this.#camera.zoom / emissiveRegion.pixelRatio);
+          sprite.scale.set(1 / emissiveRegion.pixelRatio);
           // The mask covers only the lit openings, a fraction of the old
           // whole-silhouette glow area, so it can burn noticeably brighter.
           sprite.alpha = Math.min(1, emissive.intensity * 2.5) * emissiveFactor;
@@ -1518,7 +1501,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       // canvas gradient would dither and stripe the shadow test). Light
       // changes leave it untouched; camera, chunk, texture, or resize
       // changes invalidate.
-      const heightMapKey = `${this.#camera.target.x}:${this.#camera.target.y}:${this.#camera.zoom}:${this.#chunkRevision}:${this.#textureRevision}:${lightMapWidth}:${lightMapHeight}`;
+      const heightMapKey = `${this.#sceneKey}:${lightMapWidth}:${lightMapHeight}`;
       if (shadowLights.length > 0 && this.#heightMapKey !== heightMapKey) {
         this.#heightMapKey = heightMapKey;
         this.#heightMapRoot.removeChildren();
@@ -1544,7 +1527,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
               placement.anchor.x / placement.logicalSize.width,
               placement.anchor.y / placement.logicalSize.height,
             );
-            sprite.scale.set(this.#camera.zoom / heightRegion.pixelRatio);
+            sprite.scale.set(1 / heightRegion.pixelRatio);
             this.#heightMapRoot.addChild(sprite);
             continue;
           }
@@ -1554,20 +1537,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             this.#heightGraphicsPool.set(placement.id, graphics);
           }
           graphics.clear();
-          let lower = blockCorners(
-            blockOrigin,
-            bounds.widthCells,
-            bounds.heightCells,
-            this.#camera,
-            viewport,
-          );
+          let lower = blockCorners(blockOrigin, bounds.widthCells, bounds.heightCells);
           for (let step = 0; step < style.heightSteps; step += 1) {
             const upper = blockCorners(
               { ...blockOrigin, z: blockOrigin.z + step + 1 },
               bounds.widthCells,
               bounds.heightCells,
-              this.#camera,
-              viewport,
             );
             const slabHeight = blockOrigin.z + step + 1;
             graphics
@@ -1605,12 +1580,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       // occluder field, alone, before being added to the accumulated map.
       for (const { light } of activeLights) {
         if (this.#debugOverlays.lightVectors && light.kind !== 'directional') {
-          const ground = worldToViewport(
-            { x: light.position.x, y: light.position.y, z: 0 },
-            this.#camera,
-            viewport,
-            projection,
-          );
+          const ground = projection.project({ x: light.position.x, y: light.position.y, z: 0 });
           for (const { placement } of placements) {
             if (placement.lighting?.castsShadow !== true) {
               continue;
@@ -1622,12 +1592,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             ) {
               continue;
             }
-            const caster = worldToViewport(
-              { x: centroid.x, y: centroid.y, z: placement.position.z },
-              this.#camera,
-              viewport,
-              projection,
-            );
+            const caster = projection.project({
+              x: centroid.x,
+              y: centroid.y,
+              z: placement.position.z,
+            });
             this.#lightDebug
               .moveTo(ground.x, ground.y)
               .lineTo(caster.x, caster.y)
@@ -1695,8 +1664,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
                 { x: stamp.x, y: stamp.y, z: stamp.heightSteps },
                 stamp.widthCells,
                 stamp.heightCells,
-                this.#camera,
-                viewport,
               ),
             ),
           )
@@ -1712,13 +1679,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         }
         // Cross marks the ground point the light stands over — the center of
         // its influence polygon — with a stem up to its elevation.
-        const ground = worldToViewport(
-          { x: light.position.x, y: light.position.y, z: 0 },
-          this.#camera,
-          viewport,
-          projection,
-        );
-        const elevated = worldToViewport(light.position, this.#camera, viewport, projection);
+        const ground = projection.project({ x: light.position.x, y: light.position.y, z: 0 });
+        const elevated = projection.project(light.position);
         this.#lightDebug
           .poly(polygonPoints(polygon))
           .stroke({ color: light.color, alpha: 0.9, width: 2 })

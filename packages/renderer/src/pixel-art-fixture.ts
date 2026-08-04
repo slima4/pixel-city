@@ -147,13 +147,12 @@ function neighborhoodBlock(originX: number, originY: number): readonly GrayboxPl
 /**
  * One flat paved area, sized in cells.
  *
- * Ground is authored as a few large areas rather than a tile each. Batching the
- * layer into one Graphics removed the per-placement object cost, but a tile a
- * cell still re-tessellates every quad on every pan, because geometry is built
- * in screen space: 400 tiles measured a median 10 ms a redraw against a 16.7 ms
- * budget. Per-chunk ground geometry built in projected space and moved by the
- * camera is what makes tiles affordable, and that is a change to how the
- * renderer draws everything, not to this fixture.
+ * Ground is authored as a few large areas rather than a tile each. The layer
+ * batches into one Graphics, but geometry is still rebuilt whenever the scene
+ * frame is, and that is every pan: 400 tiles measured a median 10 ms against a
+ * 16.7 ms budget. Caching the frame across pans is what makes tiles affordable,
+ * and that needs a rebuild cheap enough to absorb the wider cull window it
+ * costs — see the note on viewTransform.
  */
 function groundArea(
   id: string,
