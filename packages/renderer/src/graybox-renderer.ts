@@ -98,15 +98,15 @@ const faceShadingStrength = 0.35;
 const shadowStrength = 0.85;
 // Occluder field: world cells of padding beyond the view, so a caster just
 // off screen still throws its shadow into it; texels per cell; texture cap.
-const heightFieldMarginCells = 56;
-const heightFieldTexelsPerCell = 4;
+const heightFieldMarginCells = 40;
+// Half-cell texels: the traversal budget then covers the reach cap from any
+// direction, and shadow edges quantize to half a cell rather than a whole one.
+const heightFieldTexelsPerCell = 2;
 const heightFieldMaximumTexels = 1024;
-// Ray march: cells per sample, and the slack that keeps a surface out of its
-// own column's shadow.
-const shadowMarchStepCells = 0.4;
+// Slack that keeps a surface out of its own column's shadow.
 const shadowMarchBiasSteps = 0.75;
 // A dawn sun would otherwise throw shadows across the whole world.
-const shadowMaximumReachCells = 48;
+const shadowMaximumReachCells = 32;
 
 // Layers that read as flat surfaces: they stay at ground height in the
 // shadow-receiver height map so shadows can fall across them.
@@ -424,6 +424,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #heightFieldRoot = new Container();
   readonly #heightFieldOccluders = new Graphics();
   #heightFieldKey: string | undefined;
+  #heightFieldMaximum = 0;
   readonly #lightQuadRoot = new Container();
   readonly #lightQuad = new Sprite(Texture.WHITE);
 
@@ -1296,6 +1297,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           }))
           .toSorted((left, right) => left.height - right.height);
         shadowCasters = occluders.length;
+        this.#heightFieldMaximum = occluders.at(-1)?.height ?? 0;
         this.#heightFieldOccluders.clear();
         for (const { placement, height } of occluders) {
           const color = encodeHeightColor(height);
@@ -1320,14 +1322,15 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           ({ placement }) => placement.lighting?.castsShadow === true,
         ).length;
       }
+      const fieldMaximumHeight = Math.max(1, this.#heightFieldMaximum);
       setLightApplyField(this.#lightApplyFilter, {
         originX: fieldBounds.originX,
         originY: fieldBounds.originY,
         texelsPerCell: fieldBounds.texelsPerCell,
         widthTexels: fieldBounds.widthTexels,
         heightTexels: fieldBounds.heightTexels,
-        stepCells: shadowMarchStepCells,
         maximumReachCells: shadowMaximumReachCells,
+        maximumHeightSteps: fieldMaximumHeight,
         bias: shadowMarchBiasSteps,
       });
 

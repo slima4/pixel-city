@@ -4,10 +4,8 @@ export const LIGHT_KIND_POINT = 0;
 export const LIGHT_KIND_SPOT = 1;
 export const LIGHT_KIND_DIRECTIONAL = 2;
 
-/** Ray-march sample budget; the loop bound must be a constant in GLSL ES 1.00. */
-export const SHADOW_MARCH_STEPS = 48;
-/** Per-step stride growth, so the budget covers both detail and long reach. */
-export const SHADOW_MARCH_GROWTH = 1.08;
+/** Cells the traversal may cross; the loop bound must be constant in GLSL ES 1.00. */
+export const SHADOW_MARCH_STEPS = 128;
 
 const fragment = `
 precision highp float;
@@ -32,35 +30,27 @@ uniform vec4 uProjectionConfig;
 uniform vec4 uFieldParams;
 uniform vec4 uFieldSize;
 
-// Height standing at a world point, in elevation steps, read from the
-// top-down occluder field.
-float occluderHeight(vec2 world) {
-  vec2 texel = (world - uFieldParams.xy) * uFieldParams.z;
-  vec2 uv = texel / uFieldSize.xy;
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-    return -1.0;
-  }
-  return floor(texture(uHeightField, uv).r * uFieldParams.w + 0.5);
-}
-
 /**
- * Marches from a lit surface toward the light through the occluder field.
- * Anything standing above the ray on the way blocks it, so a shadow lands on
- * whatever geometry is really in its path — a taller neighbour shades a roof,
- * and a building in front of the caster stays lit.
+ * Walks the occluder field cell by cell from a lit surface toward the light
+ * (Amanatides–Woo grid traversal) and reports whether anything stands above
+ * the ray on the way. Visiting every cell the ray crosses — rather than
+ * sampling at fixed distances — is what keeps the shadow edge clean: a march
+ * that steps over cells decides occlusion by where its samples happen to
+ * land, which saws the edge into teeth the width of a stride.
  */
 float shadowFactor(vec2 world, float height) {
-  float stepCells = uFieldSize.z;
+  float texelsPerCell = uFieldParams.z;
   float bias = uFieldSize.w;
+  float fieldMaxHeight = uProjectionConfig.w;
   vec2 direction;
   float slope;
-  float reach = uLightParams.x;
+  float reachCells;
   if (uLightPosition.w > 1.5) {
-    // Directional: parallel rays climbing at the sun's altitude. The ray can
-    // stop once it clears the tallest thing the world can hold.
+    // Directional: parallel rays climbing at the sun's altitude. Once the ray
+    // clears the tallest occluder in the field nothing can block it.
     direction = -uFaceShading.xy;
     slope = uSpotDirection.z;
-    reach = min(uProjectionConfig.w, uFieldParams.w / max(slope, 0.02));
+    reachCells = min(uFieldSize.z, (fieldMaxHeight - height) / max(slope, 0.02));
   } else {
     vec3 delta = vec3(uLightPosition.xy - world, uLightPosition.z - height);
     float horizontal = length(delta.xy);
@@ -69,30 +59,50 @@ float shadowFactor(vec2 world, float height) {
     }
     direction = delta.xy / horizontal;
     slope = delta.z / horizontal;
-    reach = min(reach, horizontal);
+    reachCells = min(uLightParams.x, horizontal);
+  }
+  if (reachCells <= 0.0) {
+    return 0.0;
   }
 
-  // The stride grows as the ray leaves the surface: near the receiver the
-  // samples must be fine enough to catch a neighbouring wall, but a long dawn
-  // shadow would otherwise run out of samples and end at a straight line
-  // drawn across the world.
-  float travelled = 0.0;
-  float stride = stepCells;
-  for (int index = 1; index <= ${SHADOW_MARCH_STEPS}; index += 1) {
-    travelled += stride;
-    stride *= ${SHADOW_MARCH_GROWTH.toFixed(2)};
-    if (travelled > reach) {
+  // Traversal runs in field-texel space, where a cell boundary is a unit step.
+  vec2 position = (world - uFieldParams.xy) * texelsPerCell;
+  vec2 cell = floor(position);
+  vec2 stepDirection = vec2(direction.x >= 0.0 ? 1.0 : -1.0, direction.y >= 0.0 ? 1.0 : -1.0);
+  vec2 inverseDirection = vec2(
+    abs(direction.x) < 0.000001 ? 1000000.0 : 1.0 / abs(direction.x),
+    abs(direction.y) < 0.000001 ? 1000000.0 : 1.0 / abs(direction.y)
+  );
+  // Distance along the ray to the first boundary crossing on each axis.
+  vec2 nextCrossing = vec2(
+    (direction.x >= 0.0 ? cell.x + 1.0 - position.x : position.x - cell.x) * inverseDirection.x,
+    (direction.y >= 0.0 ? cell.y + 1.0 - position.y : position.y - cell.y) * inverseDirection.y
+  );
+  float maximumTravel = reachCells * texelsPerCell;
+
+  for (int index = 0; index < ${SHADOW_MARCH_STEPS}; index += 1) {
+    float travelled;
+    if (nextCrossing.x < nextCrossing.y) {
+      travelled = nextCrossing.x;
+      nextCrossing.x += inverseDirection.x;
+      cell.x += stepDirection.x;
+    } else {
+      travelled = nextCrossing.y;
+      nextCrossing.y += inverseDirection.y;
+      cell.y += stepDirection.y;
+    }
+    if (travelled > maximumTravel) {
       break;
     }
-    float rayHeight = height + slope * travelled;
-    if (rayHeight > uFieldParams.w) {
-      // Above everything the world can contain: nothing left to hit.
+    float rayHeight = height + slope * (travelled / texelsPerCell);
+    if (rayHeight > fieldMaxHeight) {
       break;
     }
-    float occluder = occluderHeight(world + direction * travelled);
-    if (occluder < 0.0) {
+    vec2 uv = (cell + 0.5) / uFieldSize.xy;
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
       break;
     }
+    float occluder = floor(texture(uHeightField, uv).r * uFieldParams.w + 0.5);
     if (occluder > rayHeight + bias) {
       return 1.0;
     }
@@ -197,9 +207,10 @@ export interface LightApplyFieldSettings {
   readonly texelsPerCell: number;
   readonly widthTexels: number;
   readonly heightTexels: number;
-  readonly stepCells: number;
   /** Hard cap on how far a directional ray travels, in cells. */
   readonly maximumReachCells: number;
+  /** Tallest occluder in the field; a ray above it can stop early. */
+  readonly maximumHeightSteps: number;
   /** Slack in elevation steps that keeps a surface out of its own shadow. */
   readonly bias: number;
 }
@@ -291,13 +302,18 @@ export function setLightApplyField(
   const uniforms = filter.lightApplyUniforms.uniforms;
   const fieldParams = uniforms.uFieldParams as number[];
   uniforms.uFieldParams = [field.originX, field.originY, field.texelsPerCell, fieldParams[3] ?? 32];
-  uniforms.uFieldSize = [field.widthTexels, field.heightTexels, field.stepCells, field.bias];
+  uniforms.uFieldSize = [
+    field.widthTexels,
+    field.heightTexels,
+    field.maximumReachCells,
+    field.bias,
+  ];
   const projectionConfig = uniforms.uProjectionConfig as number[];
   uniforms.uProjectionConfig = [
     projectionConfig[0] ?? 64,
     projectionConfig[1] ?? 32,
     projectionConfig[2] ?? 16,
-    field.maximumReachCells,
+    field.maximumHeightSteps,
   ];
 }
 
