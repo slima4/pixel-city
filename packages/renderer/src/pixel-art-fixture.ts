@@ -142,17 +142,20 @@ function apartmentTower(
 }
 
 /**
- * A tight six-building block, two rows of three with no gap between the 2×2
- * footprints. Towers and stores alternate so every short roof sits beside a
- * tall wall: the case where cast shadows have to climb neighbouring geometry
- * and stay behind whatever is drawn in front of them.
+ * A six-building block, two terraces of three. Neighbours touch along +x so
+ * cast shadows still have to climb a wall standing right against them, but the
+ * terraces are a cell apart along +y, because a shadow needs open ground to
+ * fall on before it reaches the next building — with the terraces flush there
+ * was nowhere to see its shape, only where it crossed a facade.
+ *
+ * Towers and stores alternate so every short roof sits beside a tall wall.
  */
 function neighborhoodBlock(originX: number, originY: number): readonly GrayboxPlacement[] {
   const placements: GrayboxPlacement[] = [];
   for (let row = 0; row < 2; row += 1) {
     for (let column = 0; column < 3; column += 1) {
       const x = originX + column * 2;
-      const y = originY + row * 2;
+      const y = originY + row * 3;
       const id = `pixel-art.neighborhood.${row}.${column}`;
       placements.push(
         (row + column) % 2 === 0
@@ -213,11 +216,16 @@ function groundTiles(): readonly GrayboxPlacement[] {
   return [
     groundArea('pixel-art.ground.nw', 66, 71, 12, 7, false),
     groundArea('pixel-art.ground.ne', 80, 71, 6, 7, false),
-    groundArea('pixel-art.ground.sw', 66, 80, 12, 11, false),
-    groundArea('pixel-art.ground.se', 80, 80, 6, 11, false),
+    groundArea('pixel-art.ground.sw-upper', 66, 80, 12, 2, false),
+    groundArea('pixel-art.ground.se-upper', 80, 80, 6, 2, false),
+    groundArea('pixel-art.ground.sw-lower', 66, 83, 12, 8, false),
+    groundArea('pixel-art.ground.se-lower', 80, 83, 6, 8, false),
     groundArea('pixel-art.road.cross', 66, 78, 20, 2, true),
     groundArea('pixel-art.road.north', 78, 71, 2, 7, true),
-    groundArea('pixel-art.road.south', 78, 80, 2, 11, true),
+    groundArea('pixel-art.road.mid', 78, 80, 2, 2, true),
+    groundArea('pixel-art.road.south', 78, 83, 2, 8, true),
+    // The alley the two terraces stand either side of.
+    groundArea('pixel-art.road.alley', 66, 82, 20, 1, true),
   ];
 }
 
@@ -232,7 +240,7 @@ export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
         // Reserved foreground cells: keep the authored sprites clear of the
         // stress grid the debug scene draws behind them.
         cornerStore('pixel-art.corner-store', 71, 75),
-        apartmentTower('pixel-art.apartment-tower', 77, 75),
+        apartmentTower('pixel-art.apartment-tower', 75, 75),
         ...neighborhoodBlock(70, 80),
       ],
     },
