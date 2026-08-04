@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.awning-shop.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "building",
+  "defaultLayer": "structure",
+  "frame": { "atlasId": "prototype.pixelart.awning.v1", "regionId": "awning_shop" },
+  "heightFrame": { "atlasId": "prototype.pixelart.awning.v1.height", "regionId": "awning_shop" },
+  "emissiveFrame": {
+    "atlasId": "prototype.pixelart.awning.v1.emissive",
+    "regionId": "awning_shop"
+  },
+  "logicalSize": { "width": 128, "height": 120 },
+  "anchor": { "x": 63, "y": 83 },
+  "visualBounds": { "x": 3, "y": 2, "width": 121, "height": 114 },
+  "interactionBounds": { "x": 3, "y": 2, "width": 121, "height": 114 },
+  "footprint": [
+    { "x": 0, "y": 0, "occupancy": "solid" },
+    { "x": 1, "y": 0, "occupancy": "solid" },
+    { "x": 0, "y": 1, "occupancy": "solid" },
+    { "x": 1, "y": 1, "occupancy": "solid" }
+  ],
+  "orientations": ["ne"],
+  "mirrorSafe": false,
+  "variants": [],
+  "lighting": {
+    "castsShadow": true,
+    "shadowHeightSteps": 4,
+    "shadowMasses": [
+      {
+        "minX": 0.25,
+        "minY": 0.25,
+        "widthCells": 1.75,
+        "heightCells": 1.75,
+        "baseSteps": 0,
+        "heightSteps": 3.6
+      },
+      {
+        "minX": 0.125,
+        "minY": 0.125,
+        "widthCells": 1.875,
+        "heightCells": 1.875,
+        "baseSteps": 1.19,
+        "heightSteps": 0.25
+      }
+    ],
+    "emissive": { "color": "#ffb347", "intensity": 0.3 }
+  },
+  "tags": ["prototype", "pixel-art", "building"]
+}

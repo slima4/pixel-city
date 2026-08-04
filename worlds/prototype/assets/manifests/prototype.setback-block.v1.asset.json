@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.setback-block.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "building",
+  "defaultLayer": "structure",
+  "frame": {
+    "atlasId": "prototype.pixelart.setback.v1",
+    "regionId": "setback_block"
+  },
+  "heightFrame": {
+    "atlasId": "prototype.pixelart.setback.v1.height",
+    "regionId": "setback_block"
+  },
+  "emissiveFrame": {
+    "atlasId": "prototype.pixelart.setback.v1.emissive",
+    "regionId": "setback_block"
+  },
+  "logicalSize": {
+    "width": 360,
+    "height": 680
+  },
+  "anchor": {
+    "x": 177,
+    "y": 594
+  },
+  "visualBounds": {
+    "x": 20,
+    "y": 17,
+    "width": 320,
+    "height": 658
+  },
+  "interactionBounds": {
+    "x": 20,
+    "y": 17,
+    "width": 320,
+    "height": 658
+  },
+  "footprint": [
+    {
+      "x": 0,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "occupancy": "solid"
+    }
+  ],
+  "orientations": ["ne"],
+  "mirrorSafe": false,
+  "variants": [],
+  "lighting": {
+    "castsShadow": true,
+    "shadowHeightSteps": 36,
+    "shadowMasses": [
+      {
+        "minX": 0.078,
+        "minY": 0.078,
+        "widthCells": 4.844,
+        "heightCells": 4.844,
+        "baseSteps": 0.0,
+        "heightSteps": 14.81
+      },
+      {
+        "minX": 0.047,
+        "minY": 0.047,
+        "widthCells": 4.906,
+        "heightCells": 4.906,
+        "baseSteps": 14.01,
+        "heightSteps": 0.8
+      },
+      {
+        "minX": 0.524,
+        "minY": 0.524,
+        "widthCells": 3.953,
+        "heightCells": 3.953,
+        "baseSteps": 14.81,
+        "heightSteps": 9.5
+      },
+      {
+        "minX": 0.5,
+        "minY": 0.5,
+        "widthCells": 4.0,
+        "heightCells": 4.0,
+        "baseSteps": 23.51,
+        "heightSteps": 0.8
+      },
+      {
+        "minX": 1.086,
+        "minY": 1.086,
+        "widthCells": 2.828,
+        "heightCells": 2.828,
+        "baseSteps": 24.31,
+        "heightSteps": 6.56
+      },
+      {
+        "minX": 1.054,
+        "minY": 1.054,
+        "widthCells": 2.891,
+        "heightCells": 2.891,
+        "baseSteps": 30.07,
+        "heightSteps": 0.8
+      },
+      {
+        "minX": 2.227,
+        "minY": 2.227,
+        "widthCells": 0.547,
+        "heightCells": 0.547,
+        "baseSteps": 30.88,
+        "heightSteps": 5.0
+      }
+    ],
+    "emissive": {
+      "color": "#ffb347",
+      "intensity": 0.22
+    }
+  },
+  "tags": ["prototype", "pixel-art", "building", "tall"]
+}

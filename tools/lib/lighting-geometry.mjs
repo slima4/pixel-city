@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 export const ELEVATION_STEP_PIXELS = 16;
-export const MAX_HEIGHT_STEPS = 32;
+export const MAX_HEIGHT_STEPS = 64;
 export const TILE_WIDTH = 64;
 export const TILE_HEIGHT = 32;
 
@@ -23,6 +23,21 @@ export const BAKED_BUILDINGS = [
     assetId: 'prototype.apartment-tower.v1',
     atlasId: 'prototype.pixelart.tower.v1',
     label: 'apartment tower',
+  },
+  {
+    assetId: 'prototype.setback-block.v1',
+    atlasId: 'prototype.pixelart.setback.v1',
+    label: 'setback block',
+  },
+  {
+    assetId: 'prototype.awning-shop.v1',
+    atlasId: 'prototype.pixelart.awning.v1',
+    label: 'awning shop',
+  },
+  {
+    assetId: 'prototype.streetlamp.v1',
+    atlasId: 'prototype.pixelart.streetlamp.v1',
+    label: 'streetlamp',
   },
 ];
 

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.awning.v1.emissive",
+  "image": "prototype.pixelart.awning.v1.emissive.png",
+  "size": {
+    "width": 128,
+    "height": 120
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "awning_shop": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 128,
+        "height": 120
+      },
+      "logicalSize": {
+        "width": 128,
+        "height": 120
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

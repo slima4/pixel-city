@@ -90,6 +90,25 @@ for (const [index, y] of [72, 76, 80, 84, 88].entries()) {
   );
 }
 
+// The two new authored sprites, on open ground east and south of the block so
+// their shadows have somewhere to fall and nothing overlaps the terraces.
+placements.push(
+  {
+    id: 'pixel-art.setback-block',
+    assetId: 'prototype.setback-block.v1',
+    position: { x: 81, y: 71, z: 0 },
+    orientation: 'ne',
+    tags: ['debug-scene'],
+  },
+  {
+    id: 'pixel-art.awning-shop',
+    assetId: 'prototype.awning-shop.v1',
+    position: { x: 67, y: 86, z: 0 },
+    orientation: 'ne',
+    tags: ['debug-scene'],
+  },
+);
+
 for (let row = 0; row < neighborhood.rows; row += 1) {
   for (let column = 0; column < neighborhood.columns; column += 1) {
     placements.push({

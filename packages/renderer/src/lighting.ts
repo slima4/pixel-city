@@ -10,7 +10,7 @@ export const MAX_SHADOW_CASTING_LIGHTS = 8;
  * into the red channel of the height and shadow-ceiling textures as
  * `steps / MAX_LIGHTING_HEIGHT_STEPS`.
  */
-export const MAX_LIGHTING_HEIGHT_STEPS = 32;
+export const MAX_LIGHTING_HEIGHT_STEPS = 64;
 
 /** Encodes a world height in elevation steps as a red-channel color. */
 export function encodeHeightColor(heightSteps: number): number {

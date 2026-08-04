@@ -2,7 +2,7 @@
  * Generates lighting auxiliary maps for the pixel-art building sprites:
  *
  * - `<atlas>.height.png` — per-pixel surface data for the shadow receiver
- *   pass: R = world height in elevation steps (steps / 32 * 255), G = 255
+ *   pass: R = world height over MAX_HEIGHT_STEPS, G = 255
  *   (the renderer multiplies the owner tag in via sprite tint), B = face
  *   orientation (0 flat, 128 +x wall, 255 +y wall), A = art silhouette.
  * - `<atlas>.emissive.png` — window/door glow pixels extracted from the art,

@@ -49,7 +49,17 @@ describe a building differently.
 
 Resolution is `texelsPerCell` (4 by default, adjustable in the debug panel) and
 halves until the texture fits its texel cap, so a zoomed-out camera trades
-crispness for coverage rather than failing.
+crispness for coverage rather than failing. A mass thinner than a texel is drawn
+as a whole one, centred where it stands: at its true size it covers no pixel
+centre and vanishes, and a partly covered texel is worse still, because coverage
+scales the fill and the occluder reads shorter than it is. One texel is the
+thinnest shadow the field can draw.
+
+A mass may set `"occludes": false` to receive light without stopping it — lamp
+glass, railings, grilles. It still bakes into the height map at its real height,
+so the surface is lit correctly; it just never reaches the field. Without it a
+lamp whose head stands above its own bulb shadows the light it emits, and every
+ray converging on that light is a coin flip, which speckles the street.
 
 ### Apply pass — one light at a time
 
@@ -82,7 +92,8 @@ as thin bright lines.
 
 - 32 visible lights, 8 of them shadow-casting. Invalid snapshots throw rather
   than being silently clamped.
-- Heights encode against a 32-step ceiling.
+- Heights encode against a 64-step ceiling, so an eight-bit channel resolves
+  a quarter of an elevation step. A setback tower reaches 36.
 - Shadow reach is capped per frame; beyond it the field simply ends.
 
 ## Pixel-art rules
