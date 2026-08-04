@@ -117,6 +117,11 @@ export interface GrayboxChunk {
 export interface GrayboxShadowQuality {
   /** Field texels per world cell; 1 through 16. */
   readonly texelsPerCell: number;
+  /**
+   * How wide a shadow's penumbra grows per cell of distance from its caster.
+   * 0 keeps edges hard; contact stays sharp at any setting.
+   */
+  readonly softness: number;
 }
 
 export interface PickResult {

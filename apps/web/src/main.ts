@@ -144,7 +144,7 @@ const lightSettings = {
   ambient: { color: '#263451', intensity: 0.22 },
   quantizationBands: 6,
   // Occluder-field resolution as a power of two: 2 means 4 texels per cell.
-  shadow: { detail: 2 },
+  shadow: { detail: 2, softness: 0.12 },
 };
 let cycleRunning = false;
 let cycleTimeHours = 12;
@@ -184,6 +184,8 @@ function formatLightSetting(path: string, value: number): string {
       return value.toFixed(0);
     case 'shadow.detail':
       return `${2 ** value} / cell`;
+    case 'shadow.softness':
+      return value === 0 ? 'hard' : value.toFixed(2);
     case 'cursor.radiusCells':
     case 'cursor.heightCells':
       return value.toFixed(1);
@@ -449,6 +451,9 @@ try {
         case 'shadow.detail':
           input.value = String(lightSettings.shadow.detail);
           break;
+        case 'shadow.softness':
+          input.value = String(lightSettings.shadow.softness);
+          break;
         default:
           break;
       }
@@ -579,9 +584,17 @@ try {
       case 'quantizationBands':
         lightSettings.quantizationBands = Math.round(numeric);
         break;
-      case 'shadow.detail': {
-        lightSettings.shadow.detail = Math.round(numeric);
-        renderer.setShadowQuality({ texelsPerCell: 2 ** lightSettings.shadow.detail });
+      case 'shadow.detail':
+      case 'shadow.softness': {
+        if (settingPath === 'shadow.detail') {
+          lightSettings.shadow.detail = Math.round(numeric);
+        } else {
+          lightSettings.shadow.softness = numeric;
+        }
+        renderer.setShadowQuality({
+          texelsPerCell: 2 ** lightSettings.shadow.detail,
+          softness: lightSettings.shadow.softness,
+        });
         updateLightOutput(input);
         updateDebugLight();
         return;

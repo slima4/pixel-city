@@ -110,6 +110,7 @@ const diagonalCrossingsPerTexel = 1.42;
 // wall's ray steps out along its normal before the traversal starts.
 const shadowMarchBiasSteps = 0.75;
 const shadowNormalOffsetCells = 0.25;
+const defaultShadowSoftness = 0.12;
 // A dawn sun would otherwise throw shadows across the whole world.
 const shadowMaximumReachCells = 32;
 
@@ -431,6 +432,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   #heightFieldKey: string | undefined;
   #heightFieldMaximum = 0;
   #shadowTexelsPerCell = defaultShadowTexelsPerCell;
+  #shadowSoftness = defaultShadowSoftness;
   // Resolution actually granted after the texture cap, and the reach it buys.
   #shadowFieldTexelsPerCell = defaultShadowTexelsPerCell;
   #shadowReachCells = shadowMaximumReachCells;
@@ -599,11 +601,15 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   }
 
   setShadowQuality(quality: Readonly<GrayboxShadowQuality>): void {
-    const texelsPerCell = quality.texelsPerCell;
+    const { texelsPerCell, softness } = quality;
     if (!Number.isFinite(texelsPerCell) || texelsPerCell < 1 || texelsPerCell > 16) {
       throw new RangeError('Shadow field resolution must be between 1 and 16 texels per cell.');
     }
+    if (!Number.isFinite(softness) || softness < 0 || softness > 1) {
+      throw new RangeError('Shadow softness must be between 0 and 1.');
+    }
     this.#shadowTexelsPerCell = texelsPerCell;
+    this.#shadowSoftness = softness;
     this.#heightFieldKey = undefined;
     this.#redraw();
   }
@@ -1370,6 +1376,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         maximumHeightSteps: fieldMaximumHeight,
         bias: shadowMarchBiasSteps,
         normalOffsetCells: shadowNormalOffsetCells,
+        softness: this.#shadowSoftness,
       });
 
       const ambientColor = hexColorToRgb(this.#lighting.ambient.color);

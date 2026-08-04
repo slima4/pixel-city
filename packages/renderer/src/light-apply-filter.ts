@@ -37,25 +37,36 @@ uniform vec4 uShadowBias;
 
 /**
  * Walks the occluder field cell by cell from a lit surface toward the light
- * (Amanatides–Woo grid traversal) and reports whether anything stands above
- * the ray on the way. Visiting every cell the ray crosses — rather than
- * sampling at fixed distances — is what keeps the shadow edge clean: a march
- * that steps over cells decides occlusion by where its samples happen to
- * land, which saws the edge into teeth the width of a stride.
+ * (Amanatides–Woo grid traversal) and returns how much of the light it loses.
+ * Visiting every cell the ray crosses — rather than sampling at fixed
+ * distances — is what keeps the edge clean: a march that steps over cells
+ * decides occlusion by where its samples happen to land, which saws the edge
+ * into teeth the width of a stride.
+ *
+ * A ray that clears every occluder outright is fully lit and one that runs
+ * into geometry is fully shadowed, but a ray that only just skims a roofline
+ * lands in between, by how narrowly it passed and how far away that roofline
+ * was. Grazing the edge of a caster is exactly where a real shadow softens,
+ * so the penumbra widens with distance and stays sharp at contact — which
+ * also dissolves the field's own quantization into the gradient.
  */
 float shadowFactor(vec2 world, float height) {
   float texelsPerCell = uFieldParams.z;
   float bias = uShadowBias.y;
+  float penumbraScale = uShadowBias.z;
   float fieldMaxHeight = uProjectionConfig.w;
   vec2 direction;
   float slope;
   float reachCells;
   if (uLightPosition.w > 1.5) {
-    // Directional: parallel rays climbing at the sun's altitude. Once the ray
-    // clears the tallest occluder in the field nothing can block it.
+    // Directional: parallel rays climbing at the sun's altitude. A ray that
+    // has climbed past the tallest occluder can no longer be blocked, but it
+    // can still be caught by the penumbra while it is only just above one, so
+    // the clearance has to outgrow the penumbra before the walk can stop.
     direction = -uFaceShading.xy;
     slope = uSpotDirection.z;
-    reachCells = min(uFieldSize.z, (fieldMaxHeight - height) / max(slope, 0.02));
+    float escapeSlope = max(slope - penumbraScale, 0.02);
+    reachCells = min(uFieldSize.z, (fieldMaxHeight - height + bias) / escapeSlope);
   } else {
     vec3 delta = vec3(uLightPosition.xy - world, uLightPosition.z - height);
     float horizontal = length(delta.xy);
@@ -85,6 +96,7 @@ float shadowFactor(vec2 world, float height) {
   );
   float maximumTravel = reachCells * texelsPerCell;
 
+  float visibility = 1.0;
   for (int index = 0; index < ${SHADOW_MARCH_STEPS}; index += 1) {
     float travelled;
     if (nextCrossing.x < nextCrossing.y) {
@@ -99,8 +111,14 @@ float shadowFactor(vec2 world, float height) {
     if (travelled > maximumTravel) {
       break;
     }
-    float rayHeight = height + slope * (travelled / texelsPerCell);
-    if (rayHeight > fieldMaxHeight) {
+    float travelledCells = travelled / texelsPerCell;
+    float rayHeight = height + slope * travelledCells;
+    // Stop once nothing ahead can still darken this pixel. A ray above the
+    // tallest occluder can no longer be blocked outright, but while it is
+    // only just above one it can still be caught by the penumbra, so the
+    // headroom has to clear the penumbra's reach before the walk ends.
+    float headroom = rayHeight + bias - fieldMaxHeight;
+    if (headroom > 0.0 && headroom > penumbraScale * travelledCells) {
       break;
     }
     vec2 uv = (cell + 0.5) / uFieldSize.xy;
@@ -108,11 +126,15 @@ float shadowFactor(vec2 world, float height) {
       break;
     }
     float occluder = floor(texture(uHeightField, uv).r * uFieldParams.w + 0.5);
-    if (occluder > rayHeight + bias) {
+    float clearance = rayHeight + bias - occluder;
+    if (clearance <= 0.0) {
       return 1.0;
     }
+    if (penumbraScale > 0.0) {
+      visibility = min(visibility, clearance / (penumbraScale * max(travelledCells, 0.0001)));
+    }
   }
-  return 0.0;
+  return 1.0 - clamp(visibility, 0.0, 1.0);
 }
 
 void main() {
@@ -229,6 +251,8 @@ export interface LightApplyFieldSettings {
   readonly bias: number;
   /** Cells a wall's ray starts out along its normal, clearing its own column. */
   readonly normalOffsetCells: number;
+  /** Penumbra width per cell of distance; 0 keeps shadow edges hard. */
+  readonly softness: number;
 }
 
 /**
@@ -320,7 +344,7 @@ export function setLightApplyField(
   const fieldParams = uniforms.uFieldParams as number[];
   uniforms.uFieldParams = [field.originX, field.originY, field.texelsPerCell, fieldParams[3] ?? 32];
   uniforms.uFieldSize = [field.widthTexels, field.heightTexels, field.maximumReachCells, 0];
-  uniforms.uShadowBias = [field.normalOffsetCells, field.bias, 0, 0];
+  uniforms.uShadowBias = [field.normalOffsetCells, field.bias, field.softness, 0];
   const projectionConfig = uniforms.uProjectionConfig as number[];
   uniforms.uProjectionConfig = [
     projectionConfig[0] ?? 64,
