@@ -172,7 +172,7 @@ export interface GrayboxRenderStats {
   readonly estimatedTextureBytes: number;
   readonly activeLights: number;
   readonly shadowCastingLights: number;
-  readonly shadowPolygons: number;
+  readonly shadowCasters: number;
 }
 
 export interface GrayboxTextureRegion {

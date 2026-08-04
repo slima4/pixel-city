@@ -4,6 +4,11 @@ export const LIGHT_KIND_POINT = 0;
 export const LIGHT_KIND_SPOT = 1;
 export const LIGHT_KIND_DIRECTIONAL = 2;
 
+/** Ray-march sample budget; the loop bound must be a constant in GLSL ES 1.00. */
+export const SHADOW_MARCH_STEPS = 48;
+/** Per-step stride growth, so the budget covers both detail and long reach. */
+export const SHADOW_MARCH_GROWTH = 1.08;
+
 const fragment = `
 precision highp float;
 
@@ -11,7 +16,7 @@ in vec2 vTextureCoord;
 out vec4 finalColor;
 
 uniform sampler2D uTexture;
-uniform sampler2D uShadowCeiling;
+uniform sampler2D uHeightField;
 uniform sampler2D uHeightMap;
 uniform vec4 uInputSize;
 uniform vec4 uOutputFrame;
@@ -24,11 +29,80 @@ uniform vec4 uLightColor;
 uniform vec4 uSpotDirection;
 uniform vec4 uWorldFromMap;
 uniform vec4 uProjectionConfig;
+uniform vec4 uFieldParams;
+uniform vec4 uFieldSize;
+
+// Height standing at a world point, in elevation steps, read from the
+// top-down occluder field.
+float occluderHeight(vec2 world) {
+  vec2 texel = (world - uFieldParams.xy) * uFieldParams.z;
+  vec2 uv = texel / uFieldSize.xy;
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+    return -1.0;
+  }
+  return floor(texture(uHeightField, uv).r * uFieldParams.w + 0.5);
+}
+
+/**
+ * Marches from a lit surface toward the light through the occluder field.
+ * Anything standing above the ray on the way blocks it, so a shadow lands on
+ * whatever geometry is really in its path — a taller neighbour shades a roof,
+ * and a building in front of the caster stays lit.
+ */
+float shadowFactor(vec2 world, float height) {
+  float stepCells = uFieldSize.z;
+  float bias = uFieldSize.w;
+  vec2 direction;
+  float slope;
+  float reach = uLightParams.x;
+  if (uLightPosition.w > 1.5) {
+    // Directional: parallel rays climbing at the sun's altitude. The ray can
+    // stop once it clears the tallest thing the world can hold.
+    direction = -uFaceShading.xy;
+    slope = uSpotDirection.z;
+    reach = min(uProjectionConfig.w, uFieldParams.w / max(slope, 0.02));
+  } else {
+    vec3 delta = vec3(uLightPosition.xy - world, uLightPosition.z - height);
+    float horizontal = length(delta.xy);
+    if (horizontal < 0.0001) {
+      return 0.0;
+    }
+    direction = delta.xy / horizontal;
+    slope = delta.z / horizontal;
+    reach = min(reach, horizontal);
+  }
+
+  // The stride grows as the ray leaves the surface: near the receiver the
+  // samples must be fine enough to catch a neighbouring wall, but a long dawn
+  // shadow would otherwise run out of samples and end at a straight line
+  // drawn across the world.
+  float travelled = 0.0;
+  float stride = stepCells;
+  for (int index = 1; index <= ${SHADOW_MARCH_STEPS}; index += 1) {
+    travelled += stride;
+    stride *= ${SHADOW_MARCH_GROWTH.toFixed(2)};
+    if (travelled > reach) {
+      break;
+    }
+    float rayHeight = height + slope * travelled;
+    if (rayHeight > uFieldParams.w) {
+      // Above everything the world can contain: nothing left to hit.
+      break;
+    }
+    float occluder = occluderHeight(world + direction * travelled);
+    if (occluder < 0.0) {
+      break;
+    }
+    if (occluder > rayHeight + bias) {
+      return 1.0;
+    }
+  }
+  return 0.0;
+}
 
 void main() {
   vec2 mapPixel = vTextureCoord * uInputSize.xy + uOutputFrame.xy;
   vec2 mapPosition = mapPixel / uMapSize;
-  vec4 ceiling = texture(uShadowCeiling, mapPosition);
   vec4 surface = texture(uHeightMap, mapPosition);
   // Quantize to whole elevation steps before comparing so neither the shadow
   // test nor the unprojection can flicker between adjacent map rows.
@@ -68,22 +142,10 @@ void main() {
     }
   }
 
-  // Cast shadows: the ceiling texture stores how high the shadow reaches, and
-  // a wall only receives one when it faces the light that threw it.
-  bool selfOwned = abs(ceiling.g - surface.g) < 0.002;
-  float ceilingSteps = floor(ceiling.r * uShadowParams.y + 0.5);
-  float directionBits = floor(ceiling.b * 3.0 + 0.5);
-  bool travelXPositive = mod(directionBits, 2.0) >= 1.0;
-  bool travelYPositive = directionBits >= 2.0;
-  bool faceReceives = surface.b < 0.25
-    ? true
-    : surface.b < 0.75
-      ? !travelXPositive
-      : !travelYPositive;
-  float shadowed =
-    ceiling.a > 0.001 && !selfOwned && faceReceives && ceilingSteps > surfaceSteps
-      ? uShadowParams.x
-      : 0.0;
+  float shadowed = 0.0;
+  if (uShadowParams.x > 0.0 && contribution > 0.0) {
+    shadowed = shadowFactor(world, surfaceSteps) * uShadowParams.x;
+  }
 
   // Face shading: a wall turned away from the light keeps only part of its
   // contribution. Visible walls carry +x / +y normals in the blue channel.
@@ -122,24 +184,36 @@ export interface LightApplySettings {
   /** Ground-plane travel direction, normalized; directional lights only. */
   readonly travelX: number;
   readonly travelY: number;
+  /** Height a directional ray gains per cell travelled; sun altitude. */
+  readonly shadowSlope: number;
   readonly faceShadingStrength: number;
-  /** 0 disables the shadow test for lights that cast none. */
+  /** 0 disables the shadow march for lights that cast none. */
   readonly shadowStrength: number;
 }
 
+export interface LightApplyFieldSettings {
+  readonly originX: number;
+  readonly originY: number;
+  readonly texelsPerCell: number;
+  readonly widthTexels: number;
+  readonly heightTexels: number;
+  readonly stepCells: number;
+  /** Hard cap on how far a directional ray travels, in cells. */
+  readonly maximumReachCells: number;
+  /** Slack in elevation steps that keeps a surface out of its own shadow. */
+  readonly bias: number;
+}
+
 /**
- * Evaluates one light per screen pixel and attenuates it where a shadow falls.
- * The height map gives each pixel the elevation of the surface drawn there, so
- * the filter can unproject back to the world point and measure the real
- * distance to the light — walls, roofs, and ground all read the light from
- * where they actually stand rather than from the ground plane beneath them.
- * Shadow ceilings encode how high each shadow reaches, so shadows climb
- * neighbouring walls without leaking onto taller roofs. Both maps are owned by
- * the renderer and may be resized between frames; the filter keeps sampling
- * the same sources.
+ * Evaluates one light per screen pixel: unprojects the pixel through its
+ * height-map elevation to the world point actually drawn there, measures the
+ * real distance to the light, and marches the occluder field toward the light
+ * to decide whether anything blocks it. Both maps are owned by the renderer
+ * and may be resized between frames; the filter keeps sampling the same
+ * sources.
  */
 export function createLightApplyFilter(
-  shadowCeiling: TextureSource,
+  heightField: TextureSource,
   heightMap: TextureSource,
   maxHeightSteps: number,
 ): LightApplyFilter {
@@ -153,10 +227,12 @@ export function createLightApplyFilter(
     uSpotDirection: { value: [1, 0, 0, 0], type: 'vec4<f32>' },
     uWorldFromMap: { value: [1, 0, 1, 0], type: 'vec4<f32>' },
     uProjectionConfig: { value: [64, 32, 16, 0], type: 'vec4<f32>' },
+    uFieldParams: { value: [0, 0, 1, maxHeightSteps], type: 'vec4<f32>' },
+    uFieldSize: { value: [1, 1, 0.5, 0.5], type: 'vec4<f32>' },
   });
   const filter = Filter.from({
     gl: { vertex: defaultFilterVert, fragment },
-    resources: { lightApplyUniforms, uShadowCeiling: shadowCeiling, uHeightMap: heightMap },
+    resources: { lightApplyUniforms, uHeightField: heightField, uHeightMap: heightMap },
     resolution: 'inherit',
     antialias: 'off',
   }) as LightApplyFilter;
@@ -208,6 +284,23 @@ export function setLightApplyProjection(
   ];
 }
 
+export function setLightApplyField(
+  filter: LightApplyFilter,
+  field: Readonly<LightApplyFieldSettings>,
+): void {
+  const uniforms = filter.lightApplyUniforms.uniforms;
+  const fieldParams = uniforms.uFieldParams as number[];
+  uniforms.uFieldParams = [field.originX, field.originY, field.texelsPerCell, fieldParams[3] ?? 32];
+  uniforms.uFieldSize = [field.widthTexels, field.heightTexels, field.stepCells, field.bias];
+  const projectionConfig = uniforms.uProjectionConfig as number[];
+  uniforms.uProjectionConfig = [
+    projectionConfig[0] ?? 64,
+    projectionConfig[1] ?? 32,
+    projectionConfig[2] ?? 16,
+    field.maximumReachCells,
+  ];
+}
+
 export function setLightApplyLight(filter: LightApplyFilter, light: LightApplySettings): void {
   const uniforms = filter.lightApplyUniforms.uniforms;
   uniforms.uLightPosition = [light.x, light.y, light.z, light.kind];
@@ -218,7 +311,7 @@ export function setLightApplyLight(filter: LightApplyFilter, light: LightApplySe
     light.cosHalfCone,
   ];
   uniforms.uLightColor = [light.color[0], light.color[1], light.color[2], 1];
-  uniforms.uSpotDirection = [light.directionX, light.directionY, 0, 0];
+  uniforms.uSpotDirection = [light.directionX, light.directionY, light.shadowSlope, 0];
   uniforms.uFaceShading = [
     light.travelX,
     light.travelY,

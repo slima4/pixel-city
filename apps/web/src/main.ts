@@ -115,7 +115,7 @@ let renderStats: GrayboxRenderStats = {
   estimatedTextureBytes: 0,
   activeLights: 0,
   shadowCastingLights: 0,
-  shadowPolygons: 0,
+  shadowCasters: 0,
 };
 let interactiveLighting: GrayboxLightingState | undefined;
 let baseFixtureLights: readonly GrayboxDynamicLight[] = [];
@@ -219,8 +219,8 @@ function updateDebugLight(): void {
     'lights',
     `${renderStats.activeLights} active · ${renderStats.shadowCastingLights} casting shadows`,
   );
-  setLightValue('shadows', `${renderStats.shadowPolygons} polygons`);
-  debugLightStatus.textContent = `${renderStats.activeLights} lights · ${renderStats.shadowPolygons} shadow polys`;
+  setLightValue('shadows', `${renderStats.shadowCasters} casters`);
+  debugLightStatus.textContent = `${renderStats.activeLights} lights · ${renderStats.shadowCasters} shadow casters`;
 }
 
 function updateDebugScene(): void {
@@ -265,7 +265,7 @@ function updateDebugScene(): void {
   setDebugValue('memory', `${textureKiB.toFixed(1)} KiB · ${renderStats.textureAtlases} atlases`);
   setDebugValue(
     'lighting',
-    `${renderStats.activeLights} active · ${renderStats.shadowCastingLights} shadow · ${renderStats.shadowPolygons} polygons${interactiveLighting === undefined ? '' : ` · cursor x ${interactiveLighting.lights[0]?.position.x.toFixed(1) ?? '—'} y ${interactiveLighting.lights[0]?.position.y.toFixed(1) ?? '—'}`}`,
+    `${renderStats.activeLights} active · ${renderStats.shadowCastingLights} shadow · ${renderStats.shadowCasters} casters${interactiveLighting === undefined ? '' : ` · cursor x ${interactiveLighting.lights[0]?.position.x.toFixed(1) ?? '—'} y ${interactiveLighting.lights[0]?.position.y.toFixed(1) ?? '—'}`}`,
   );
   setDebugValue('redraw', `${renderStats.redrawDurationMs.toFixed(2)} ms`);
   setDebugValue('overlays', enabledOverlays.length > 0 ? enabledOverlays.join(', ') : 'none');
@@ -280,7 +280,7 @@ function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void 
     const textureKiB = renderStats.estimatedTextureBytes / 1024;
     const lightingStatus =
       renderStats.activeLights > 0
-        ? ` · ${renderStats.activeLights} lights · ${renderStats.shadowPolygons} shadows`
+        ? ` · ${renderStats.activeLights} lights · ${renderStats.shadowCasters} casters`
         : '';
     status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${fixtureLabel} ${renderStats.visiblePlacements.toLocaleString()}/${denseObjectCount.toLocaleString()} visible · ${renderStats.texturedPlacements.toLocaleString()} textured · ${textureKiB.toFixed(0)} KiB${lightingStatus} · ${renderStats.redrawDurationMs.toFixed(1)} ms`;
     return;

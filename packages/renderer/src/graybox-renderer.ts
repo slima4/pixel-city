@@ -3,6 +3,7 @@ import {
   createIsometricProjection,
   type Point2D,
   type ViewportSize,
+  viewportToWorld,
   WORLD_CHUNK_SIZE_CELLS,
   WORLD_PROJECTION_CONFIG,
   type WorldPoint,
@@ -43,26 +44,24 @@ import type {
   PickResult,
 } from './graybox-contracts.js';
 import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './graybox-contracts.js';
+import { heightFieldBounds } from './height-field.js';
 import {
   createLightApplyFilter,
   LIGHT_KIND_DIRECTIONAL,
   LIGHT_KIND_POINT,
   LIGHT_KIND_SPOT,
   type LightApplyFilter,
+  setLightApplyField,
   setLightApplyLight,
   setLightApplyMapSize,
   setLightApplyProjection,
 } from './light-apply-filter.js';
 import {
-  convexHull,
   emissiveDayNightFactor,
-  encodeCeilingColor,
+  encodeHeightColor,
   encodeSurfaceColor,
   lightWorldPolygon,
   MAX_LIGHTING_HEIGHT_STEPS,
-  shadowProjection,
-  shadowSlicePoints,
-  shadowWorldPoints,
   validateLightingState,
 } from './lighting.js';
 import {
@@ -97,6 +96,17 @@ const cullingPaddingPixels = 64;
 const faceShadingStrength = 0.35;
 // Portion of a light a cast shadow removes where it covers a surface.
 const shadowStrength = 0.85;
+// Occluder field: world cells of padding beyond the view, so a caster just
+// off screen still throws its shadow into it; texels per cell; texture cap.
+const heightFieldMarginCells = 56;
+const heightFieldTexelsPerCell = 4;
+const heightFieldMaximumTexels = 1024;
+// Ray march: cells per sample, and the slack that keeps a surface out of its
+// own column's shadow.
+const shadowMarchStepCells = 0.4;
+const shadowMarchBiasSteps = 0.75;
+// A dawn sun would otherwise throw shadows across the whole world.
+const shadowMaximumReachCells = 48;
 
 // Layers that read as flat surfaces: they stay at ground height in the
 // shadow-receiver height map so shadows can fall across them.
@@ -136,7 +146,6 @@ interface SceneFrame {
   readonly placements: readonly PlacementGeometry[];
   readonly orderedGeometries: readonly PlacementGeometry[];
   readonly emissiveGeometries: readonly PlacementGeometry[];
-  readonly placementOwnerIds: ReadonlyMap<string, number>;
   readonly hitTargets: readonly GrayboxHitTarget[];
   readonly sourcePlacements: number;
   readonly texturedPlacements: number;
@@ -401,7 +410,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #contactShadows = new Graphics();
   readonly #content = new Container();
   readonly #lightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
-  readonly #lightShadowMaskTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
+  readonly #heightFieldTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #heightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #heightMapRoot = new Container();
   readonly #heightGraphicsPool = new Map<string, Graphics>();
@@ -412,10 +421,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #lightMapRoot = new Container();
   readonly #lightMapBase = new Graphics();
   readonly #lightMapAdditive = new Graphics();
-  readonly #lightShadowCeiling = new Graphics();
+  readonly #heightFieldRoot = new Container();
+  readonly #heightFieldOccluders = new Graphics();
+  #heightFieldKey: string | undefined;
   readonly #lightQuadRoot = new Container();
   readonly #lightQuad = new Sprite(Texture.WHITE);
-  readonly #lightShadowMaskRoot = new Container();
+
   readonly #compositeFilter: LightingCompositeFilter;
   readonly #lightApplyFilter: LightApplyFilter;
   readonly #debug = new Graphics();
@@ -449,7 +460,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     estimatedTextureBytes: 0,
     activeLights: 0,
     shadowCastingLights: 0,
-    shadowPolygons: 0,
+    shadowCasters: 0,
   };
   #textureRevision = 0;
   #desiredTextureBundleIds = new Set<string>();
@@ -482,13 +493,13 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     // per light then runs the apply filter, which evaluates that light for
     // every pixel against the height map and darkens it under the ceiling.
     this.#lightApplyFilter = createLightApplyFilter(
-      this.#lightShadowMaskTexture.source,
+      this.#heightFieldTexture.source,
       this.#heightMapTexture.source,
       MAX_LIGHTING_HEIGHT_STEPS,
     );
     this.#lightQuad.filters = [this.#lightApplyFilter];
     this.#lightQuadRoot.addChild(this.#lightQuad);
-    this.#lightShadowMaskRoot.addChild(this.#lightShadowCeiling);
+    this.#heightFieldRoot.addChild(this.#heightFieldOccluders);
     this.#compositeFilter = createLightingCompositeFilter(this.#lightMapTexture.source);
 
     this.#app.renderer.on('resize', () => {
@@ -765,7 +776,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       estimatedTextureBytes,
       activeLights: lighting.activeLights,
       shadowCastingLights: lighting.shadowCastingLights,
-      shadowPolygons: lighting.shadowPolygons,
+      shadowCasters: lighting.shadowCasters,
     };
     for (const listener of this.#statsListeners) {
       listener(this.#stats);
@@ -1168,22 +1179,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         .stroke({ color: '#f6c453', alpha: 0.95, width: 2 });
     }
 
-    // Stable per-frame owner tags let the shadow shader skip a caster's own
-    // pixels instead of per-caster inverse masks.
-    const placementOwnerIds = new Map<string, number>();
-    let ownerIndex = 0;
-    for (const { placement } of orderedGeometries.values()) {
-      placementOwnerIds.set(placement.id, (ownerIndex % 254) + 1);
-      ownerIndex += 1;
-    }
-
     return {
       placements,
       orderedGeometries: [...orderedGeometries.values()],
       emissiveGeometries: placements.filter(
         ({ placement }) => (placement.lighting?.emissive?.intensity ?? 0) > 0,
       ),
-      placementOwnerIds,
       hitTargets,
       sourcePlacements: sourcePlacementCount,
       texturedPlacements: texturedPlacementIds.size,
@@ -1197,9 +1198,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   ): {
     readonly activeLights: number;
     readonly shadowCastingLights: number;
-    readonly shadowPolygons: number;
+    readonly shadowCasters: number;
   } {
-    const { placements, emissiveGeometries, orderedGeometries, placementOwnerIds } = frame;
+    const { placements, emissiveGeometries, orderedGeometries } = frame;
     this.#lightMapBase.clear();
     this.#lightMapAdditive.clear();
     this.#lightDebug.clear();
@@ -1225,7 +1226,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       activeLights.length > 0 ||
       emissiveGeometries.length > 0;
 
-    let shadowPolygons = 0;
+    let shadowCasters = 0;
     if (lightingActive) {
       // One light-map texel per art pixel keeps quantized falloff edges chunky.
       const artScale = Math.max(1, this.#camera.zoom);
@@ -1236,11 +1237,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         this.#lightMapTexture.height !== lightMapHeight
       ) {
         this.#lightMapTexture.resize(lightMapWidth, lightMapHeight);
-        this.#lightShadowMaskTexture.resize(lightMapWidth, lightMapHeight);
         this.#heightMapTexture.resize(lightMapWidth, lightMapHeight);
       }
       this.#lightMapRoot.scale.set(1 / artScale);
-      this.#lightShadowMaskRoot.scale.set(1 / artScale);
       this.#heightMapRoot.scale.set(1 / artScale);
       this.#lightQuad.width = lightMapWidth;
       this.#lightQuad.height = lightMapHeight;
@@ -1258,6 +1257,79 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         WORLD_PROJECTION_CONFIG.tileHeightPixels,
         WORLD_PROJECTION_CONFIG.elevationStepPixels,
       );
+
+      // Top-down occluder field: every shadow caster stamps its footprint at
+      // its own height, so the apply filter can march a ray toward each light
+      // and let real geometry block it. Rebuilds with the camera and the
+      // chunks, never with the lights.
+      const fieldBounds = heightFieldBounds(
+        [
+          { x: 0, y: 0 },
+          { x: viewport.width, y: 0 },
+          { x: viewport.width, y: viewport.height },
+          { x: 0, y: viewport.height },
+        ].map((corner) => viewportToWorld(corner, 0, this.#camera, viewport, projection)),
+        heightFieldMarginCells,
+        heightFieldTexelsPerCell,
+        heightFieldMaximumTexels,
+      );
+      const fieldKey = `${fieldBounds.originX}:${fieldBounds.originY}:${fieldBounds.widthTexels}:${fieldBounds.heightTexels}:${fieldBounds.texelsPerCell}:${this.#chunkRevision}`;
+      if (this.#heightFieldKey !== fieldKey) {
+        this.#heightFieldKey = fieldKey;
+        if (
+          this.#heightFieldTexture.width !== fieldBounds.widthTexels ||
+          this.#heightFieldTexture.height !== fieldBounds.heightTexels
+        ) {
+          this.#heightFieldTexture.resize(fieldBounds.widthTexels, fieldBounds.heightTexels);
+        }
+        // Taller occluders last: overlapping stamps keep the highest, which is
+        // what a heightfield means.
+        const occluders = placements
+          .filter(
+            ({ placement }) =>
+              placement.lighting?.castsShadow === true &&
+              placement.lighting.shadowHeightSteps !== undefined,
+          )
+          .map(({ placement }) => ({
+            placement,
+            height: placement.position.z + (placement.lighting?.shadowHeightSteps ?? 0),
+          }))
+          .toSorted((left, right) => left.height - right.height);
+        shadowCasters = occluders.length;
+        this.#heightFieldOccluders.clear();
+        for (const { placement, height } of occluders) {
+          const color = encodeHeightColor(height);
+          for (const cell of placement.footprint) {
+            this.#heightFieldOccluders
+              .rect(
+                (placement.position.x + cell.x - fieldBounds.originX) * fieldBounds.texelsPerCell,
+                (placement.position.y + cell.y - fieldBounds.originY) * fieldBounds.texelsPerCell,
+                fieldBounds.texelsPerCell,
+                fieldBounds.texelsPerCell,
+              )
+              .fill({ color });
+          }
+        }
+        this.#app.renderer.render({
+          container: this.#heightFieldRoot,
+          target: this.#heightFieldTexture,
+          clear: true,
+        });
+      } else {
+        shadowCasters = placements.filter(
+          ({ placement }) => placement.lighting?.castsShadow === true,
+        ).length;
+      }
+      setLightApplyField(this.#lightApplyFilter, {
+        originX: fieldBounds.originX,
+        originY: fieldBounds.originY,
+        texelsPerCell: fieldBounds.texelsPerCell,
+        widthTexels: fieldBounds.widthTexels,
+        heightTexels: fieldBounds.heightTexels,
+        stepCells: shadowMarchStepCells,
+        maximumReachCells: shadowMaximumReachCells,
+        bias: shadowMarchBiasSteps,
+      });
 
       const ambientColor = hexColorToRgb(this.#lighting.ambient.color);
       this.#lightMapBase.rect(0, 0, viewport.width, viewport.height).fill({
@@ -1337,7 +1409,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             continue;
           }
           usedHeightIds.add(placement.id);
-          const ownerId = placementOwnerIds.get(placement.id) ?? 255;
           const heightRegion =
             placement.heightFrame === undefined
               ? undefined
@@ -1355,9 +1426,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
               placement.anchor.y / placement.logicalSize.height,
             );
             sprite.scale.set(this.#camera.zoom / heightRegion.pixelRatio);
-            // The authored map stores G = 255; tinting green by the owner tag
-            // multiplies the tag into the channel without touching R or B.
-            sprite.tint = 0xff00ff | (ownerId << 8);
             this.#heightMapRoot.addChild(sprite);
             continue;
           }
@@ -1385,13 +1453,13 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             const slabHeight = blockOrigin.z + step + 1;
             graphics
               .poly(polygonPoints([lower[1], lower[2], upper[2], upper[1]]))
-              .fill({ color: encodeSurfaceColor(slabHeight, ownerId, 'wallX') })
+              .fill({ color: encodeSurfaceColor(slabHeight, 'wallX') })
               .poly(polygonPoints([lower[2], lower[3], upper[3], upper[2]]))
-              .fill({ color: encodeSurfaceColor(slabHeight, ownerId, 'wallY') });
+              .fill({ color: encodeSurfaceColor(slabHeight, 'wallY') });
             lower = upper;
           }
           graphics.poly(polygonPoints(top)).fill({
-            color: encodeSurfaceColor(blockOrigin.z + style.heightSteps, ownerId, 'flat'),
+            color: encodeSurfaceColor(blockOrigin.z + style.heightSteps, 'flat'),
           });
           this.#heightMapRoot.addChild(graphics);
         }
@@ -1414,158 +1482,39 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         });
       }
 
-      // Each light is evaluated per pixel against the height map, alone, so
-      // its own shadow ceiling attenuates only its contribution before the
-      // result is added to the accumulated light map.
+      // Every light is evaluated per pixel against the height map and the
+      // occluder field, alone, before being added to the accumulated map.
       for (const { light } of activeLights) {
-        // Spot cones keep the polygon test; point lights use the exact radius,
-        // since the inscribed influence polygon undershoots the circle near
-        // chord midpoints and casters at the rim would pop their shadows.
-        const spotInfluence =
-          light.kind === 'spot'
-            ? lightWorldPolygon(light).map(({ x, y }) => ({ x, y }))
-            : undefined;
-        const ceilingSlices: { ceiling: number; color: number; points: number[] }[] = [];
-        for (const { placement } of light.castsShadows ? placements : []) {
-          const material = placement.lighting;
-          if (material?.castsShadow !== true || material.shadowHeightSteps === undefined) {
-            continue;
-          }
-          const centroid = footprintCentroid(placement);
-          const withinInfluence =
-            light.kind === 'directional'
-              ? true
-              : spotInfluence === undefined
-                ? Math.hypot(centroid.x - light.position.x, centroid.y - light.position.y) <=
-                  light.radiusCells
-                : pointInPolygon(centroid, spotInfluence);
-          if (!withinInfluence) {
-            continue;
-          }
-          const shadow = convexHull(
-            shadowWorldPoints(
-              placement.position,
-              placement.footprint,
-              material.shadowHeightSteps,
-              light,
-            ).map((point) => worldToViewport(point, this.#camera, viewport, projection)),
-          );
-          if (!polygonIntersectsViewport(shadow, viewport, cullingPaddingPixels)) {
-            continue;
-          }
-          shadowPolygons += 1;
-          // Fallback 255 is never assigned as a surface owner (tags cycle
-          // 1-254, ground is 0), so a missing entry can never make the
-          // shader treat ground or another building as this caster's own
-          // pixels and drop the shadow.
-          const ownerId = placementOwnerIds.get(placement.id) ?? 255;
-          // The hull carries a sloped "shadow ceiling": caster-top height at
-          // the base falling to ground at the tip, quantized to one slab per
-          // elevation step and drawn as flat fills — gradients would upload
-          // a texture per animated frame. The apply filter darkens a pixel
-          // only when this ceiling is above the surface height there and the
-          // surface is not the caster itself.
-          const vector = shadowProjection(
-            placement.position,
-            placement.footprint,
-            material.shadowHeightSteps,
-            light,
-          );
-          const ceilingFrom = worldToViewport(
-            { x: vector.center.x, y: vector.center.y, z: placement.position.z },
+        if (this.#debugOverlays.lightVectors && light.kind !== 'directional') {
+          const ground = worldToViewport(
+            { x: light.position.x, y: light.position.y, z: 0 },
             this.#camera,
             viewport,
             projection,
           );
-          const ceilingTip = worldToViewport(
-            {
-              x: vector.center.x + vector.directionX * vector.lengthCells,
-              y: vector.center.y + vector.directionY * vector.lengthCells,
-              z: placement.position.z,
-            },
-            this.#camera,
-            viewport,
-            projection,
-          );
-          const sliceCount = Math.max(1, Math.min(8, Math.round(material.shadowHeightSteps)));
-          for (let slice = 0; slice < sliceCount; slice += 1) {
-            const ceilingSteps =
-              placement.position.z + material.shadowHeightSteps * (1 - slice / sliceCount);
-            const slicePolygon = convexHull(
-              shadowSlicePoints(
-                placement.position,
-                placement.footprint,
-                vector.directionX,
-                vector.directionY,
-                (vector.lengthCells * slice) / sliceCount,
-                (vector.lengthCells * (slice + 1)) / sliceCount,
-              ).map((point) => worldToViewport(point, this.#camera, viewport, projection)),
-            );
-            ceilingSlices.push({
-              ceiling: ceilingSteps,
-              color: encodeCeilingColor(
-                ceilingSteps,
-                ownerId,
-                vector.directionX,
-                vector.directionY,
-              ),
-              points: polygonPoints(slicePolygon),
-            });
-          }
-          if (this.#debugOverlays.lighting) {
-            this.#lightDebug
-              .poly(polygonPoints(shadow))
-              .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
-          }
-          if (this.#debugOverlays.lightVectors) {
-            const from = ceilingFrom;
-            const to = ceilingTip;
-            const angle = Math.atan2(to.y - from.y, to.x - from.x);
-            const headLength = 6;
-            if (light.kind !== 'directional') {
-              // Ground point, matching the influence polygon: shadow direction
-              // comes from the light's x/y, not its elevation.
-              const lightCenter = worldToViewport(
-                { x: light.position.x, y: light.position.y, z: 0 },
-                this.#camera,
-                viewport,
-                projection,
-              );
-              this.#lightDebug
-                .moveTo(lightCenter.x, lightCenter.y)
-                .lineTo(from.x, from.y)
-                .stroke({ color: light.color, alpha: 0.3, width: 1 });
+          for (const { placement } of placements) {
+            if (placement.lighting?.castsShadow !== true) {
+              continue;
             }
+            const centroid = footprintCentroid(placement);
+            if (
+              Math.hypot(centroid.x - light.position.x, centroid.y - light.position.y) >
+              light.radiusCells
+            ) {
+              continue;
+            }
+            const caster = worldToViewport(
+              { x: centroid.x, y: centroid.y, z: placement.position.z },
+              this.#camera,
+              viewport,
+              projection,
+            );
             this.#lightDebug
-              .moveTo(from.x, from.y)
-              .lineTo(to.x, to.y)
-              .moveTo(to.x, to.y)
-              .lineTo(
-                to.x - Math.cos(angle - Math.PI / 6) * headLength,
-                to.y - Math.sin(angle - Math.PI / 6) * headLength,
-              )
-              .moveTo(to.x, to.y)
-              .lineTo(
-                to.x - Math.cos(angle + Math.PI / 6) * headLength,
-                to.y - Math.sin(angle + Math.PI / 6) * headLength,
-              )
-              .stroke({ color: '#f6c453', alpha: 0.9, width: 1.5 });
+              .moveTo(ground.x, ground.y)
+              .lineTo(caster.x, caster.y)
+              .stroke({ color: light.color, alpha: 0.3, width: 1 });
           }
         }
-        // Overlapping hulls must combine as MAX ceiling: drawing every slice
-        // sorted by ascending ceiling with normal blending leaves the highest
-        // ceiling on top wherever hulls overlap; additive blending would sum
-        // ceilings and over-shadow walls under crossing shadows.
-        ceilingSlices.sort((left, right) => left.ceiling - right.ceiling);
-        this.#lightShadowCeiling.clear();
-        for (const slice of ceilingSlices) {
-          this.#lightShadowCeiling.poly(slice.points).fill({ color: slice.color });
-        }
-        this.#app.renderer.render({
-          container: this.#lightShadowMaskRoot,
-          target: this.#lightShadowMaskTexture,
-          clear: true,
-        });
 
         const direction = light.direction ?? { x: Math.SQRT1_2, y: Math.SQRT1_2 };
         const magnitude = Math.hypot(direction.x, direction.y) || 1;
@@ -1587,6 +1536,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           directionX: direction.x / magnitude,
           directionY: direction.y / magnitude,
           cosHalfCone: Math.cos((((light.coneAngleDegrees ?? 60) / 2) * Math.PI) / 180),
+          // Sun altitude as a slope: how much height a ray gains per cell.
+          shadowSlope:
+            light.kind === 'directional'
+              ? Math.tan((Math.max(1, light.elevationDegrees ?? 45) * Math.PI) / 180)
+              : 0,
           travelX: light.kind === 'directional' ? direction.x / magnitude : 0,
           travelY: light.kind === 'directional' ? direction.y / magnitude : 0,
           faceShadingStrength,
@@ -1643,7 +1597,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     return {
       activeLights: activeLights.length,
       shadowCastingLights: shadowLights.length,
-      shadowPolygons,
+      shadowCasters,
     };
   }
 }

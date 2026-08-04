@@ -35,9 +35,7 @@ export {
   type GrayboxRenderer,
 } from './graybox-renderer.js';
 export {
-  convexHull,
   emissiveDayNightFactor,
-  encodeCeilingColor,
   encodeHeightColor,
   encodeSurfaceColor,
   type LightingSurfaceFace,
@@ -45,10 +43,6 @@ export {
   MAX_LIGHTING_HEIGHT_STEPS,
   MAX_SHADOW_CASTING_LIGHTS,
   MAX_VISIBLE_LIGHTS,
-  type ShadowProjection,
-  shadowProjection,
-  shadowSlicePoints,
-  shadowWorldPoints,
   validateLightingState,
 } from './lighting.js';
 export {

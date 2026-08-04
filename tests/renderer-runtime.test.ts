@@ -8,16 +8,13 @@ import {
 } from '../packages/renderer/src/culling.js';
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
+import { heightFieldBounds } from '../packages/renderer/src/height-field.js';
 import {
-  convexHull,
   emissiveDayNightFactor,
-  encodeCeilingColor,
   encodeHeightColor,
   encodeSurfaceColor,
   lightWorldPolygon,
   MAX_LIGHTING_HEIGHT_STEPS,
-  shadowSlicePoints,
-  shadowWorldPoints,
   validateLightingState,
 } from '../packages/renderer/src/lighting.js';
 import {
@@ -252,34 +249,42 @@ describe('renderer runtime rules', () => {
     expect(emissiveDayNightFactor(0.32)).toBeCloseTo(0.5, 5);
   });
 
-  it('encodes heights and owner tags into shadow-map channels', () => {
+  it('encodes heights and face orientation into height-map channels', () => {
     expect(encodeHeightColor(0)).toBe(0x000000);
     expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS)).toBe(0xff0000);
     expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS / 2)).toBe(0x800000);
     expect(encodeHeightColor(MAX_LIGHTING_HEIGHT_STEPS * 4)).toBe(0xff0000);
-    expect(encodeSurfaceColor(MAX_LIGHTING_HEIGHT_STEPS, 7, 'flat')).toBe(0xff0700);
-    expect(encodeSurfaceColor(MAX_LIGHTING_HEIGHT_STEPS, 7, 'wallX')).toBe(0xff0780);
-    expect(encodeSurfaceColor(0, 255, 'wallY')).toBe(0x00ffff);
-    expect(encodeCeilingColor(MAX_LIGHTING_HEIGHT_STEPS, 7, -1, -1)).toBe(0xff0700);
-    expect(encodeCeilingColor(MAX_LIGHTING_HEIGHT_STEPS, 7, 1, -0.5)).toBe(0xff0755);
-    expect(encodeCeilingColor(MAX_LIGHTING_HEIGHT_STEPS, 7, -0.5, 1)).toBe(0xff07aa);
-    expect(encodeCeilingColor(MAX_LIGHTING_HEIGHT_STEPS, 7, 0.5, 0.5)).toBe(0xff07ff);
+    expect(encodeSurfaceColor(MAX_LIGHTING_HEIGHT_STEPS, 'flat')).toBe(0xff0000);
+    expect(encodeSurfaceColor(MAX_LIGHTING_HEIGHT_STEPS, 'wallX')).toBe(0xff0080);
+    expect(encodeSurfaceColor(0, 'wallY')).toBe(0x0000ff);
   });
 
-  it('sweeps footprint corners between two shadow slice distances', () => {
-    const points = shadowSlicePoints(
-      { x: 10, y: 5, z: 0 },
-      [{ x: 0, y: 0, occupancy: 'solid' }],
-      1,
+  it('fits the occluder field around the view with shadow-reach padding', () => {
+    const corners = [
+      { x: 10, y: 10 },
+      { x: 30, y: 10 },
+      { x: 30, y: 26 },
+      { x: 10, y: 26 },
+    ];
+    const bounds = heightFieldBounds(corners, 4, 4, 1024);
+    expect(bounds).toMatchObject({ originX: 6, originY: 6, widthCells: 28, heightCells: 24 });
+    expect(bounds.widthTexels).toBe(112);
+    expect(bounds.heightTexels).toBe(96);
+
+    // Resolution halves rather than letting the texture grow past the cap.
+    const wide = heightFieldBounds(
+      [
+        { x: 0, y: 0 },
+        { x: 600, y: 400 },
+      ],
       0,
-      1,
-      3,
+      4,
+      1024,
     );
-    expect(points).toHaveLength(8);
-    const xs = points.map(({ x }) => x);
-    expect(Math.min(...xs)).toBe(11);
-    expect(Math.max(...xs)).toBe(14);
-    expect(points.every(({ y }) => y === 5 || y === 6)).toBe(true);
+    expect(wide.texelsPerCell).toBe(1);
+    expect(wide.widthTexels).toBe(600);
+    expect(() => heightFieldBounds([], 4, 4, 1024)).toThrow(RangeError);
+    expect(() => heightFieldBounds(corners, -1, 4, 1024)).toThrow(RangeError);
   });
 
   it('validates lighting limits and constructs point and spot influence polygons', () => {
@@ -306,32 +311,6 @@ describe('renderer runtime rules', () => {
     expect(() => validateLightingState({ ...state, lights: [...state.lights, point] })).toThrow(
       RangeError,
     );
-  });
-
-  it('projects coarse shadows away from a light and builds their convex hull', () => {
-    const light = createLightingFixtureState().lights[0];
-    expect(light).toBeDefined();
-    if (light === undefined) {
-      return;
-    }
-    const points = shadowWorldPoints(
-      { x: 10, y: 10, z: 0 },
-      [{ x: 0, y: 0, occupancy: 'solid' }],
-      6,
-      { ...light, position: { x: 5, y: 5, z: 4 } },
-    );
-
-    expect(points).toHaveLength(8);
-    expect(Math.max(...points.map(({ x }) => x))).toBeGreaterThan(11);
-    expect(
-      convexHull([
-        { x: 0, y: 0 },
-        { x: 2, y: 0 },
-        { x: 2, y: 2 },
-        { x: 0, y: 2 },
-        { x: 1, y: 1 },
-      ]),
-    ).toHaveLength(4);
   });
 
   it('orders tall overlap cases across chunks, moving objects, equal depth, and bias', () => {
