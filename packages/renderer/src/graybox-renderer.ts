@@ -956,7 +956,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         const style =
           placement.frame === undefined
             ? fallbackStyle
-            : { ...fallbackStyle, heightSteps: artHeightSteps(placement.anchor) };
+            : {
+                ...fallbackStyle,
+                heightSteps: artHeightSteps(
+                  placement.anchor,
+                  bounds.widthCells,
+                  bounds.heightCells,
+                ),
+              };
         const blockOrigin = {
           x: placement.position.x + bounds.minX,
           y: placement.position.y + bounds.minY,

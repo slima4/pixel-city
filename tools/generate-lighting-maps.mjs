@@ -41,6 +41,11 @@ const TILE_HEIGHT = 32;
  * from its footprint block's minimum corner, read off each sprite by walking
  * up every art column to where brick stops and drawn pavement starts. The
  * block itself is 2×2 for both.
+ *
+ * `roofClutter` describes what stands on the roof, in the same coordinates and
+ * with heights above the roof rather than the ground. These repeat the caster
+ * grids in `pixel-art-fixture.ts`; both belong on the asset manifest, which
+ * cannot hold them yet.
  */
 const buildings = [
   {
@@ -50,6 +55,11 @@ const buildings = [
     blockCells: { width: 2, height: 2 },
     wallBox: { minX: 0.07, minY: 0.08, widthCells: 1.7, heightCells: 1.7 },
     heightSteps: 4,
+    roofClutter: [
+      // Water tank by the right corner, 19 px across in the art, its legs
+      // meeting the roof at art (87, 32).
+      { minX: 1.14, minY: 0.39, widthCells: 0.3, heightCells: 0.3, heightSteps: 1.5 },
+    ],
   },
   {
     atlasId: 'prototype.pixelart.tower.v1',
@@ -58,6 +68,10 @@ const buildings = [
     blockCells: { width: 2, height: 2 },
     wallBox: { minX: 0.15, minY: 0.15, widthCells: 1.17, heightCells: 1.17 },
     heightSteps: 9,
+    roofClutter: [
+      // Water tank on the roof's centre line, its top rim at art row 0.
+      { minX: 0.4125, minY: 0.4125, widthCells: 0.3, heightCells: 0.3, heightSteps: 1.5 },
+    ],
   },
 ];
 
@@ -164,13 +178,31 @@ async function generateForBuilding(building) {
   // The anchor sits over the block's centre, so the wall box's own centre is
   // wherever that box's centre projects relative to it.
   const { wallBox, blockCells } = building;
-  const offsetCellsX = wallBox.minX + wallBox.widthCells / 2 - blockCells.width / 2;
-  const offsetCellsY = wallBox.minY + wallBox.heightCells / 2 - blockCells.height / 2;
-  const centerX = building.anchor.x + (offsetCellsX - offsetCellsY) * (TILE_WIDTH / 2);
-  const centerY = building.anchor.y + (offsetCellsX + offsetCellsY) * (TILE_HEIGHT / 2);
-  const spanCells = wallBox.widthCells + wallBox.heightCells;
-  const diamondHalfHeight = (spanCells * TILE_HEIGHT) / 4;
-  const diamondHalfWidth = (spanCells * TILE_WIDTH) / 4;
+
+  /** Where a box of world cells lands in art, given the height it stands at. */
+  function projectBox(box, baseSteps) {
+    const offsetCellsX = box.minX + box.widthCells / 2 - blockCells.width / 2;
+    const offsetCellsY = box.minY + box.heightCells / 2 - blockCells.height / 2;
+    const spanCells = box.widthCells + box.heightCells;
+    return {
+      centerX: building.anchor.x + (offsetCellsX - offsetCellsY) * (TILE_WIDTH / 2),
+      centerY:
+        building.anchor.y +
+        (offsetCellsX + offsetCellsY) * (TILE_HEIGHT / 2) -
+        baseSteps * ELEVATION_STEP_PIXELS,
+      halfWidth: (spanCells * TILE_WIDTH) / 4,
+      halfHeight: (spanCells * TILE_HEIGHT) / 4,
+    };
+  }
+
+  const base = projectBox(wallBox, 0);
+  const { centerX, centerY, halfWidth: diamondHalfWidth, halfHeight: diamondHalfHeight } = base;
+  // Each roof feature is a small solid standing on the roof, so it splits into
+  // wall and top face exactly as the building does, only from a raised base.
+  const clutter = (building.roofClutter ?? []).map((box) => ({
+    box,
+    ...projectBox(box, building.heightSteps),
+  }));
   const roofClutterCapSteps = building.heightSteps + 4;
 
   for (let y = 0; y < height; y += 1) {
@@ -196,15 +228,38 @@ async function generateForBuilding(building) {
       // height. Running the wall formula over the whole sprite made every roof
       // read taller toward its back edge, and the shader unprojects that
       // height, so a shadow crossing a roof landed on the wrong cells.
+      // A described roof feature wins wherever its own silhouette covers the
+      // pixel: its base sits on the roof, at a height we know, so it splits
+      // into wall and top face the same way and needs no guess about how far
+      // back along the column it stands.
+      let clutterSteps;
+      for (const item of clutter) {
+        const clutterOffsetX = Math.abs(x - item.centerX);
+        if (clutterOffsetX > item.halfWidth) {
+          continue;
+        }
+        const clutterHalfDepth = item.halfHeight - clutterOffsetX * (TILE_HEIGHT / TILE_WIDTH);
+        const clutterGroundY = item.centerY + clutterHalfDepth;
+        const clutterBackY =
+          clutterGroundY - item.box.heightSteps * ELEVATION_STEP_PIXELS - 2 * clutterHalfDepth;
+        if (y > clutterGroundY || y < clutterBackY) {
+          continue;
+        }
+        const rise = Math.min((clutterGroundY - y) / ELEVATION_STEP_PIXELS, item.box.heightSteps);
+        clutterSteps = Math.max(clutterSteps ?? 0, building.heightSteps + rise);
+      }
+
       let rawSteps;
-      if (y >= rooflineY) {
+      if (clutterSteps !== undefined) {
+        rawSteps = clutterSteps;
+      } else if (y >= rooflineY) {
         rawSteps = Math.max(0, (groundY - y) / ELEVATION_STEP_PIXELS);
       } else if (y >= roofBackY) {
         rawSteps = building.heightSteps;
       } else {
-        // Above the top face: clutter standing on the roof. Its own base is
-        // hidden inside the roof band, so height is measured from the far edge
-        // — an under-read for anything sitting further forward.
+        // Undescribed clutter — vents, chimneys, aerials. Its base is hidden
+        // inside the roof band, so height comes off the roof's far edge, which
+        // under-reads anything standing further forward.
         rawSteps = building.heightSteps + (roofBackY - y) / ELEVATION_STEP_PIXELS;
       }
       const steps = Math.min(rawSteps, roofClutterCapSteps, MAX_HEIGHT_STEPS);

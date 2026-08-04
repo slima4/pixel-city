@@ -163,12 +163,16 @@ describe('renderer runtime rules', () => {
   });
 
   it('derives structure height from the anchor without the top half diamond', () => {
-    // 64×128 marker cube: top face centered at y 16, anchor on the base
-    // diamond center at y 112, so the solid is exactly six 16 px steps.
+    // 64×128 marker cube on one cell: top face centered at y 16, anchor on the
+    // base diamond center at y 112, so the solid is exactly six 16 px steps.
     expect(artHeightSteps({ x: 32, y: 112 })).toBe(6);
-    // Pixel-art corner store, whose manifest declares shadowHeightSteps 5.
-    expect(artHeightSteps({ x: 63, y: 94 })).toBe(5);
     expect(artHeightSteps({ x: 0, y: 0 })).toBe(1);
+    // A 2×2 block's half diamond is twice as deep, so the same anchor leaves
+    // one step less structure above it.
+    expect(artHeightSteps({ x: 32, y: 112 }, 2, 2)).toBe(5);
+    // Pixel-art corner store: 4.2 steps of wall by measurement, and its 2×2
+    // block is what the anchor sits on.
+    expect(artHeightSteps({ x: 63, y: 94 }, 2, 2)).toBe(4);
   });
 
   it('measures how far art reaches past its origin', () => {
@@ -359,9 +363,9 @@ describe('renderer runtime rules', () => {
     expect(mass).toHaveLength(25);
     expect(Math.max(...mass.map(({ x }) => x))).toBe(1);
     expect(Math.max(...mass.map(({ y }) => y))).toBe(1);
-    // One sample stands above the roof — the water tank.
+    // One sample stands above the roof — the water tank, 1.5 steps proud of it.
     expect(stamps.filter(({ heightSteps }) => heightSteps > 9)).toEqual([
-      { x: 0.75, y: 0.75, widthCells: 0.25, heightCells: 0.25, heightSteps: 11 },
+      { x: 0.5, y: 0.5, widthCells: 0.25, heightCells: 0.25, heightSteps: 10.5 },
     ]);
   });
 

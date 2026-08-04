@@ -49,7 +49,7 @@ function shadowHeightGrid(rows: readonly (readonly number[])[]): GrayboxShadowHe
 const cornerStoreShadow = shadowHeightGrid([
   [4, 4, 4, 4, 4, 4, 4, 1],
   [4, 4, 4, 4, 4, 4, 4, 1],
-  [4, 4, 4, 4, 4, 6, 4, 1],
+  [4, 4, 4, 4, 4, 5.5, 4, 1],
   [4, 4, 4, 4, 4, 4, 4, 1],
   [4, 4, 4, 4, 4, 4, 4, 1],
   [4, 4, 4, 4, 4, 4, 4, 1],
@@ -63,8 +63,8 @@ const cornerStoreShadow = shadowHeightGrid([
 const apartmentTowerShadow = shadowHeightGrid([
   [9, 9, 9, 9, 9, 0, 0, 0],
   [9, 9, 9, 9, 9, 2, 2, 2],
+  [9, 9, 10.5, 9, 9, 2, 2, 2],
   [9, 9, 9, 9, 9, 2, 2, 2],
-  [9, 9, 9, 11, 9, 2, 2, 2],
   [9, 9, 9, 9, 9, 2, 2, 2],
   [0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0],
