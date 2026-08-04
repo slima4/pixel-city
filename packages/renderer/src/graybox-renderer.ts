@@ -19,7 +19,13 @@ import {
   Texture,
   TextureStyle,
 } from 'pixi.js';
-import { polygonIntersectsViewport } from './culling.js';
+import {
+  type ArtExtent,
+  artExtent,
+  chunkIntersectsViewport,
+  EMPTY_ART_EXTENT,
+  polygonIntersectsViewport,
+} from './culling.js';
 import type {
   GrayboxAssetKind,
   GrayboxChunk,
@@ -113,6 +119,22 @@ interface PlacementGeometry {
   readonly origin: Point2D;
   readonly blockOrigin: WorldPoint;
   readonly bounds: FootprintBounds;
+}
+
+/**
+ * Everything a redraw derives from the camera, chunks, textures, overlays,
+ * and selection. Lighting changes reuse it verbatim, so a moving sun runs the
+ * light-map passes without rebuilding sprites, hulls, or hit targets.
+ */
+interface SceneFrame {
+  readonly placements: readonly PlacementGeometry[];
+  readonly orderedGeometries: readonly PlacementGeometry[];
+  readonly emissiveGeometries: readonly PlacementGeometry[];
+  readonly placementOwnerIds: ReadonlyMap<string, number>;
+  readonly hitTargets: readonly GrayboxHitTarget[];
+  readonly sourcePlacements: number;
+  readonly texturedPlacements: number;
+  readonly fallbackPlacements: number;
 }
 
 interface NormalizedRenderPart {
@@ -322,6 +344,22 @@ function renderLayerColor(layer: GrayboxRenderLayer): string {
   }
 }
 
+function chunkArtExtent(placements: readonly GrayboxPlacement[]): ArtExtent {
+  let cuboidTopPixels = 0;
+  const sources: (GrayboxPlacement | GrayboxRenderPart)[] = [];
+  for (const placement of placements) {
+    // Untextured placements draw as cuboid placeholders, which rise above the
+    // ground square even when their art box does not.
+    cuboidTopPixels = Math.max(
+      cuboidTopPixels,
+      placeholderStyle(placement.kind, placement.tags).heightSteps *
+        WORLD_PROJECTION_CONFIG.elevationStepPixels,
+    );
+    sources.push(placement, ...(placement.renderParts ?? []));
+  }
+  return artExtent(sources, { ...EMPTY_ART_EXTENT, topPixels: cuboidTopPixels });
+}
+
 function screenBounds(
   logicalSize: Readonly<GrayboxRenderPart['logicalSize']>,
   anchor: Readonly<GrayboxRenderPart['anchor']>,
@@ -377,6 +415,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #compositeFilter: LightingCompositeFilter;
   readonly #shadowApplyFilter: ShadowApplyFilter;
   readonly #debug = new Graphics();
+  readonly #lightDebug = new Graphics();
   readonly #selection = new Graphics();
   readonly #focusCell = new Graphics();
   readonly #resizeListeners = new Set<(viewport: Readonly<ViewportSize>) => void>();
@@ -387,6 +426,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #fallbacks = new Map<string, Graphics>();
   #camera: Readonly<CameraState>;
   #chunks: readonly GrayboxChunk[] = [];
+  readonly #chunkExtents = new Map<string, ArtExtent>();
+  #sceneFrame: SceneFrame | undefined;
+  #sceneKey: string | undefined;
   #hitTargets: readonly GrayboxHitTarget[] = [];
   #selectedPlacementId: string | undefined;
   #debugOverlays: Readonly<GrayboxDebugOverlays> = DEFAULT_GRAYBOX_DEBUG_OVERLAYS;
@@ -420,7 +462,13 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#content,
     );
     this.#contactShadows.blendMode = 'multiply';
-    this.#app.stage.addChild(this.#scene, this.#debug, this.#selection, this.#focusCell);
+    this.#app.stage.addChild(
+      this.#scene,
+      this.#debug,
+      this.#lightDebug,
+      this.#selection,
+      this.#focusCell,
+    );
 
     // Offscreen light-map scenes; rendered manually into the light-map textures.
     this.#lightMapAdditive.blendMode = 'add';
@@ -501,6 +549,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   setChunks(chunks: readonly GrayboxChunk[]): void {
     this.#chunks = chunks;
     this.#chunkRevision += 1;
+    this.#chunkExtents.clear();
+    for (const chunk of chunks) {
+      this.#chunkExtents.set(`${chunk.x}:${chunk.y}`, chunkArtExtent(chunk.placements));
+    }
     this.#redraw();
   }
 
@@ -642,9 +694,85 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     return undefined;
   }
 
+  // Everything the scene pass reads. A key match means only the lighting
+  // state moved, so the cached scene frame still describes the screen.
+  #sceneCacheKey(viewport: Readonly<ViewportSize>): string {
+    const overlays = this.#debugOverlays;
+    const overlayFlags = [
+      overlays.coordinates,
+      overlays.chunks,
+      overlays.anchors,
+      overlays.footprints,
+      overlays.bounds,
+      overlays.sortOrder,
+      overlays.lighting,
+      overlays.lightVectors,
+    ]
+      .map((enabled) => (enabled ? '1' : '0'))
+      .join('');
+
+    return [
+      this.#camera.target.x,
+      this.#camera.target.y,
+      this.#camera.target.z,
+      this.#camera.zoom,
+      this.#chunkRevision,
+      this.#textureRevision,
+      viewport.width,
+      viewport.height,
+      this.#selectedPlacementId ?? '',
+      overlayFlags,
+    ].join(':');
+  }
+
   #redraw(): void {
     const redrawStarted = performance.now();
     const viewport = this.viewport;
+    const sceneKey = this.#sceneCacheKey(viewport);
+    let frame = this.#sceneFrame;
+    if (frame === undefined || sceneKey !== this.#sceneKey) {
+      frame = this.#rebuildScene(viewport);
+      this.#sceneKey = sceneKey;
+      this.#sceneFrame = frame;
+      this.#hitTargets = frame.hitTargets;
+    }
+    const lighting = this.#renderLighting(frame, viewport);
+
+    this.#app.renderer.render(this.#app.stage);
+    const textureAtlases = [...this.#textureBundles.values()].reduce(
+      (count, bundle) => count + bundle.atlases.length,
+      0,
+    );
+    const estimatedTextureBytes = [...this.#textureBundles.values()].reduce(
+      (bundleTotal, bundle) =>
+        bundleTotal +
+        bundle.atlases.reduce(
+          (atlasTotal, atlas) =>
+            atlasTotal + atlas.descriptor.size.width * atlas.descriptor.size.height * 4,
+          0,
+        ),
+      0,
+    );
+    this.#stats = {
+      sourcePlacements: frame.sourcePlacements,
+      visiblePlacements: frame.placements.length,
+      culledPlacements: frame.sourcePlacements - frame.placements.length,
+      redrawDurationMs: performance.now() - redrawStarted,
+      texturedPlacements: frame.texturedPlacements,
+      fallbackPlacements: frame.fallbackPlacements,
+      textureBundles: this.#textureBundles.size,
+      textureAtlases,
+      estimatedTextureBytes,
+      activeLights: lighting.activeLights,
+      shadowCastingLights: lighting.shadowCastingLights,
+      shadowPolygons: lighting.shadowPolygons,
+    };
+    for (const listener of this.#statsListeners) {
+      listener(this.#stats);
+    }
+  }
+
+  #rebuildScene(viewport: Readonly<ViewportSize>): SceneFrame {
     const centerChunkX = Math.floor(this.#camera.target.x / WORLD_CHUNK_SIZE_CELLS);
     const centerChunkY = Math.floor(this.#camera.target.y / WORLD_CHUNK_SIZE_CELLS);
     const minimumX = (centerChunkX - visibleChunkRadius) * WORLD_CHUNK_SIZE_CELLS;
@@ -657,8 +785,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#chunkGrid.clear();
     this.#contactShadows.clear();
     this.#content.removeChildren();
-    this.#lightMapBase.clear();
-    this.#lightMapAdditive.clear();
     this.#debug.clear();
     this.#selection.clear();
     this.#focusCell.clear();
@@ -738,10 +864,31 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#fineGrid.stroke({ color: '#29434d', alpha: 0.48, width: 1 });
     this.#chunkGrid.stroke({ color: '#51d6c2', alpha: 0.9, width: 2 });
 
-    const sourcePlacements = this.#chunks.flatMap(
-      ({ placements: chunkPlacements }) => chunkPlacements,
+    // Chunk-level pre-cull first: off-screen chunks never reach the per
+    // placement projection, so pan cost tracks the chunks on screen instead
+    // of every placement the world streams in.
+    const sourcePlacementCount = this.#chunks.reduce(
+      (total, { placements: chunkPlacements }) => total + chunkPlacements.length,
+      0,
     );
-    const placements = sourcePlacements
+    const visiblePlacements = this.#chunks
+      .filter((chunk) =>
+        chunkIntersectsViewport(
+          blockCorners(
+            { x: chunk.x * WORLD_CHUNK_SIZE_CELLS, y: chunk.y * WORLD_CHUNK_SIZE_CELLS, z: 0 },
+            WORLD_CHUNK_SIZE_CELLS,
+            WORLD_CHUNK_SIZE_CELLS,
+            this.#camera,
+            viewport,
+          ),
+          this.#chunkExtents.get(`${chunk.x}:${chunk.y}`) ?? EMPTY_ART_EXTENT,
+          this.#camera.zoom,
+          viewport,
+          cullingPaddingPixels,
+        ),
+      )
+      .flatMap(({ placements: chunkPlacements }) => chunkPlacements);
+    const placements = visiblePlacements
       .map((placement): PlacementGeometry => {
         const fallbackStyle = placeholderStyle(placement.kind, placement.tags);
         const bounds = footprintBounds(placement.footprint);
@@ -1004,6 +1151,67 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         .fill({ color: '#101820', alpha: 0.16 });
     }
 
+    for (const [renderPartId, sprite] of this.#sprites) {
+      if (!activeSpriteIds.has(renderPartId)) {
+        this.#sprites.delete(renderPartId);
+        sprite.destroy(false);
+      }
+    }
+    for (const [renderPartId, fallback] of this.#fallbacks) {
+      if (!activeFallbackIds.has(renderPartId)) {
+        this.#fallbacks.delete(renderPartId);
+        fallback.destroy();
+      }
+    }
+
+    if (this.#debugOverlays.coordinates) {
+      const focusOrigin = {
+        x: Math.floor(this.#camera.target.x),
+        y: Math.floor(this.#camera.target.y),
+        z: 0,
+      };
+      this.#focusCell
+        .poly(polygonPoints(cellCorners(focusOrigin, this.#camera, viewport)))
+        .fill({ color: '#f6c453', alpha: 0.3 })
+        .stroke({ color: '#f6c453', alpha: 0.95, width: 2 });
+    }
+
+    // Stable per-frame owner tags let the shadow shader skip a caster's own
+    // pixels instead of per-caster inverse masks.
+    const placementOwnerIds = new Map<string, number>();
+    let ownerIndex = 0;
+    for (const { placement } of orderedGeometries.values()) {
+      placementOwnerIds.set(placement.id, (ownerIndex % 254) + 1);
+      ownerIndex += 1;
+    }
+
+    return {
+      placements,
+      orderedGeometries: [...orderedGeometries.values()],
+      emissiveGeometries: placements.filter(
+        ({ placement }) => (placement.lighting?.emissive?.intensity ?? 0) > 0,
+      ),
+      placementOwnerIds,
+      hitTargets,
+      sourcePlacements: sourcePlacementCount,
+      texturedPlacements: texturedPlacementIds.size,
+      fallbackPlacements: fallbackPlacementIds.size,
+    };
+  }
+
+  #renderLighting(
+    frame: SceneFrame,
+    viewport: Readonly<ViewportSize>,
+  ): {
+    readonly activeLights: number;
+    readonly shadowCastingLights: number;
+    readonly shadowPolygons: number;
+  } {
+    const { placements, emissiveGeometries, orderedGeometries, placementOwnerIds } = frame;
+    this.#lightMapBase.clear();
+    this.#lightMapAdditive.clear();
+    this.#lightDebug.clear();
+
     const activeLights = this.#lighting.lights
       .map((light) => {
         const polygon =
@@ -1020,9 +1228,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           polygonIntersectsViewport(polygon, viewport, cullingPaddingPixels),
       );
     const shadowLights = activeLights.filter(({ light }) => light.castsShadows);
-    const emissiveGeometries = placements.filter(
-      ({ placement }) => (placement.lighting?.emissive?.intensity ?? 0) > 0,
-    );
     const lightingActive =
       this.#lighting.ambient.intensity < 1 ||
       activeLights.length > 0 ||
@@ -1136,17 +1341,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         clear: true,
       });
 
-      // Stable per-frame owner tags let the shadow shader skip a caster's own
-      // pixels instead of per-caster inverse masks.
-      const placementOwnerIds = new Map<string, number>();
-      {
-        let ownerIndex = 0;
-        for (const { placement } of orderedGeometries.values()) {
-          placementOwnerIds.set(placement.id, (ownerIndex % 254) + 1);
-          ownerIndex += 1;
-        }
-      }
-
       // Screen-space height map, in paint order so the nearest surface wins
       // per pixel — the receiver term of the shadow height test. Placements
       // with an authored heightFrame draw it as a sprite (owner tag applied
@@ -1159,14 +1353,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         this.#heightMapKey = heightMapKey;
         this.#heightMapRoot.removeChildren();
         const usedHeightIds = new Set<string>();
-        for (const {
-          placement,
-          style,
-          top,
-          origin,
-          blockOrigin,
-          bounds,
-        } of orderedGeometries.values()) {
+        for (const { placement, style, top, origin, blockOrigin, bounds } of orderedGeometries) {
           if (heightlessRenderLayers.has(placement.renderLayer)) {
             continue;
           }
@@ -1349,7 +1536,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             });
           }
           if (this.#debugOverlays.lighting) {
-            this.#debug
+            this.#lightDebug
               .poly(polygonPoints(shadow))
               .stroke({ color: '#8fa7a5', alpha: 0.7, width: 1 });
           }
@@ -1365,12 +1552,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
                 viewport,
                 projection,
               );
-              this.#debug
+              this.#lightDebug
                 .moveTo(lightCenter.x, lightCenter.y)
                 .lineTo(from.x, from.y)
                 .stroke({ color: light.color, alpha: 0.3, width: 1 });
             }
-            this.#debug
+            this.#lightDebug
               .moveTo(from.x, from.y)
               .lineTo(to.x, to.y)
               .moveTo(to.x, to.y)
@@ -1439,7 +1626,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           continue;
         }
         const center = worldToViewport(light.position, this.#camera, viewport, projection);
-        this.#debug
+        this.#lightDebug
           .poly(polygonPoints(polygon))
           .stroke({ color: light.color, alpha: 0.9, width: 2 })
           .moveTo(center.x - 5, center.y)
@@ -1450,69 +1637,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       }
     }
 
-    for (const [renderPartId, sprite] of this.#sprites) {
-      if (!activeSpriteIds.has(renderPartId)) {
-        this.#sprites.delete(renderPartId);
-        sprite.destroy(false);
-      }
-    }
-    for (const [renderPartId, fallback] of this.#fallbacks) {
-      if (!activeFallbackIds.has(renderPartId)) {
-        this.#fallbacks.delete(renderPartId);
-        fallback.destroy();
-      }
-    }
-
-    this.#hitTargets = hitTargets;
-
-    const cellX = Math.floor(this.#camera.target.x);
-    const cellY = Math.floor(this.#camera.target.y);
-    const corners = [
-      worldToViewport({ x: cellX, y: cellY, z: 0 }, this.#camera, viewport, projection),
-      worldToViewport({ x: cellX + 1, y: cellY, z: 0 }, this.#camera, viewport, projection),
-      worldToViewport({ x: cellX + 1, y: cellY + 1, z: 0 }, this.#camera, viewport, projection),
-      worldToViewport({ x: cellX, y: cellY + 1, z: 0 }, this.#camera, viewport, projection),
-    ];
-
-    if (this.#debugOverlays.coordinates) {
-      this.#focusCell
-        .poly(polygonPoints(corners))
-        .fill({ color: '#f6c453', alpha: 0.3 })
-        .stroke({ color: '#f6c453', alpha: 0.95, width: 2 });
-    }
-
-    this.#app.renderer.render(this.#app.stage);
-    const textureAtlases = [...this.#textureBundles.values()].reduce(
-      (count, bundle) => count + bundle.atlases.length,
-      0,
-    );
-    const estimatedTextureBytes = [...this.#textureBundles.values()].reduce(
-      (bundleTotal, bundle) =>
-        bundleTotal +
-        bundle.atlases.reduce(
-          (atlasTotal, atlas) =>
-            atlasTotal + atlas.descriptor.size.width * atlas.descriptor.size.height * 4,
-          0,
-        ),
-      0,
-    );
-    this.#stats = {
-      sourcePlacements: sourcePlacements.length,
-      visiblePlacements: placements.length,
-      culledPlacements: sourcePlacements.length - placements.length,
-      redrawDurationMs: performance.now() - redrawStarted,
-      texturedPlacements: texturedPlacementIds.size,
-      fallbackPlacements: fallbackPlacementIds.size,
-      textureBundles: this.#textureBundles.size,
-      textureAtlases,
-      estimatedTextureBytes,
+    return {
       activeLights: activeLights.length,
       shadowCastingLights: shadowLights.length,
       shadowPolygons,
     };
-    for (const listener of this.#statsListeners) {
-      listener(this.#stats);
-    }
   }
 }
 

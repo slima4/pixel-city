@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { summarizeDurations } from '../apps/web/src/renderer-benchmark.js';
-import { polygonIntersectsViewport } from '../packages/renderer/src/culling.js';
+import {
+  artExtent,
+  chunkIntersectsViewport,
+  polygonIntersectsViewport,
+} from '../packages/renderer/src/culling.js';
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
 import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
 import {
@@ -153,6 +157,45 @@ describe('renderer runtime rules', () => {
         16,
       ),
     ).toBe(true);
+  });
+
+  it('measures how far art reaches past its origin', () => {
+    expect(
+      artExtent([{ logicalSize: { width: 64, height: 64 }, anchor: { x: 32, y: 48 } }]),
+    ).toEqual({ leftPixels: 32, rightPixels: 32, topPixels: 48, bottomPixels: 16 });
+    expect(
+      artExtent([
+        {
+          logicalSize: { width: 64, height: 64 },
+          anchor: { x: 32, y: 48 },
+          visualBounds: { x: 8, y: 4, width: 48, height: 40 },
+        },
+      ]),
+    ).toEqual({ leftPixels: 24, rightPixels: 24, topPixels: 44, bottomPixels: 0 });
+    expect(
+      artExtent([{ logicalSize: { width: 16, height: 16 }, anchor: { x: 8, y: 8 } }], {
+        leftPixels: 0,
+        rightPixels: 0,
+        topPixels: 128,
+        bottomPixels: 0,
+      }).topPixels,
+    ).toBe(128);
+  });
+
+  it('culls chunks whose art overhang cannot reach the viewport', () => {
+    const viewport = { width: 100, height: 100 };
+    const corners = [
+      { x: -200, y: 20 },
+      { x: -100, y: 20 },
+      { x: -100, y: 120 },
+      { x: -200, y: 120 },
+    ];
+    const extent = { leftPixels: 0, rightPixels: 60, topPixels: 0, bottomPixels: 0 };
+
+    expect(chunkIntersectsViewport(corners, extent, 1, viewport)).toBe(false);
+    expect(chunkIntersectsViewport(corners, extent, 2, viewport)).toBe(true);
+    expect(chunkIntersectsViewport(corners, extent, 1, viewport, 64)).toBe(true);
+    expect(chunkIntersectsViewport([], extent, 4, viewport)).toBe(false);
   });
 
   it('summarizes deterministic benchmark percentiles', () => {

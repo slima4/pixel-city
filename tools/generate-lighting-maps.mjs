@@ -102,7 +102,8 @@ function decodePng(buffer) {
         const distLeft = Math.abs(estimate - left);
         const distUp = Math.abs(estimate - up);
         const distUpLeft = Math.abs(estimate - upLeft);
-        value += distLeft <= distUp && distLeft <= distUpLeft ? left : distUp <= distUpLeft ? up : upLeft;
+        value +=
+          distLeft <= distUp && distLeft <= distUpLeft ? left : distUp <= distUpLeft ? up : upLeft;
       }
       out[x] = value & 0xff;
     }
@@ -158,8 +159,7 @@ async function generateForBuilding(building) {
       }
 
       const offsetX = Math.min(Math.abs(x - building.anchor.x), diamondHalfWidth);
-      const groundY =
-        building.anchor.y + diamondHalfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
+      const groundY = building.anchor.y + diamondHalfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
       const rawSteps = Math.max(0, (groundY - y) / ELEVATION_STEP_PIXELS);
       const steps = Math.min(rawSteps, roofClutterCapSteps, MAX_HEIGHT_STEPS);
       const rooflineY = groundY - building.heightSteps * ELEVATION_STEP_PIXELS;
