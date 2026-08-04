@@ -157,6 +157,12 @@ export interface AssetManifest {
     readonly atlasId: string;
     readonly regionId: string;
   };
+  /**
+   * Multiplied into `frame` when it draws. Graybox markers declare one, because
+   * a single near-white sprite stands in for every kind and the colour is what
+   * tells them apart. Authored art declares none.
+   */
+  readonly tint?: string;
   /** Per-pixel surface map for the shadow receiver pass; baked, not authored. */
   readonly heightFrame?: {
     readonly atlasId: string;

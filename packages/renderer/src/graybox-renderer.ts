@@ -1111,7 +1111,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           part.anchor.y / part.logicalSize.height,
         );
         sprite.scale.set(1 / textureRegion.pixelRatio);
-        sprite.tint = style.color;
+        // Only what the asset asks for. Tinting by kind was written when every
+        // sprite came from the near-white graybox atlas, where the colour is
+        // the whole signal; it silently multiplied the graybox palette into
+        // authored pixel art, which arrives with its colour already chosen.
+        sprite.tint = placement.tint ?? 0xffffff;
         this.#content.addChild(sprite);
       }
 

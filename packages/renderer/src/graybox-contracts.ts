@@ -126,6 +126,13 @@ export interface GrayboxPlacement {
     readonly atlasId: string;
     readonly regionId: string;
   };
+  /**
+   * Multiplied into `frame` when it draws. Graybox markers declare one, because
+   * a single near-white sprite stands in for every kind and the colour is what
+   * tells them apart. Authored art declares none: it already carries its own
+   * colour, and multiplying anything into it only takes colour away.
+   */
+  readonly tint?: string;
   readonly tags?: readonly string[];
 }
 

@@ -41,6 +41,7 @@
     "defaultLayer": { "$ref": "#/$defs/renderLayer" },
     "allowLayerOverride": { "type": "boolean", "default": false },
     "frame": { "$ref": "#/$defs/frameRef" },
+    "tint": { "$ref": "#/$defs/color" },
     "heightFrame": { "$ref": "#/$defs/frameRef" },
     "emissiveFrame": { "$ref": "#/$defs/frameRef" },
     "logicalSize": { "$ref": "#/$defs/positiveSize" },

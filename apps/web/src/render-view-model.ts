@@ -66,6 +66,7 @@ export function createGrayboxChunks(
         ...(manifest.renderParts === undefined ? {} : { renderParts: manifest.renderParts }),
         ...(manifest.lighting === undefined ? {} : { lighting: manifest.lighting }),
         ...(manifest.frame === undefined ? {} : { frame: manifest.frame }),
+        ...(manifest.tint === undefined ? {} : { tint: manifest.tint }),
         ...(manifest.heightFrame === undefined ? {} : { heightFrame: manifest.heightFrame }),
         ...(manifest.emissiveFrame === undefined ? {} : { emissiveFrame: manifest.emissiveFrame }),
         tags: [...new Set([...(manifest.tags ?? []), ...(placement.tags ?? [])])],

@@ -9,6 +9,22 @@ import type {
 
 const kinds: readonly GrayboxAssetKind[] = ['building', 'vegetation', 'vehicle', 'actor', 'prop'];
 
+/**
+ * The graybox palette, declared rather than inferred. Every marker draws the
+ * same near-white sprite, so the tint is the only thing telling the kinds
+ * apart; authored art carries its own colour and takes none.
+ */
+const tints: Readonly<Record<GrayboxAssetKind, string>> = {
+  terrain: '#55605c',
+  infrastructure: '#6ca8c7',
+  prop: '#6ca8c7',
+  building: '#d46b55',
+  vehicle: '#e0b94f',
+  actor: '#b889d6',
+  vegetation: '#70a66b',
+  effect: '#6ca8c7',
+};
+
 const layers: Readonly<Record<GrayboxAssetKind, GrayboxRenderLayer>> = {
   terrain: 'ground',
   infrastructure: 'infrastructure',
@@ -80,6 +96,7 @@ export function createDenseGrayboxFixture(
               atlasId: 'prototype.placeholders.v1',
               regionId: 'block_marker',
             },
+            tint: tints[kind],
             ...(lighting
               ? {
                   lighting: {
