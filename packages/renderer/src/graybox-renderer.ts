@@ -99,9 +99,9 @@ const shadowStrength = 0.85;
 // Occluder field: world cells of padding beyond the view, so a caster just
 // off screen still throws its shadow into it; texels per cell; texture cap.
 const heightFieldMarginCells = 40;
-// Half-cell texels: the traversal budget then covers the reach cap from any
-// direction, and shadow edges quantize to half a cell rather than a whole one.
-const heightFieldTexelsPerCell = 2;
+// Quarter-cell texels: shadow edges quantize to a quarter of a cell, and the
+// traversal budget is sized to still cover the reach cap from any direction.
+const heightFieldTexelsPerCell = 4;
 const heightFieldMaximumTexels = 1024;
 // Slack that keeps a surface out of its own column's shadow, and how far a
 // wall's ray steps out along its normal before the traversal starts.

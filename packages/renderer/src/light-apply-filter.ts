@@ -4,8 +4,12 @@ export const LIGHT_KIND_POINT = 0;
 export const LIGHT_KIND_SPOT = 1;
 export const LIGHT_KIND_DIRECTIONAL = 2;
 
-/** Cells the traversal may cross; the loop bound must be constant in GLSL ES 1.00. */
-export const SHADOW_MARCH_STEPS = 128;
+/**
+ * Field texels the traversal may cross; the loop bound must be constant in
+ * GLSL ES 1.00. A diagonal ray crosses about 1.4 boundaries per texel of
+ * distance, so this covers the reach cap at quarter-cell texels.
+ */
+export const SHADOW_MARCH_STEPS = 192;
 
 const fragment = `
 precision highp float;
