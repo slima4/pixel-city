@@ -8,11 +8,22 @@
  * - `<atlas>.emissive.png` — window/door glow pixels extracted from the art,
  *   used as an additive light-map sprite so only openings glow at night.
  *
- * Heights assume the sprite is a wall column above the footprint diamond:
+ * Heights assume the sprite is a wall column standing on its base diamond:
  * ground under column x follows the lower diamond edges, and every opaque
  * pixel's height is its rise above that ground line. Roof clutter is capped
- * a few steps above the roofline. Real hand-authored maps can replace these
- * files later without touching the pipeline.
+ * a few steps above the roofline.
+ *
+ * That diamond is the building's own measured walls, not its footprint block.
+ * Both sprites draw pavement around themselves and stand well inside their
+ * block, so reading the ground line off the block put every wall pixel's
+ * height out by the difference — a fifth of a cell for the store, two thirds
+ * for the tower — and the shader unprojects that height to decide which world
+ * point a wall pixel shows. Pavement now falls below its own ground line and
+ * clamps to zero, which is what it is.
+ *
+ * Real hand-authored maps can replace these files later without touching the
+ * pipeline; so can an orthographic depth pass rendered from a 3D blockout,
+ * which is the only way to get roof clutter exactly right.
  */
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -25,19 +36,27 @@ const MAX_HEIGHT_STEPS = 32;
 const TILE_WIDTH = 64;
 const TILE_HEIGHT = 32;
 
+/**
+ * `wallBox` is where the building's walls actually meet the ground, in cells
+ * from its footprint block's minimum corner, read off each sprite by walking
+ * up every art column to where brick stops and drawn pavement starts. The
+ * block itself is 2×2 for both.
+ */
 const buildings = [
   {
     atlasId: 'prototype.pixelart.v1',
     regionId: 'corner_store',
     anchor: { x: 63, y: 94 },
-    footprintCells: { width: 2, height: 2 },
+    blockCells: { width: 2, height: 2 },
+    wallBox: { minX: 0.07, minY: 0.08, widthCells: 1.7, heightCells: 1.7 },
     heightSteps: 4,
   },
   {
     atlasId: 'prototype.pixelart.tower.v1',
     regionId: 'apartment_tower',
     anchor: { x: 53, y: 186 },
-    footprintCells: { width: 2, height: 2 },
+    blockCells: { width: 2, height: 2 },
+    wallBox: { minX: 0.15, minY: 0.15, widthCells: 1.17, heightCells: 1.17 },
     heightSteps: 9,
   },
 ];
@@ -142,9 +161,16 @@ async function generateForBuilding(building) {
   const { width, height, pixels } = source;
   const heightMap = Buffer.alloc(width * height * 4);
   const emissiveMap = Buffer.alloc(width * height * 4);
-  const diamondHalfHeight =
-    ((building.footprintCells.width + building.footprintCells.height) * TILE_HEIGHT) / 4;
-  const diamondHalfWidth = (building.footprintCells.width * TILE_WIDTH) / 2;
+  // The anchor sits over the block's centre, so the wall box's own centre is
+  // wherever that box's centre projects relative to it.
+  const { wallBox, blockCells } = building;
+  const offsetCellsX = wallBox.minX + wallBox.widthCells / 2 - blockCells.width / 2;
+  const offsetCellsY = wallBox.minY + wallBox.heightCells / 2 - blockCells.height / 2;
+  const centerX = building.anchor.x + (offsetCellsX - offsetCellsY) * (TILE_WIDTH / 2);
+  const centerY = building.anchor.y + (offsetCellsX + offsetCellsY) * (TILE_HEIGHT / 2);
+  const spanCells = wallBox.widthCells + wallBox.heightCells;
+  const diamondHalfHeight = (spanCells * TILE_HEIGHT) / 4;
+  const diamondHalfWidth = (spanCells * TILE_WIDTH) / 4;
   const roofClutterCapSteps = building.heightSteps + 4;
 
   for (let y = 0; y < height; y += 1) {
@@ -158,12 +184,15 @@ async function generateForBuilding(building) {
         continue;
       }
 
-      const offsetX = Math.min(Math.abs(x - building.anchor.x), diamondHalfWidth);
-      const groundY = building.anchor.y + diamondHalfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
+      const offsetX = Math.min(Math.abs(x - centerX), diamondHalfWidth);
+      const groundY = centerY + diamondHalfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
       const rawSteps = Math.max(0, (groundY - y) / ELEVATION_STEP_PIXELS);
       const steps = Math.min(rawSteps, roofClutterCapSteps, MAX_HEIGHT_STEPS);
       const rooflineY = groundY - building.heightSteps * ELEVATION_STEP_PIXELS;
-      const face = y < rooflineY ? 0x00 : x >= building.anchor.x ? 0x80 : 0xff;
+      // Anything at or below its own ground line is the drawn pavement, not a
+      // wall: tagging it as one would shade it by the light's angle and start
+      // its shadow ray a quarter cell out along a normal it does not have.
+      const face = rawSteps <= 0 || y < rooflineY ? 0x00 : x >= centerX ? 0x80 : 0xff;
 
       heightMap[index] = Math.round((steps / MAX_HEIGHT_STEPS) * 255);
       heightMap[index + 1] = 0xff;
