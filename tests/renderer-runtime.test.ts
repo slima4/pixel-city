@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { summarizeDurations } from '../apps/web/src/renderer-benchmark.js';
+import { artHeightSteps } from '../packages/renderer/src/art-geometry.js';
 import {
   artExtent,
   chunkIntersectsViewport,
@@ -157,6 +158,15 @@ describe('renderer runtime rules', () => {
         16,
       ),
     ).toBe(true);
+  });
+
+  it('derives structure height from the anchor without the top half diamond', () => {
+    // 64×128 marker cube: top face centered at y 16, anchor on the base
+    // diamond center at y 112, so the solid is exactly six 16 px steps.
+    expect(artHeightSteps({ x: 32, y: 112 })).toBe(6);
+    // Pixel-art corner store, whose manifest declares shadowHeightSteps 5.
+    expect(artHeightSteps({ x: 63, y: 94 })).toBe(5);
+    expect(artHeightSteps({ x: 0, y: 0 })).toBe(1);
   });
 
   it('measures how far art reaches past its origin', () => {

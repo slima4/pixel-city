@@ -83,9 +83,11 @@ export function createDenseGrayboxFixture(
             ...(lighting
               ? {
                   lighting: {
-                    ...(castsShadow
-                      ? { castsShadow: true, shadowHeightSteps: kind === 'building' ? 6 : 4 }
-                      : {}),
+                    // Every kind draws the same 6-step marker cube, so casters
+                    // must all claim that height: a shorter declared height
+                    // reads as a shadow that stops halfway up an identical
+                    // neighbour.
+                    ...(castsShadow ? { castsShadow: true, shadowHeightSteps: 6 } : {}),
                     ...(kind === 'vehicle'
                       ? { emissive: { color: '#ffd36a', intensity: 0.45 } }
                       : {}),

@@ -19,6 +19,7 @@ import {
   Texture,
   TextureStyle,
 } from 'pixi.js';
+import { artHeightSteps } from './art-geometry.js';
 import {
   type ArtExtent,
   artExtent,
@@ -892,18 +893,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       .map((placement): PlacementGeometry => {
         const fallbackStyle = placeholderStyle(placement.kind, placement.tags);
         const bounds = footprintBounds(placement.footprint);
-        // The anchor is the art pixel resting on the footprint-block center,
-        // so anchor.y approximates the structure height above the ground.
         const style =
           placement.frame === undefined
             ? fallbackStyle
-            : {
-                ...fallbackStyle,
-                heightSteps: Math.max(
-                  1,
-                  Math.round(placement.anchor.y / WORLD_PROJECTION_CONFIG.elevationStepPixels),
-                ),
-              };
+            : { ...fallbackStyle, heightSteps: artHeightSteps(placement.anchor) };
         const blockOrigin = {
           x: placement.position.x + bounds.minX,
           y: placement.position.y + bounds.minY,

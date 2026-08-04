@@ -1,3 +1,4 @@
+export { artHeightSteps } from './art-geometry.js';
 export { polygonIntersectsViewport } from './culling.js';
 export {
   DAY_CYCLE_SUNRISE_HOUR,
