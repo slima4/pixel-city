@@ -31,7 +31,6 @@ import type {
   GrayboxAssetKind,
   GrayboxChunk,
   GrayboxDebugOverlays,
-  GrayboxDynamicLight,
   GrayboxFootprintCell,
   GrayboxHitTarget,
   GrayboxLightingState,
@@ -44,6 +43,16 @@ import type {
   PickResult,
 } from './graybox-contracts.js';
 import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './graybox-contracts.js';
+import {
+  createLightApplyFilter,
+  LIGHT_KIND_DIRECTIONAL,
+  LIGHT_KIND_POINT,
+  LIGHT_KIND_SPOT,
+  type LightApplyFilter,
+  setLightApplyLight,
+  setLightApplyMapSize,
+  setLightApplyProjection,
+} from './light-apply-filter.js';
 import {
   convexHull,
   emissiveDayNightFactor,
@@ -63,12 +72,6 @@ import {
 } from './lighting-composite-filter.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
-import {
-  createShadowApplyFilter,
-  type ShadowApplyFilter,
-  setShadowApplyFaceShading,
-  setShadowApplyMapSize,
-} from './shadow-apply-filter.js';
 
 export interface GrayboxRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -90,8 +93,10 @@ const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const visibleChunkRadius = 2;
 const cullingPaddingPixels = 64;
 
-// Portion of the sun's light a wall loses when it faces away from the sun.
+// Portion of a light's contribution a wall loses when it faces fully away.
 const faceShadingStrength = 0.35;
+// Portion of a light a cast shadow removes where it covers a surface.
+const shadowStrength = 0.85;
 
 // Layers that read as flat surfaces: they stay at ground height in the
 // shadow-receiver height map so shadows can fall across them.
@@ -396,7 +401,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #contactShadows = new Graphics();
   readonly #content = new Container();
   readonly #lightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
-  readonly #lightScratchTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #lightShadowMaskTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #heightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #heightMapRoot = new Container();
@@ -408,13 +412,12 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #lightMapRoot = new Container();
   readonly #lightMapBase = new Graphics();
   readonly #lightMapAdditive = new Graphics();
-  readonly #lightScratchRoot = new Container();
-  readonly #lightScratchLight = new Graphics();
   readonly #lightShadowCeiling = new Graphics();
-  readonly #lightScratchBlit = new Container();
+  readonly #lightQuadRoot = new Container();
+  readonly #lightQuad = new Sprite(Texture.WHITE);
   readonly #lightShadowMaskRoot = new Container();
   readonly #compositeFilter: LightingCompositeFilter;
-  readonly #shadowApplyFilter: ShadowApplyFilter;
+  readonly #lightApplyFilter: LightApplyFilter;
   readonly #debug = new Graphics();
   readonly #lightDebug = new Graphics();
   readonly #selection = new Graphics();
@@ -474,21 +477,17 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     // Offscreen light-map scenes; rendered manually into the light-map textures.
     this.#lightMapAdditive.blendMode = 'add';
     this.#lightMapRoot.addChild(this.#lightMapBase, this.#lightMapAdditive);
-    this.#lightScratchLight.blendMode = 'add';
-    this.#lightScratchRoot.addChild(this.#lightScratchLight);
     // Shadow hulls render into their own ceiling texture (alpha masks are
-    // filter-based, so they only work under a normal render), then the blit
-    // filter attenuates the scratch light per pixel wherever the shadow
-    // ceiling rises above the visible surface height.
-    const scratchSprite = new Sprite(this.#lightScratchTexture);
-    this.#shadowApplyFilter = createShadowApplyFilter(
+    // filter-based, so they only work under a normal render). One blank quad
+    // per light then runs the apply filter, which evaluates that light for
+    // every pixel against the height map and darkens it under the ceiling.
+    this.#lightApplyFilter = createLightApplyFilter(
       this.#lightShadowMaskTexture.source,
       this.#heightMapTexture.source,
-      0.85,
       MAX_LIGHTING_HEIGHT_STEPS,
     );
-    scratchSprite.filters = [this.#shadowApplyFilter];
-    this.#lightScratchBlit.addChild(scratchSprite);
+    this.#lightQuad.filters = [this.#lightApplyFilter];
+    this.#lightQuadRoot.addChild(this.#lightQuad);
     this.#lightShadowMaskRoot.addChild(this.#lightShadowCeiling);
     this.#compositeFilter = createLightingCompositeFilter(this.#lightMapTexture.source);
 
@@ -1237,15 +1236,28 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         this.#lightMapTexture.height !== lightMapHeight
       ) {
         this.#lightMapTexture.resize(lightMapWidth, lightMapHeight);
-        this.#lightScratchTexture.resize(lightMapWidth, lightMapHeight);
         this.#lightShadowMaskTexture.resize(lightMapWidth, lightMapHeight);
         this.#heightMapTexture.resize(lightMapWidth, lightMapHeight);
       }
       this.#lightMapRoot.scale.set(1 / artScale);
-      this.#lightScratchRoot.scale.set(1 / artScale);
       this.#lightShadowMaskRoot.scale.set(1 / artScale);
       this.#heightMapRoot.scale.set(1 / artScale);
-      setShadowApplyMapSize(this.#shadowApplyFilter, lightMapWidth, lightMapHeight);
+      this.#lightQuad.width = lightMapWidth;
+      this.#lightQuad.height = lightMapHeight;
+      setLightApplyMapSize(this.#lightApplyFilter, lightMapWidth, lightMapHeight);
+      const projectedTarget = projection.project(this.#camera.target);
+      setLightApplyProjection(
+        this.#lightApplyFilter,
+        artScale,
+        this.#camera.zoom,
+        viewport.width,
+        viewport.height,
+        projectedTarget.x,
+        projectedTarget.y,
+        WORLD_PROJECTION_CONFIG.tileWidthPixels,
+        WORLD_PROJECTION_CONFIG.tileHeightPixels,
+        WORLD_PROJECTION_CONFIG.elevationStepPixels,
+      );
 
       const ambientColor = hexColorToRgb(this.#lighting.ambient.color);
       this.#lightMapBase.rect(0, 0, viewport.width, viewport.height).fill({
@@ -1256,32 +1268,6 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         ],
       });
 
-      const drawLightBands = (target: Graphics, light: GrayboxDynamicLight): void => {
-        if (light.kind === 'directional') {
-          // Parallel light has no falloff: one uniform fullscreen layer.
-          target.rect(0, 0, viewport.width, viewport.height).fill({
-            color: light.color,
-            alpha: light.intensity,
-          });
-          return;
-        }
-        for (let band = this.#lighting.quantizationBands; band >= 1; band -= 1) {
-          const radius = light.radiusCells * (band / this.#lighting.quantizationBands);
-          const bandPolygon = lightWorldPolygon(light, radius).map((point) =>
-            worldToViewport(point, this.#camera, viewport, projection),
-          );
-          target.poly(polygonPoints(bandPolygon)).fill({
-            color: light.color,
-            alpha: light.intensity / this.#lighting.quantizationBands,
-          });
-        }
-      };
-
-      for (const { light } of activeLights) {
-        if (!light.castsShadows) {
-          drawLightBands(this.#lightMapAdditive, light);
-        }
-      }
       const usedEmissiveIds = new Set<string>();
       // Lit windows only read against darkness: full glow at night, off in
       // daylight, fading through dusk and dawn.
@@ -1428,12 +1414,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         });
       }
 
-      // Shadow-casting lights render alone into a scratch texture so their
-      // shadow ceilings attenuate only that light's contribution before it
-      // is added to the accumulated light map.
-      for (const { light } of shadowLights) {
-        this.#lightScratchLight.clear();
-        drawLightBands(this.#lightScratchLight, light);
+      // Each light is evaluated per pixel against the height map, alone, so
+      // its own shadow ceiling attenuates only its contribution before the
+      // result is added to the accumulated light map.
+      for (const { light } of activeLights) {
         // Spot cones keep the polygon test; point lights use the exact radius,
         // since the inscribed influence polygon undershoots the circle near
         // chord midpoints and casters at the rim would pop their shadows.
@@ -1442,7 +1426,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             ? lightWorldPolygon(light).map(({ x, y }) => ({ x, y }))
             : undefined;
         const ceilingSlices: { ceiling: number; color: number; points: number[] }[] = [];
-        for (const { placement } of placements) {
+        for (const { placement } of light.castsShadows ? placements : []) {
           const material = placement.lighting;
           if (material?.castsShadow !== true || material.shadowHeightSteps === undefined) {
             continue;
@@ -1582,25 +1566,34 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           target: this.#lightShadowMaskTexture,
           clear: true,
         });
-        this.#app.renderer.render({
-          container: this.#lightScratchRoot,
-          target: this.#lightScratchTexture,
-          clear: true,
+
+        const direction = light.direction ?? { x: Math.SQRT1_2, y: Math.SQRT1_2 };
+        const magnitude = Math.hypot(direction.x, direction.y) || 1;
+        const lightColor = hexColorToRgb(light.color);
+        setLightApplyLight(this.#lightApplyFilter, {
+          kind:
+            light.kind === 'directional'
+              ? LIGHT_KIND_DIRECTIONAL
+              : light.kind === 'spot'
+                ? LIGHT_KIND_SPOT
+                : LIGHT_KIND_POINT,
+          x: light.position.x,
+          y: light.position.y,
+          z: light.position.z,
+          radiusCells: light.radiusCells,
+          intensity: light.intensity,
+          quantizationBands: this.#lighting.quantizationBands,
+          color: lightColor,
+          directionX: direction.x / magnitude,
+          directionY: direction.y / magnitude,
+          cosHalfCone: Math.cos((((light.coneAngleDegrees ?? 60) / 2) * Math.PI) / 180),
+          travelX: light.kind === 'directional' ? direction.x / magnitude : 0,
+          travelY: light.kind === 'directional' ? direction.y / magnitude : 0,
+          faceShadingStrength,
+          shadowStrength: light.castsShadows ? shadowStrength : 0,
         });
-        if (light.kind === 'directional') {
-          const direction = light.direction ?? { x: Math.SQRT1_2, y: Math.SQRT1_2 };
-          const magnitude = Math.hypot(direction.x, direction.y) || 1;
-          setShadowApplyFaceShading(
-            this.#shadowApplyFilter,
-            direction.x / magnitude,
-            direction.y / magnitude,
-            faceShadingStrength,
-          );
-        } else {
-          setShadowApplyFaceShading(this.#shadowApplyFilter, 0, 0, 0);
-        }
         this.#app.renderer.render({
-          container: this.#lightScratchBlit,
+          container: this.#lightQuadRoot,
           target: this.#lightMapTexture,
           clear: false,
         });
