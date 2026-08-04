@@ -10,7 +10,6 @@
     "bundleId",
     "kind",
     "defaultLayer",
-    "frame",
     "logicalSize",
     "anchor",
     "footprint",
@@ -41,15 +40,7 @@
     },
     "defaultLayer": { "$ref": "#/$defs/renderLayer" },
     "allowLayerOverride": { "type": "boolean", "default": false },
-    "frame": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["atlasId", "regionId"],
-      "properties": {
-        "atlasId": { "type": "string", "minLength": 1 },
-        "regionId": { "type": "string", "minLength": 1 }
-      }
-    },
+    "frame": { "$ref": "#/$defs/frameRef" },
     "heightFrame": { "$ref": "#/$defs/frameRef" },
     "emissiveFrame": { "$ref": "#/$defs/frameRef" },
     "logicalSize": { "$ref": "#/$defs/positiveSize" },

@@ -55,6 +55,5 @@ export {
 } from './lighting-fixture.js';
 export { createOcclusionGrayboxFixture } from './occlusion-fixture.js';
 export { cuboidSilhouette, pointInPolygon } from './picking.js';
-export { createPixelArtLightingFixture } from './pixel-art-fixture.js';
 export { compareRenderOrder } from './render-order.js';
 export { type OccluderStamp, occluderStamps } from './shadow-masses.js';

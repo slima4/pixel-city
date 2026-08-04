@@ -24,7 +24,6 @@ import {
   createLightingFixtureState,
   createLightingGrayboxFixture,
   createOcclusionGrayboxFixture,
-  createPixelArtLightingFixture,
   DEFAULT_GRAYBOX_DEBUG_OVERLAYS,
   type GrayboxDebugOverlays,
   type GrayboxDynamicLight,
@@ -68,27 +67,32 @@ const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
 const searchParameters = new URLSearchParams(window.location.search);
 const debugScene = searchParameters.get('scene') === 'debug';
 const requestedFixtureName = searchParameters.get('fixture');
-const fixtureName = requestedFixtureName ?? (debugScene ? 'lighting' : undefined);
+// The pixel-art district is authored content: it loads from the world like any
+// other chunk, so the only thing set up for it here is the camera and the light
+// rig. `?scene=debug` alone opens it, because that is the scene worth looking at.
+const districtScene =
+  requestedFixtureName === 'pixelart' || (debugScene && requestedFixtureName === null);
+const fixtureName = districtScene ? undefined : requestedFixtureName;
 const fixtureMode =
-  fixtureName === 'dense' ||
-  fixtureName === 'occlusion' ||
-  fixtureName === 'lighting' ||
-  fixtureName === 'pixelart';
-// Any panning fixture can be benchmarked, not just the dense one: the scene a
+  fixtureName === 'dense' || fixtureName === 'occlusion' || fixtureName === 'lighting';
+// Any panning scene can be benchmarked, not just the dense fixture: the scene a
 // change is being judged in is the scene worth measuring it in.
-const benchmarkRequested = fixtureMode && searchParameters.get('benchmark') === '1';
+const benchmarkRequested =
+  (fixtureMode || districtScene) && searchParameters.get('benchmark') === '1';
 const requestedLightingTime = searchParameters.get('time');
 const lightingTime: LightingFixtureTime =
   requestedLightingTime === 'day' || requestedLightingTime === 'sunset'
     ? requestedLightingTime
     : 'night';
+/** The district's foreground pair, in chunk 2,2 of the prototype world. */
+const districtCenter = { x: 71, y: 75, z: 0 };
 type SunMode = 'east' | 'west' | 'night';
 const requestedSunMode = searchParameters.get('sun');
 const initialSunMode: SunMode =
   requestedSunMode === 'west' || requestedSunMode === 'night' ? requestedSunMode : 'east';
 const lightPanelActive =
   debugScene &&
-  (fixtureName === 'lighting' || fixtureName === 'pixelart') &&
+  (fixtureName === 'lighting' || districtScene) &&
   !benchmarkRequested &&
   searchParameters.get('animate') !== '1';
 let camera: CameraState = INITIAL_CAMERA_STATE;
@@ -668,52 +672,59 @@ try {
     updateStatus();
   });
   let synchronizeVisibleChunks = (): void => undefined;
+  // Benchmarks must sample a drawn scene, and world chunks arrive over the
+  // network, so the run waits for the first successful setChunks.
+  let markSceneReady = (): void => undefined;
+  const sceneReady = new Promise<void>((resolve) => {
+    markSceneReady = (): void => {
+      resolve();
+    };
+  });
+  /** Seeds the cursor light and the debug panel from a fixture light state. */
+  const adoptLightingState = (state: Readonly<GrayboxLightingState>): void => {
+    interactiveLighting = state;
+    renderer.setLighting(state);
+    baseFixtureLights = state.lights.slice(1);
+    const cursorSeed = state.lights[0];
+    if (cursorSeed !== undefined) {
+      lightSettings.cursor.intensity = cursorSeed.intensity;
+      lightSettings.cursor.radiusCells = cursorSeed.radiusCells;
+      lightSettings.cursor.heightCells = cursorSeed.position.z;
+      lightSettings.cursor.color = cursorSeed.color;
+      lightSettings.cursor.castsShadows = cursorSeed.castsShadows;
+    }
+    lightSettings.ambient = { ...state.ambient };
+    lightSettings.quantizationBands = state.quantizationBands;
+  };
 
   if (fixtureMode) {
-    const pixelArtDebugScene = debugScene && fixtureName === 'lighting' && !benchmarkRequested;
     const fixture =
       fixtureName === 'occlusion'
         ? createOcclusionGrayboxFixture()
-        : fixtureName === 'pixelart'
-          ? createPixelArtLightingFixture()
-          : fixtureName === 'lighting'
-            ? [
-                ...createLightingGrayboxFixture({ stress: benchmarkRequested }),
-                ...(pixelArtDebugScene ? createPixelArtLightingFixture() : []),
-              ]
-            : createDenseGrayboxFixture();
+        : fixtureName === 'lighting'
+          ? createLightingGrayboxFixture({ stress: benchmarkRequested })
+          : createDenseGrayboxFixture();
     if (fixtureName === 'occlusion') {
       camera = { target: { x: 31, y: 16, z: 0 }, zoom: 2 };
       renderer.setCamera(camera);
     }
-    if (fixtureName === 'lighting' || fixtureName === 'pixelart') {
-      const pixelArtRegion = fixtureName === 'pixelart';
+    if (fixtureName === 'lighting') {
       camera = {
         target: benchmarkRequested
           ? { x: 15, y: 15, z: 0 }
-          : pixelArtRegion
-            ? { x: 71, y: 75, z: 0 }
-            : debugScene
-              ? { x: 7, y: 10, z: 0 }
-              : { x: 7, y: 7, z: 0 },
+          : debugScene
+            ? { x: 7, y: 10, z: 0 }
+            : { x: 7, y: 7, z: 0 },
         zoom: 1,
       };
-      if (pixelArtRegion) {
-        interactiveLightBounds = { min: 56, max: 88 };
-      }
       renderer.setCamera(camera);
     }
-    if (fixtureName === 'dense' || fixtureName === 'lighting' || fixtureName === 'pixelart') {
+    if (fixtureName === 'dense' || fixtureName === 'lighting') {
       const assetRegistry = new AssetRegistry(
         new HttpAssetRepository(),
         new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
       );
-      const bundleIds =
-        fixtureName === 'pixelart'
-          ? ['prototype.pixelart.v1']
-          : pixelArtDebugScene
-            ? ['prototype.placeholders.v1', 'prototype.pixelart.v1']
-            : ['prototype.placeholders.v1'];
+      const bundleIds = ['prototype.placeholders.v1'];
       await assetRegistry.synchronizeBundleOwner('dense-fixture', bundleIds);
       await renderer.synchronizeTextureBundles(
         createGrayboxTextureBundles(bundleIds, assetRegistry),
@@ -724,50 +735,15 @@ try {
     fixtureChunkCount = fixture.length;
     denseObjectCount = fixture.reduce((count, chunk) => count + chunk.placements.length, 0);
     renderer.setChunks(fixture);
-    if (fixtureName === 'lighting' || fixtureName === 'pixelart') {
-      const pixelArtRegion = fixtureName === 'pixelart';
-      const initialLighting = createLightingFixtureState(
-        0,
-        pixelArtRegion ? 1 : benchmarkRequested ? 32 : 8,
-        lightingTime,
-      );
-      interactiveLighting = pixelArtRegion
-        ? {
-            ...initialLighting,
-            lights: initialLighting.lights.map((light) => ({
-              ...light,
-              position: { x: 71, y: 75, z: light.position.z },
-              // Multiply compositing needs stronger key light than the old
-              // additive overlay to read against the night ambient base.
-              intensity: 0.9,
-              radiusCells: 6,
-            })),
-          }
-        : initialLighting;
-      renderer.setLighting(interactiveLighting);
-      baseFixtureLights = interactiveLighting.lights.slice(1);
-      const cursorSeed = interactiveLighting.lights[0];
-      if (cursorSeed !== undefined) {
-        lightSettings.cursor.intensity = cursorSeed.intensity;
-        lightSettings.cursor.radiusCells = cursorSeed.radiusCells;
-        lightSettings.cursor.heightCells = cursorSeed.position.z;
-        lightSettings.cursor.color = cursorSeed.color;
-        lightSettings.cursor.castsShadows = cursorSeed.castsShadows;
-      }
-      lightSettings.ambient = { ...interactiveLighting.ambient };
-      lightSettings.quantizationBands = interactiveLighting.quantizationBands;
-      if (pixelArtRegion) {
-        applySunPreset(initialSunMode);
-      } else if (lightPanelActive) {
+    markSceneReady();
+    if (fixtureName === 'lighting') {
+      adoptLightingState(createLightingFixtureState(0, benchmarkRequested ? 32 : 8, lightingTime));
+      if (lightPanelActive) {
         lightSettings.sun.enabled = false;
         syncLightInputs();
         rebuildLighting();
       }
-      if (
-        fixtureName === 'lighting' &&
-        searchParameters.get('animate') === '1' &&
-        !benchmarkRequested
-      ) {
+      if (searchParameters.get('animate') === '1' && !benchmarkRequested) {
         const animationStarted = performance.now();
         const animateLighting = (timestamp: number): void => {
           interactiveLighting = createLightingFixtureState(
@@ -782,6 +758,25 @@ try {
       }
     }
   } else {
+    if (districtScene) {
+      fixtureLabel = 'pixel-art district';
+      camera = { target: districtCenter, zoom: 1 };
+      renderer.setCamera(camera);
+      interactiveLightBounds = { min: 56, max: 88 };
+      const seed = createLightingFixtureState(0, 1, lightingTime);
+      adoptLightingState({
+        ...seed,
+        lights: seed.lights.map((light) => ({
+          ...light,
+          position: { ...districtCenter, z: light.position.z },
+          // Multiply compositing needs stronger key light than the old additive
+          // overlay to read against the night ambient base.
+          intensity: 0.9,
+          radiusCells: 6,
+        })),
+      });
+      applySunPreset(initialSunMode);
+    }
     const assetRegistry = new AssetRegistry(
       new HttpAssetRepository(),
       new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
@@ -819,6 +814,7 @@ try {
           renderer.setChunks(createGrayboxChunks(snapshot, assetRegistry));
           loadedBundleCount = assetRegistry.loadedBundleIds.length;
           assetLoadFailure = undefined;
+          markSceneReady();
           updateStatus();
         } catch (error: unknown) {
           if (revision !== renderRevision) {
@@ -871,7 +867,7 @@ try {
 
     if (
       debugScene &&
-      (fixtureName === 'lighting' || fixtureName === 'pixelart') &&
+      (fixtureName === 'lighting' || districtScene) &&
       !benchmarkRequested &&
       lightSettings.cursor.follow &&
       interactiveLighting
@@ -1091,13 +1087,14 @@ try {
     benchmarkStatus.textContent =
       fixtureName === 'lighting'
         ? 'Dynamic lighting benchmark running…'
-        : `${fixtureName} redraw benchmark running…`;
-    const benchmark =
+        : `${fixtureLabel} redraw benchmark running…`;
+    const benchmark = sceneReady.then(async () =>
       fixtureName === 'lighting'
         ? runLightingRendererBenchmark(renderer, (phase) =>
             createLightingFixtureState(phase, 32, lightingTime),
           )
-        : runRendererBenchmark(renderer, camera);
+        : runRendererBenchmark(renderer, camera),
+    );
     void benchmark
       .then((summary) => {
         const targetMs = 16.7;

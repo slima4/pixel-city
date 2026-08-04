@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.pavement.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "terrain",
+  "defaultLayer": "ground",
+  "logicalSize": { "width": 64, "height": 32 },
+  "anchor": { "x": 32, "y": 16 },
+  "footprint": [{ "x": 0, "y": 0, "occupancy": "walkable" }],
+  "orientations": ["ne"],
+  "mirrorSafe": true,
+  "variants": [],
+  "tags": ["prototype", "ground"]
+}

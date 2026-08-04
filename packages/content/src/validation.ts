@@ -309,11 +309,15 @@ export function validateResolvedAssetBundle(
       issues.push(`asset ${manifest.assetId} belongs to bundle ${manifest.bundleId}`);
     }
     const frames = [
-      {
-        label: `asset ${manifest.assetId}`,
-        frame: manifest.frame,
-        logicalSize: manifest.logicalSize,
-      },
+      ...(manifest.frame === undefined
+        ? []
+        : [
+            {
+              label: `asset ${manifest.assetId}`,
+              frame: manifest.frame,
+              logicalSize: manifest.logicalSize,
+            },
+          ]),
       ...(manifest.renderParts ?? []).map((part) => ({
         label: `asset ${manifest.assetId} render part ${part.partId}`,
         frame: part.frame,

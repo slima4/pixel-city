@@ -1,0 +1,109 @@
+/**
+ * Writes the pixel-art lighting district as an ordinary world chunk.
+ *
+ * The scene used to be built in renderer code, which meant its casters carried
+ * a second copy of the shadow masses the manifests already declare. Emitting
+ * plain placements keeps every property of an asset on the asset: this script
+ * only decides what stands where.
+ *
+ * Run: node tools/generate-debug-district.mjs
+ */
+import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const chunkSizeCells = 32;
+const chunk = { x: 2, y: 2 };
+const output = resolve(import.meta.dirname, '../worlds/prototype/chunks/2_2.chunk.json');
+
+const ground = { x: 66, y: 71, sizeCells: 20 };
+/** Lanes crossing the block on both axes, so a shadow runs over a colour change. */
+const roadLanes = new Set([78, 79]);
+const alleyLane = 82;
+
+/**
+ * A six-building block, two terraces of three. Neighbours touch along +x so
+ * cast shadows still have to climb a wall standing right against them, but the
+ * terraces are three cells apart along +y — a shadow needs open ground to fall
+ * on before it reaches the next building, and with the terraces flush there was
+ * nowhere to see its shape, only where it crossed a facade.
+ *
+ * Towers and stores alternate so every short roof sits beside a tall wall.
+ */
+const neighborhood = { x: 70, y: 80, columns: 3, rows: 2, columnStride: 2, rowStride: 3 };
+
+const cornerStore = 'prototype.corner-store.v1';
+const apartmentTower = 'prototype.apartment-tower.v1';
+
+const placements = [];
+
+for (let row = 0; row < ground.sizeCells; row += 1) {
+  for (let column = 0; column < ground.sizeCells; column += 1) {
+    const x = ground.x + column;
+    const y = ground.y + row;
+    const road = roadLanes.has(x) || roadLanes.has(y) || y === alleyLane;
+    placements.push({
+      id: `pixel-art.ground.${x}.${y}`,
+      assetId: road ? 'prototype.road.v1' : 'prototype.pavement.v1',
+      position: { x, y, z: 0 },
+      orientation: 'ne',
+    });
+  }
+}
+
+// Foreground pair, clear of the terraces behind them.
+placements.push(
+  {
+    id: 'pixel-art.corner-store',
+    assetId: cornerStore,
+    position: { x: 71, y: 75, z: 0 },
+    orientation: 'ne',
+    tags: ['debug-scene'],
+  },
+  {
+    id: 'pixel-art.apartment-tower',
+    assetId: apartmentTower,
+    position: { x: 75, y: 75, z: 0 },
+    orientation: 'ne',
+    tags: ['debug-scene'],
+  },
+);
+
+for (let row = 0; row < neighborhood.rows; row += 1) {
+  for (let column = 0; column < neighborhood.columns; column += 1) {
+    placements.push({
+      id: `pixel-art.neighborhood.${row}.${column}`,
+      assetId: (row + column) % 2 === 0 ? apartmentTower : cornerStore,
+      position: {
+        x: neighborhood.x + column * neighborhood.columnStride,
+        y: neighborhood.y + row * neighborhood.rowStride,
+        z: 0,
+      },
+      orientation: 'ne',
+      tags: ['debug-scene', 'neighborhood'],
+    });
+  }
+}
+
+const minimumX = chunk.x * chunkSizeCells;
+const minimumY = chunk.y * chunkSizeCells;
+for (const placement of placements) {
+  const { x, y } = placement.position;
+  if (
+    x < minimumX ||
+    x >= minimumX + chunkSizeCells ||
+    y < minimumY ||
+    y >= minimumY + chunkSizeCells
+  ) {
+    throw new RangeError(`${placement.id} at ${x},${y} falls outside chunk ${chunk.x},${chunk.y}`);
+  }
+}
+
+const document = {
+  schemaVersion: 1,
+  worldId: 'pixme.prototype',
+  chunk,
+  placements,
+};
+
+await writeFile(output, `${JSON.stringify(document, undefined, 2)}\n`);
+console.log(`Generated ${output} (${placements.length} placements)`);

@@ -67,6 +67,12 @@
       "y": 1,
       "source": "chunks/1_1.chunk.json",
       "bundleIds": ["prototype.placeholders.v1", "prototype.pixelart.v1"]
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "source": "chunks/2_2.chunk.json",
+      "bundleIds": ["prototype.pixelart.v1"]
     }
   ]
 }

@@ -52,9 +52,10 @@ describe('prototype content runtime contracts', () => {
       ),
     );
 
-    expect(chunks).toHaveLength(9);
-    // Seventeen placeholder markers plus the two authored pixel-art buildings.
-    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(21);
+    expect(chunks).toHaveLength(10);
+    // Seventeen placeholder markers, the two authored pixel-art buildings, and
+    // the debug district's 400 paving tiles under its eight.
+    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(429);
   });
 
   it('resolves and caches only requested asset bundles', async () => {
@@ -115,6 +116,34 @@ describe('prototype content runtime contracts', () => {
     ).resolves.toBe(true);
     expect(registry.loadedBundleIds).toEqual(['prototype.placeholders.v1']);
     registry.releaseBundleOwner('visible-world');
+  });
+
+  it('resolves the pixel-art bundle, including paving that has no sprite yet', async () => {
+    const fetchImplementation: typeof fetch = async (input) => {
+      const url = new URL(
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
+      return new Response(JSON.stringify(await readJson(`worlds${url.pathname}`)), { status: 200 });
+    };
+    const registry = new AssetRegistry(
+      new HttpAssetRepository(fetchImplementation),
+      new URL('https://example.test/prototype/assets/catalog.json'),
+    );
+
+    await registry.ensureBundles(['prototype.pixelart.v1']);
+
+    // Flat paving stays untextured on purpose: a lighting scene reads shadow
+    // edges against an unpatterned floor, and untextured ground batches into a
+    // single draw. Bundle consistency must not demand a frame it will not get.
+    const pavement = registry.getAsset('prototype.pavement.v1');
+    expect(pavement?.frame).toBeUndefined();
+    expect(pavement?.defaultLayer).toBe('ground');
+    expect(registry.getAsset('prototype.road.v1')?.footprint).toEqual([
+      { x: 0, y: 0, occupancy: 'road' },
+    ]);
+    expect(registry.getAsset('prototype.apartment-tower.v1')?.lighting?.shadowMasses).toHaveLength(
+      3,
+    );
   });
 
   it('rejects a chunk request for an unknown asset bundle', async () => {

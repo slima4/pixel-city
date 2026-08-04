@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 import { summarizeDurations } from '../apps/web/src/renderer-benchmark.js';
 import { artHeightSteps } from '../packages/renderer/src/art-geometry.js';
@@ -7,7 +10,10 @@ import {
   polygonIntersectsViewport,
 } from '../packages/renderer/src/culling.js';
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
-import type { GrayboxPlacement } from '../packages/renderer/src/graybox-contracts.js';
+import type {
+  GrayboxPlacement,
+  GrayboxShadowMass,
+} from '../packages/renderer/src/graybox-contracts.js';
 import { heightFieldBounds } from '../packages/renderer/src/height-field.js';
 import {
   emissiveDayNightFactor,
@@ -23,7 +29,6 @@ import {
 } from '../packages/renderer/src/lighting-fixture.js';
 import { createOcclusionGrayboxFixture } from '../packages/renderer/src/occlusion-fixture.js';
 import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
-import { createPixelArtLightingFixture } from '../packages/renderer/src/pixel-art-fixture.js';
 import { compareRenderOrder } from '../packages/renderer/src/render-order.js';
 import { occluderStamps } from '../packages/renderer/src/shadow-masses.js';
 
@@ -339,10 +344,20 @@ describe('renderer runtime rules', () => {
     ).toThrow(RangeError);
   });
 
-  it('gives the pixel-art casters the masses their sprites measure', () => {
-    const placements = createPixelArtLightingFixture().flatMap(({ placements: chunk }) => chunk);
-    const tower = placements.find(({ assetId }) => assetId === 'prototype.apartment-tower.v1');
-    const masses = tower?.lighting?.shadowMasses;
+  it('gives the pixel-art casters the masses their sprites measure', async () => {
+    // Read the authored manifest, not a copy: the runtime occluder field and
+    // the offline height-map baker both take their masses from this file, and a
+    // second set of numbers in a test would stop catching them drifting apart.
+    const manifest = JSON.parse(
+      await readFile(
+        resolve(
+          import.meta.dirname,
+          '../worlds/prototype/assets/manifests/prototype.apartment-tower.v1.asset.json',
+        ),
+        'utf8',
+      ),
+    ) as { lighting?: { shadowMasses?: readonly GrayboxShadowMass[] } };
+    const masses = manifest.lighting?.shadowMasses;
     expect(masses).toHaveLength(3);
     if (masses === undefined) {
       return;

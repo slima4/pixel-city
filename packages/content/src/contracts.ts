@@ -147,7 +147,13 @@ export interface AssetManifest {
   readonly kind: AssetKind;
   readonly defaultLayer: RenderLayer;
   readonly allowLayerOverride?: boolean;
-  readonly frame: {
+  /**
+   * Omitted while an asset has no sprite yet: the renderer draws those as the
+   * graybox solid its kind and tags describe. Flat paving stays that way on
+   * purpose — a lighting scene wants an unpatterned floor to read shadow edges
+   * against, and untextured ground batches into a single draw.
+   */
+  readonly frame?: {
     readonly atlasId: string;
     readonly regionId: string;
   };
