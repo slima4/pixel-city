@@ -14,9 +14,18 @@ const blockFootprint: readonly GrayboxFootprintCell[] = [
 ];
 
 /**
- * Caster heights per quarter cell over a 2×2 block, read off the sprites: each
- * art column's tallest pixel collapses onto one footprint-edge cell, so the
- * silhouette gives an exact height profile along the two visible edges.
+ * Caster heights per quarter cell over a 2×2 block, read off the sprites.
+ *
+ * A roof's top face is the one part of an iso sprite that unprojects without
+ * ambiguity, because its height is the building's own: fitting the silhouette's
+ * two side vertices gives a square diamond, and its width in art pixels is the
+ * roof's size in cells. Both sprites came out 1.70 and 1.17 cells on a 2×2
+ * block, with the roof's near corner on the block's near corner.
+ *
+ * Roof clutter is read the same way, one step less certainly — a tank's own
+ * silhouette fixes its diameter and the art column it stands in, but not how
+ * far back along that column it sits, so its height above the roof is the free
+ * variable. Two steps puts both tanks where they are drawn.
  *
  * Rows run +y (screen left-down), columns +x (screen right-down), both from
  * the block's minimum corner — so the camera-facing corner is the last row's
@@ -26,30 +35,29 @@ function shadowHeightGrid(rows: readonly (readonly number[])[]): GrayboxShadowHe
   return { samplesPerCell: 4, heightSteps: rows.flat() };
 }
 
-// The store fills its block except for the awning strip along the two far
-// edges, which stands about a storey tall.
+// Roof 1.70 cells square, so the store fills its block except for the awning
+// strip along the two far edges. Its water tank stands near the right corner.
 const cornerStoreShadow = shadowHeightGrid([
   [1, 1, 1, 1, 1, 1, 1, 1],
   [1, 5, 5, 5, 5, 5, 5, 5],
   [1, 5, 5, 5, 5, 5, 5, 5],
   [1, 5, 5, 5, 5, 5, 5, 5],
-  [1, 5, 5, 5, 5, 5, 5, 5],
+  [1, 5, 5, 5, 5, 5, 5, 7],
   [1, 5, 5, 5, 5, 5, 5, 5],
   [1, 5, 5, 5, 5, 5, 5, 5],
   [1, 5, 5, 5, 5, 5, 5, 5],
 ]);
 
-// The tower's mass covers only the camera-facing corner of its block. Behind
-// it stands the storefront annex, two steps tall; the rest is sidewalk. A flat
-// 10-step box over the whole block cast the tower's shadow from ground the
-// tower does not stand on.
+// Roof only 1.17 cells square: the tower's mass covers a third of its block,
+// with the storefront annex behind it and sidewalk elsewhere. A flat 10-step
+// box cast the tower's shadow from ground the tower does not stand on.
 const apartmentTowerShadow = shadowHeightGrid([
   [0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 2, 2, 2, 2, 2],
-  [0, 0, 0, 2, 2, 2, 2, 2],
   [0, 0, 0, 10, 10, 10, 10, 10],
   [0, 0, 0, 10, 10, 10, 10, 10],
+  [0, 0, 0, 10, 10, 12, 10, 10],
   [0, 0, 0, 10, 10, 10, 10, 10],
   [0, 0, 0, 10, 10, 10, 10, 10],
 ]);

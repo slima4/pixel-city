@@ -353,11 +353,16 @@ describe('renderer runtime rules', () => {
       return;
     }
     const stamps = occluderStamps({ x: 0, y: 0, z: 0 }, 2, 2, grid);
-    // The tower's mass covers only the camera-facing corner; the flat box it
-    // replaced covered all four cells at the tower's full height.
-    expect(stamps.filter(({ heightSteps }) => heightSteps === 10)).toHaveLength(20);
-    expect(Math.max(...stamps.map(({ x }) => x))).toBeLessThan(2);
-    expect(Math.min(...stamps.map(({ x }) => x))).toBe(0.75);
+    // The tower's mass covers only the camera-facing corner of the block: 25
+    // of 64 samples. The flat box it replaced covered all 64 at full height.
+    const mass = stamps.filter(({ heightSteps }) => heightSteps >= 10);
+    expect(mass).toHaveLength(25);
+    expect(Math.min(...mass.map(({ x }) => x))).toBe(0.75);
+    expect(Math.min(...mass.map(({ y }) => y))).toBe(0.75);
+    // One sample stands above the roof — the water tank.
+    expect(stamps.filter(({ heightSteps }) => heightSteps > 10)).toEqual([
+      { x: 1.25, y: 1.25, widthCells: 0.25, heightCells: 0.25, heightSteps: 12 },
+    ]);
   });
 
   it('validates lighting limits and constructs point and spot influence polygons', () => {
