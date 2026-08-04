@@ -125,7 +125,10 @@ float shadowFactor(vec2 world, float height) {
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
       break;
     }
-    float occluder = floor(texture(uHeightField, uv).r * uFieldParams.w + 0.5);
+    // Heights stay continuous. Rounding them to whole elevation steps makes a
+    // shadow land only on 16 px bands and jump a whole band as the light
+    // moves, which reads as layers stepping up a wall.
+    float occluder = texture(uHeightField, uv).r * uFieldParams.w;
     float clearance = rayHeight + bias - occluder;
     if (clearance <= 0.0) {
       return 1.0;
@@ -141,9 +144,9 @@ void main() {
   vec2 mapPixel = vTextureCoord * uInputSize.xy + uOutputFrame.xy;
   vec2 mapPosition = mapPixel / uMapSize;
   vec4 surface = texture(uHeightMap, mapPosition);
-  // Quantize to whole elevation steps before comparing so neither the shadow
-  // test nor the unprojection can flicker between adjacent map rows.
-  float surfaceSteps = floor(surface.r * uShadowParams.y + 0.5);
+  // The authored height maps carry sub-step precision; keeping it is what lets
+  // a shadow cross a wall smoothly instead of in whole-step bands.
+  float surfaceSteps = surface.r * uShadowParams.y;
 
   // Unproject this pixel back to the world point actually drawn here. A wall
   // pixel sits one tile-height up the screen per elevation step, so reading
