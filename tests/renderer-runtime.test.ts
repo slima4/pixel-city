@@ -353,15 +353,15 @@ describe('renderer runtime rules', () => {
       return;
     }
     const stamps = occluderStamps({ x: 0, y: 0, z: 0 }, 2, 2, grid);
-    // The tower's mass covers only the camera-facing corner of the block: 25
-    // of 64 samples. The flat box it replaced covered all 64 at full height.
-    const mass = stamps.filter(({ heightSteps }) => heightSteps >= 10);
+    // Ground contact puts the tower's walls at local 1.32, so its mass covers
+    // 25 of 64 samples. The flat box it replaced covered all 64 at full height.
+    const mass = stamps.filter(({ heightSteps }) => heightSteps >= 9);
     expect(mass).toHaveLength(25);
-    expect(Math.min(...mass.map(({ x }) => x))).toBe(0.75);
-    expect(Math.min(...mass.map(({ y }) => y))).toBe(0.75);
+    expect(Math.max(...mass.map(({ x }) => x))).toBe(1);
+    expect(Math.max(...mass.map(({ y }) => y))).toBe(1);
     // One sample stands above the roof — the water tank.
-    expect(stamps.filter(({ heightSteps }) => heightSteps > 10)).toEqual([
-      { x: 1.25, y: 1.25, widthCells: 0.25, heightCells: 0.25, heightSteps: 12 },
+    expect(stamps.filter(({ heightSteps }) => heightSteps > 9)).toEqual([
+      { x: 0.75, y: 0.75, widthCells: 0.25, heightCells: 0.25, heightSteps: 11 },
     ]);
   });
 

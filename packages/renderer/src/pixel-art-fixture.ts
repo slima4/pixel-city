@@ -14,18 +14,26 @@ const blockFootprint: readonly GrayboxFootprintCell[] = [
 ];
 
 /**
- * Caster heights per quarter cell over a 2×2 block, read off the sprites.
+ * Caster heights per quarter cell over a 2×2 block, measured off the sprites.
  *
- * A roof's top face is the one part of an iso sprite that unprojects without
- * ambiguity, because its height is the building's own: fitting the silhouette's
- * two side vertices gives a square diamond, and its width in art pixels is the
- * roof's size in cells. Both sprites came out 1.70 and 1.17 cells on a 2×2
- * block, with the roof's near corner on the block's near corner.
+ * Depth and height trade off exactly under this projection — a patch moved half
+ * a cell away from the camera and raised one step lands on the same pixels — so
+ * nothing drawn above the ground can fix both at once, and a grid that is too
+ * far forward and too tall still sits perfectly on the roof.
  *
- * Roof clutter is read the same way, one step less certainly — a tank's own
- * silhouette fixes its diameter and the art column it stands in, but not how
- * far back along that column it sits, so its height above the roof is the free
- * variable. Two steps puts both tanks where they are drawn.
+ * Ground contact is the one unambiguous read, because z is known to be zero
+ * there. Walking up each art column to where the building meets its drawn
+ * pavement gives the two visible wall lines, and those pin the plan position;
+ * the silhouette's side vertices give the roof's size; the roof's own vertex
+ * then gives the height. Both sprites stand well inside their block, with a
+ * pavement strip in front:
+ *
+ *   store   walls at local 1.77 / 1.78, roof 1.70 cells, 4.2 steps tall
+ *   tower   walls at local 1.32 / 1.32, roof 1.17 cells, 9.1 steps tall
+ *
+ * Roof clutter keeps the ambiguity, since a tank stands above the ground: its
+ * silhouette fixes its diameter and its art column, not how far back it sits.
+ * Resolving it against the measured roof height puts both tanks where drawn.
  *
  * Rows run +y (screen left-down), columns +x (screen right-down), both from
  * the block's minimum corner — so the camera-facing corner is the last row's
@@ -35,31 +43,32 @@ function shadowHeightGrid(rows: readonly (readonly number[])[]): GrayboxShadowHe
   return { samplesPerCell: 4, heightSteps: rows.flat() };
 }
 
-// Roof 1.70 cells square, so the store fills its block except for the awning
-// strip along the two far edges. Its water tank stands near the right corner.
+// The store nearly fills its block: four storeys out to local 1.77, then the
+// pavement strip its awnings hang over. Its water tank stands by the right
+// corner, hard against the parapet.
 const cornerStoreShadow = shadowHeightGrid([
+  [4, 4, 4, 4, 4, 4, 4, 1],
+  [4, 4, 4, 4, 4, 4, 4, 1],
+  [4, 4, 4, 4, 4, 6, 4, 1],
+  [4, 4, 4, 4, 4, 4, 4, 1],
+  [4, 4, 4, 4, 4, 4, 4, 1],
+  [4, 4, 4, 4, 4, 4, 4, 1],
+  [4, 4, 4, 4, 4, 4, 4, 1],
   [1, 1, 1, 1, 1, 1, 1, 1],
-  [1, 5, 5, 5, 5, 5, 5, 5],
-  [1, 5, 5, 5, 5, 5, 5, 5],
-  [1, 5, 5, 5, 5, 5, 5, 5],
-  [1, 5, 5, 5, 5, 5, 5, 7],
-  [1, 5, 5, 5, 5, 5, 5, 5],
-  [1, 5, 5, 5, 5, 5, 5, 5],
-  [1, 5, 5, 5, 5, 5, 5, 5],
 ]);
 
-// Roof only 1.17 cells square: the tower's mass covers a third of its block,
-// with the storefront annex behind it and sidewalk elsewhere. A flat 10-step
-// box cast the tower's shadow from ground the tower does not stand on.
+// The tower's mass covers barely a third of its block, with the storefront
+// annex along its +x side and pavement in front of both. A flat 10-step box
+// cast nine storeys of shadow from ground the tower does not stand on.
 const apartmentTowerShadow = shadowHeightGrid([
+  [9, 9, 9, 9, 9, 0, 0, 0],
+  [9, 9, 9, 9, 9, 2, 2, 2],
+  [9, 9, 9, 9, 9, 2, 2, 2],
+  [9, 9, 9, 11, 9, 2, 2, 2],
+  [9, 9, 9, 9, 9, 2, 2, 2],
   [0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 2, 2, 2, 2, 2],
-  [0, 0, 0, 10, 10, 10, 10, 10],
-  [0, 0, 0, 10, 10, 10, 10, 10],
-  [0, 0, 0, 10, 10, 12, 10, 10],
-  [0, 0, 0, 10, 10, 10, 10, 10],
-  [0, 0, 0, 10, 10, 10, 10, 10],
+  [0, 0, 0, 0, 0, 0, 0, 0],
 ]);
 
 function cornerStore(
@@ -88,7 +97,7 @@ function cornerStore(
     emissiveFrame: { atlasId: 'prototype.pixelart.v1.emissive', regionId: 'corner_store' },
     lighting: {
       castsShadow: true,
-      shadowHeightSteps: 5,
+      shadowHeightSteps: 4,
       shadowHeightGrid: cornerStoreShadow,
       emissive: { color: '#ffb347', intensity: 0.28 },
     },
@@ -124,7 +133,7 @@ function apartmentTower(
     },
     lighting: {
       castsShadow: true,
-      shadowHeightSteps: 10,
+      shadowHeightSteps: 9,
       shadowHeightGrid: apartmentTowerShadow,
       emissive: { color: '#ffb347', intensity: 0.16 },
     },

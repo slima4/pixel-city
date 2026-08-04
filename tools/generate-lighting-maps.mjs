@@ -31,14 +31,14 @@ const buildings = [
     regionId: 'corner_store',
     anchor: { x: 63, y: 94 },
     footprintCells: { width: 2, height: 2 },
-    heightSteps: 5,
+    heightSteps: 4,
   },
   {
     atlasId: 'prototype.pixelart.tower.v1',
     regionId: 'apartment_tower',
     anchor: { x: 53, y: 186 },
     footprintCells: { width: 2, height: 2 },
-    heightSteps: 10,
+    heightSteps: 9,
   },
 ];
 
