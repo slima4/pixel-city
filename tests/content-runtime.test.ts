@@ -142,7 +142,7 @@ describe('prototype content runtime contracts', () => {
       { x: 0, y: 0, occupancy: 'road' },
     ]);
     expect(registry.getAsset('prototype.apartment-tower.v1')?.lighting?.shadowMasses).toHaveLength(
-      3,
+      5,
     );
   });
 

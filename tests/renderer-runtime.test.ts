@@ -358,15 +358,17 @@ describe('renderer runtime rules', () => {
       ),
     ) as { lighting?: { shadowMasses?: readonly GrayboxShadowMass[] } };
     const masses = manifest.lighting?.shadowMasses;
-    expect(masses).toHaveLength(3);
+    expect(masses).toHaveLength(5);
     if (masses === undefined) {
       return;
     }
 
     const stamps = occluderStamps({ x: 0, y: 0, z: 0 }, masses);
-    // Tower, storefront podium, water tank — the podium two steps, the tank
-    // standing on the nine-step roof. A flat box covered all four cells at ten.
-    expect(stamps.map(({ heightSteps }) => heightSteps)).toEqual([2, 9, 10.5]);
+    // Tower, storefront podium, water tank, and the two parapet rims along the
+    // roof's visible back edges — the podium two steps, the rims just proud of
+    // the nine-step roof, the tank standing on it. A flat box covered all four
+    // cells at ten, and without the rims the drawn roof edge baked as street.
+    expect(stamps.map(({ heightSteps }) => heightSteps)).toEqual([2, 9, 9.6, 9.6, 10.5]);
     // The tower's mass covers 1.17 of the block's 2 cells on each axis.
     const towerMass = stamps.find(({ heightSteps }) => heightSteps === 9);
     expect(towerMass).toMatchObject({ x: 0.15, y: 0.15, widthCells: 1.17, heightCells: 1.17 });
