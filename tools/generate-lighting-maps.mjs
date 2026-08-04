@@ -24,7 +24,7 @@
  * pipeline; so can an orthographic depth pass rendered from a 3D blockout,
  * which is the only way to get roof clutter exactly right.
  */
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 
@@ -35,73 +35,36 @@ const MAX_HEIGHT_STEPS = 32;
 const TILE_WIDTH = 64;
 const TILE_HEIGHT = 32;
 
+const manifestRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/manifests');
+
 /**
- * Each building is a list of boxes, in cells from its footprint block's minimum
- * corner. `baseSteps` is the height a box stands at, so a podium and the tower
- * above it are peers, and a water tank is a box standing on a roof.
- *
- * The plan positions come from ground contact, read off each sprite by walking
- * up every art column to where the building stops and drawn pavement starts.
- * Heights come from the roof's own vertex once the plan is pinned.
- *
- * These repeat the caster grids in `pixel-art-fixture.ts`; both belong on the
- * asset manifest, which cannot hold them yet.
+ * The buildings to bake, and the block each stands on. Everything else — plan
+ * position, mass list, anchor — comes from the asset manifest, which is also
+ * what the renderer reads, so the two cannot drift apart.
  */
 const buildings = [
-  {
-    atlasId: 'prototype.pixelart.v1',
-    regionId: 'corner_store',
-    anchor: { x: 63, y: 94 },
-    blockCells: { width: 2, height: 2 },
-    masses: [
-      { minX: 0.07, minY: 0.08, widthCells: 1.7, heightCells: 1.7, baseSteps: 0, heightSteps: 4 },
-      // Water tank by the right corner, 19 px across, legs on the roof.
-      {
-        minX: 1.14,
-        minY: 0.39,
-        widthCells: 0.3,
-        heightCells: 0.3,
-        baseSteps: 4,
-        heightSteps: 1.5,
-      },
-    ],
-  },
-  {
-    atlasId: 'prototype.pixelart.tower.v1',
-    regionId: 'apartment_tower',
-    anchor: { x: 53, y: 186 },
-    blockCells: { width: 2, height: 2 },
-    masses: [
-      {
-        minX: 0.15,
-        minY: 0.15,
-        widthCells: 1.17,
-        heightCells: 1.17,
-        baseSteps: 0,
-        heightSteps: 9,
-      },
-      // Storefront podium along the tower's +x side; its own wall meets the
-      // pavement at local x 1.84, from y 0.41 through 1.25.
-      {
-        minX: 1.32,
-        minY: 0.41,
-        widthCells: 0.52,
-        heightCells: 0.84,
-        baseSteps: 0,
-        heightSteps: 2,
-      },
-      // Water tank on the roof's centre line, top rim at art row 0.
-      {
-        minX: 0.4125,
-        minY: 0.4125,
-        widthCells: 0.3,
-        heightCells: 0.3,
-        baseSteps: 9,
-        heightSteps: 1.5,
-      },
-    ],
-  },
+  { assetId: 'prototype.corner-store.v1', atlasId: 'prototype.pixelart.v1' },
+  { assetId: 'prototype.apartment-tower.v1', atlasId: 'prototype.pixelart.tower.v1' },
 ];
+
+async function loadManifest(assetId) {
+  const manifest = JSON.parse(
+    await readFile(resolve(manifestRoot, `${assetId}.asset.json`), 'utf8'),
+  );
+  const masses = manifest.lighting?.shadowMasses;
+  if (masses === undefined || masses.length === 0) {
+    throw new Error(`Asset ${assetId} declares no shadow masses to bake.`);
+  }
+  return {
+    regionId: manifest.frame.regionId,
+    anchor: manifest.anchor,
+    blockCells: {
+      width: Math.max(...manifest.footprint.map(({ x }) => x)) + 1,
+      height: Math.max(...manifest.footprint.map(({ y }) => y)) + 1,
+    },
+    masses,
+  };
+}
 
 function crc32(buffer) {
   let crc = 0xffffffff;
@@ -198,13 +161,16 @@ function isEmissivePixel(r, g, b, a) {
 }
 
 async function generateForBuilding(building) {
-  const sourcePath = resolve(atlasRoot, `${building.atlasId}.png`);
-  const source = decodePng(await import('node:fs/promises').then((fs) => fs.readFile(sourcePath)));
+  const {
+    regionId,
+    anchor,
+    blockCells,
+    masses: sourceMasses,
+  } = await loadManifest(building.assetId);
+  const source = decodePng(await readFile(resolve(atlasRoot, `${building.atlasId}.png`)));
   const { width, height, pixels } = source;
   const heightMap = Buffer.alloc(width * height * 4);
   const emissiveMap = Buffer.alloc(width * height * 4);
-  const { blockCells } = building;
-
   /** Where a box of world cells lands in art, given the height it stands at. */
   function projectBox(box) {
     const offsetCellsX = box.minX + box.widthCells / 2 - blockCells.width / 2;
@@ -212,9 +178,9 @@ async function generateForBuilding(building) {
     const spanCells = box.widthCells + box.heightCells;
     return {
       box,
-      centerX: building.anchor.x + (offsetCellsX - offsetCellsY) * (TILE_WIDTH / 2),
+      centerX: anchor.x + (offsetCellsX - offsetCellsY) * (TILE_WIDTH / 2),
       centerY:
-        building.anchor.y +
+        anchor.y +
         (offsetCellsX + offsetCellsY) * (TILE_HEIGHT / 2) -
         box.baseSteps * ELEVATION_STEP_PIXELS,
       halfWidth: (spanCells * TILE_WIDTH) / 4,
@@ -225,7 +191,7 @@ async function generateForBuilding(building) {
   // Painter's order for the boxes: whatever stands on top wins over what it
   // stands on, then the nearer of two boxes on the ground wins over the
   // farther, exactly as the artist drew them.
-  const masses = building.masses.map(projectBox).sort((left, right) => {
+  const masses = sourceMasses.map(projectBox).sort((left, right) => {
     if (left.box.baseSteps !== right.box.baseSteps) {
       return right.box.baseSteps - left.box.baseSteps;
     }
@@ -234,7 +200,7 @@ async function generateForBuilding(building) {
       right.box.minX + right.box.widthCells + right.box.minY + right.box.heightCells;
     return rightDepth - leftDepth;
   });
-  const capSteps = Math.max(...building.masses.map((box) => box.baseSteps + box.heightSteps));
+  const capSteps = Math.max(...sourceMasses.map((box) => box.baseSteps + box.heightSteps));
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -308,7 +274,7 @@ async function generateForBuilding(building) {
           size: { width, height },
           pixelRatio: 1,
           regions: {
-            [building.regionId]: {
+            [regionId]: {
               atlasPosition: { x: 0, y: 0 },
               packedSize: { width, height },
               logicalSize: { width, height },

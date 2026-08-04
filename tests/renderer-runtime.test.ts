@@ -21,14 +21,11 @@ import {
   createLightingFixtureState,
   createLightingGrayboxFixture,
 } from '../packages/renderer/src/lighting-fixture.js';
-import {
-  MAX_SHADOW_GRID_SAMPLES_PER_CELL,
-  occluderStamps,
-} from '../packages/renderer/src/occluder-grid.js';
 import { createOcclusionGrayboxFixture } from '../packages/renderer/src/occlusion-fixture.js';
 import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
 import { createPixelArtLightingFixture } from '../packages/renderer/src/pixel-art-fixture.js';
 import { compareRenderOrder } from '../packages/renderer/src/render-order.js';
+import { occluderStamps } from '../packages/renderer/src/shadow-masses.js';
 
 function placement(id: string, overrides: Partial<GrayboxPlacement> = {}): GrayboxPlacement {
   return {
@@ -296,77 +293,68 @@ describe('renderer runtime rules', () => {
     expect(() => heightFieldBounds(corners, -1, 4, 1024)).toThrow(RangeError);
   });
 
-  it('expands a caster height grid into occluder patches, tallest last', () => {
-    const stamps = occluderStamps({ x: 10, y: 20, z: 3 }, 1, 1, {
-      samplesPerCell: 2,
-      heightSteps: [0, 4, 1, 4],
-    });
-
-    // The zero sample casts nothing, and equal heights keep their order.
-    expect(stamps).toEqual([
-      { x: 10, y: 20.5, widthCells: 0.5, heightCells: 0.5, heightSteps: 4 },
-      { x: 10.5, y: 20, widthCells: 0.5, heightCells: 0.5, heightSteps: 7 },
-      { x: 10.5, y: 20.5, widthCells: 0.5, heightCells: 0.5, heightSteps: 7 },
+  it("places a caster's masses in the world, tallest patch last", () => {
+    const stamps = occluderStamps({ x: 10, y: 20, z: 3 }, [
+      { minX: 0.5, minY: 0, widthCells: 1.5, heightCells: 2, baseSteps: 0, heightSteps: 4 },
+      { minX: 0, minY: 0.25, widthCells: 0.5, heightCells: 0.5, baseSteps: 0, heightSteps: 1 },
+      // A tank standing on the taller mass, so its top clears everything.
+      { minX: 1, minY: 1, widthCells: 0.3, heightCells: 0.3, baseSteps: 4, heightSteps: 1.5 },
     ]);
 
-    // Samples tile the block exactly, whatever the block's shape.
-    const block = occluderStamps({ x: 0, y: 0, z: 0 }, 2, 3, {
-      samplesPerCell: 4,
-      heightSteps: Array.from({ length: 8 * 12 }, () => 1),
-    });
-    expect(block).toHaveLength(96);
-    expect(block.at(-1)).toEqual({
-      x: 1.75,
-      y: 2.75,
-      widthCells: 0.25,
-      heightCells: 0.25,
-      heightSteps: 1,
-    });
+    expect(stamps).toEqual([
+      { x: 10, y: 20.25, widthCells: 0.5, heightCells: 0.5, heightSteps: 4 },
+      { x: 10.5, y: 20, widthCells: 1.5, heightCells: 2, heightSteps: 7 },
+      { x: 11, y: 21, widthCells: 0.3, heightCells: 0.3, heightSteps: 8.5 },
+    ]);
   });
 
-  it('rejects caster height grids that do not describe their block', () => {
+  it('drops masses that cast nothing and rejects impossible ones', () => {
     const origin = { x: 0, y: 0, z: 0 };
-    expect(() => occluderStamps(origin, 2, 2, { samplesPerCell: 2, heightSteps: [1, 1] })).toThrow(
-      RangeError,
-    );
+    expect(
+      occluderStamps(origin, [
+        { minX: 0, minY: 0, widthCells: 1, heightCells: 1, baseSteps: 0, heightSteps: 0 },
+      ]),
+    ).toEqual([]);
     expect(() =>
-      occluderStamps(origin, 1, 1, { samplesPerCell: 1.5, heightSteps: [1, 1] }),
+      occluderStamps(origin, [
+        { minX: 0, minY: 0, widthCells: 0, heightCells: 1, baseSteps: 0, heightSteps: 2 },
+      ]),
     ).toThrow(RangeError);
     expect(() =>
-      occluderStamps(origin, 1, 1, {
-        samplesPerCell: MAX_SHADOW_GRID_SAMPLES_PER_CELL + 1,
-        heightSteps: Array.from({ length: 81 }, () => 1),
-      }),
+      occluderStamps(origin, [
+        { minX: 0, minY: 0, widthCells: 1, heightCells: 1, baseSteps: -1, heightSteps: 2 },
+      ]),
     ).toThrow(RangeError);
-    expect(() => occluderStamps(origin, 1, 1, { samplesPerCell: 1, heightSteps: [-1] })).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      occluderStamps(origin, [
+        {
+          minX: Number.NaN,
+          minY: 0,
+          widthCells: 1,
+          heightCells: 1,
+          baseSteps: 0,
+          heightSteps: 2,
+        },
+      ]),
+    ).toThrow(RangeError);
   });
 
-  it('gives the pixel-art casters grids that match their footprint blocks', () => {
+  it('gives the pixel-art casters the masses their sprites measure', () => {
     const placements = createPixelArtLightingFixture().flatMap(({ placements: chunk }) => chunk);
     const tower = placements.find(({ assetId }) => assetId === 'prototype.apartment-tower.v1');
-    expect(tower).toBeDefined();
-    if (tower === undefined) {
+    const masses = tower?.lighting?.shadowMasses;
+    expect(masses).toHaveLength(3);
+    if (masses === undefined) {
       return;
     }
 
-    const grid = tower.lighting?.shadowHeightGrid;
-    expect(grid).toBeDefined();
-    if (grid === undefined) {
-      return;
-    }
-    const stamps = occluderStamps({ x: 0, y: 0, z: 0 }, 2, 2, grid);
-    // Ground contact puts the tower's walls at local 1.32, so its mass covers
-    // 25 of 64 samples. The flat box it replaced covered all 64 at full height.
-    const mass = stamps.filter(({ heightSteps }) => heightSteps >= 9);
-    expect(mass).toHaveLength(25);
-    expect(Math.max(...mass.map(({ x }) => x))).toBe(1);
-    expect(Math.max(...mass.map(({ y }) => y))).toBe(1);
-    // One sample stands above the roof — the water tank, 1.5 steps proud of it.
-    expect(stamps.filter(({ heightSteps }) => heightSteps > 9)).toEqual([
-      { x: 0.5, y: 0.5, widthCells: 0.25, heightCells: 0.25, heightSteps: 10.5 },
-    ]);
+    const stamps = occluderStamps({ x: 0, y: 0, z: 0 }, masses);
+    // Tower, storefront podium, water tank — the podium two steps, the tank
+    // standing on the nine-step roof. A flat box covered all four cells at ten.
+    expect(stamps.map(({ heightSteps }) => heightSteps)).toEqual([2, 9, 10.5]);
+    // The tower's mass covers 1.17 of the block's 2 cells on each axis.
+    const towerMass = stamps.find(({ heightSteps }) => heightSteps === 9);
+    expect(towerMass).toMatchObject({ x: 0.15, y: 0.15, widthCells: 1.17, heightCells: 1.17 });
   });
 
   it('validates lighting limits and constructs point and spot influence polygons', () => {

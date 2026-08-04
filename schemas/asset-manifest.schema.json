@@ -50,6 +50,8 @@
         "regionId": { "type": "string", "minLength": 1 }
       }
     },
+    "heightFrame": { "$ref": "#/$defs/frameRef" },
+    "emissiveFrame": { "$ref": "#/$defs/frameRef" },
     "logicalSize": { "$ref": "#/$defs/positiveSize" },
     "anchor": { "$ref": "#/$defs/pixelPoint" },
     "visualBounds": { "$ref": "#/$defs/rectangle" },
@@ -144,12 +146,39 @@
         "z": { "type": "integer" }
       }
     },
+    "frameRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atlasId", "regionId"],
+      "properties": {
+        "atlasId": { "type": "string", "minLength": 1 },
+        "regionId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "shadowMass": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minX", "minY", "widthCells", "heightCells", "baseSteps", "heightSteps"],
+      "properties": {
+        "minX": { "type": "number", "minimum": 0 },
+        "minY": { "type": "number", "minimum": 0 },
+        "widthCells": { "type": "number", "exclusiveMinimum": 0 },
+        "heightCells": { "type": "number", "exclusiveMinimum": 0 },
+        "baseSteps": { "type": "number", "minimum": 0, "maximum": 256 },
+        "heightSteps": { "type": "number", "minimum": 0, "maximum": 256 }
+      }
+    },
     "lightingMaterial": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "castsShadow": { "type": "boolean", "default": false },
         "shadowHeightSteps": { "type": "integer", "minimum": 0, "maximum": 256 },
+        "shadowMasses": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/shadowMass" }
+        },
         "emissive": {
           "type": "object",
           "additionalProperties": false,

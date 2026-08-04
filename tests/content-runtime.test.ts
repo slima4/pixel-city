@@ -53,7 +53,8 @@ describe('prototype content runtime contracts', () => {
     );
 
     expect(chunks).toHaveLength(9);
-    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(19);
+    // Seventeen placeholder markers plus the two authored pixel-art buildings.
+    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(21);
   });
 
   it('resolves and caches only requested asset bundles', async () => {

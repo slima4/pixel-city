@@ -2,7 +2,7 @@ import type {
   GrayboxChunk,
   GrayboxFootprintCell,
   GrayboxPlacement,
-  GrayboxShadowHeightGrid,
+  GrayboxShadowMass,
 } from './graybox-contracts.js';
 
 // Both authored sprites are ~2 cells wide, so each stands on a 2×2 block.
@@ -14,11 +14,11 @@ const blockFootprint: readonly GrayboxFootprintCell[] = [
 ];
 
 /**
- * Caster heights per quarter cell over a 2×2 block, measured off the sprites.
+ * The solid parts of each sprite, measured off the art.
  *
- * Depth and height trade off exactly under this projection — a patch moved half
- * a cell away from the camera and raised one step lands on the same pixels — so
- * nothing drawn above the ground can fix both at once, and a grid that is too
+ * Depth and height trade off exactly under this projection — a box moved half a
+ * cell away from the camera and raised one step lands on the same pixels — so
+ * nothing drawn above the ground can fix both at once, and a mass that is too
  * far forward and too tall still sits perfectly on the roof.
  *
  * Ground contact is the one unambiguous read, because z is known to be zero
@@ -31,45 +31,22 @@ const blockFootprint: readonly GrayboxFootprintCell[] = [
  *   store   walls at local 1.77 / 1.78, roof 1.70 cells, 4.2 steps tall
  *   tower   walls at local 1.32 / 1.32, roof 1.17 cells, 9.1 steps tall
  *
- * Roof clutter keeps the ambiguity, since a tank stands above the ground: its
- * silhouette fixes its diameter and its art column, not how far back it sits.
- * Resolving it against the measured roof height puts both tanks where drawn.
- *
- * Rows run +y (screen left-down), columns +x (screen right-down), both from
- * the block's minimum corner — so the camera-facing corner is the last row's
- * last column.
+ * These repeat the manifests, which the fixture cannot read; the height-map
+ * baker takes the same numbers from there.
  */
-function shadowHeightGrid(rows: readonly (readonly number[])[]): GrayboxShadowHeightGrid {
-  return { samplesPerCell: 4, heightSteps: rows.flat() };
-}
+const cornerStoreMasses: readonly GrayboxShadowMass[] = [
+  { minX: 0.07, minY: 0.08, widthCells: 1.7, heightCells: 1.7, baseSteps: 0, heightSteps: 4 },
+  // Water tank by the right corner, hard against the parapet.
+  { minX: 1.14, minY: 0.39, widthCells: 0.3, heightCells: 0.3, baseSteps: 4, heightSteps: 1.5 },
+];
 
-// The store nearly fills its block: four storeys out to local 1.77, then the
-// pavement strip its awnings hang over. Its water tank stands by the right
-// corner, hard against the parapet.
-const cornerStoreShadow = shadowHeightGrid([
-  [4, 4, 4, 4, 4, 4, 4, 1],
-  [4, 4, 4, 4, 4, 4, 4, 1],
-  [4, 4, 4, 4, 4, 5.5, 4, 1],
-  [4, 4, 4, 4, 4, 4, 4, 1],
-  [4, 4, 4, 4, 4, 4, 4, 1],
-  [4, 4, 4, 4, 4, 4, 4, 1],
-  [4, 4, 4, 4, 4, 4, 4, 1],
-  [1, 1, 1, 1, 1, 1, 1, 1],
-]);
-
-// The tower's mass covers barely a third of its block, with the storefront
-// annex along its +x side and pavement in front of both. A flat 10-step box
-// cast nine storeys of shadow from ground the tower does not stand on.
-const apartmentTowerShadow = shadowHeightGrid([
-  [9, 9, 9, 9, 9, 0, 0, 0],
-  [9, 9, 9, 9, 9, 2, 2, 2],
-  [9, 9, 10.5, 9, 9, 2, 2, 2],
-  [9, 9, 9, 9, 9, 2, 2, 2],
-  [9, 9, 9, 9, 9, 2, 2, 2],
-  [0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0],
-]);
+const apartmentTowerMasses: readonly GrayboxShadowMass[] = [
+  { minX: 0.15, minY: 0.15, widthCells: 1.17, heightCells: 1.17, baseSteps: 0, heightSteps: 9 },
+  // Storefront podium along the tower's +x side, its wall meeting the pavement
+  // at local x 1.84 from y 0.41 through 1.25.
+  { minX: 1.32, minY: 0.41, widthCells: 0.52, heightCells: 0.84, baseSteps: 0, heightSteps: 2 },
+  { minX: 0.4125, minY: 0.4125, widthCells: 0.3, heightCells: 0.3, baseSteps: 9, heightSteps: 1.5 },
+];
 
 function cornerStore(
   id: string,
@@ -98,7 +75,7 @@ function cornerStore(
     lighting: {
       castsShadow: true,
       shadowHeightSteps: 4,
-      shadowHeightGrid: cornerStoreShadow,
+      shadowMasses: cornerStoreMasses,
       emissive: { color: '#ffb347', intensity: 0.28 },
     },
     tags: ['prototype', 'pixel-art', 'debug-scene', ...tags],
@@ -134,7 +111,7 @@ function apartmentTower(
     lighting: {
       castsShadow: true,
       shadowHeightSteps: 9,
-      shadowHeightGrid: apartmentTowerShadow,
+      shadowMasses: apartmentTowerMasses,
       emissive: { color: '#ffb347', intensity: 0.16 },
     },
     tags: ['prototype', 'pixel-art', 'debug-scene', 'tall', ...tags],

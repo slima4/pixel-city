@@ -55,29 +55,34 @@ export interface GrayboxRenderPart {
 }
 
 /**
- * Caster heights per sub-cell sample over the placement's footprint bounding
- * box, in elevation steps above the placement's z. Samples run row-major from
- * the block's minimum corner, `x` fastest; a zero sample casts nothing.
+ * One solid part of a building: an axis-aligned box in cells from its footprint
+ * block's minimum corner. `baseSteps` is the height the box stands at, so a
+ * storefront podium and the tower beside it are peers, and a water tank is a
+ * box standing on a roof.
  *
  * Authored (or exported from source geometry) rather than derived from the
- * sprite: a single iso view cannot tell how far back a roof feature sits, so
- * the art gives the two visible edge profiles and nothing more.
+ * sprite: depth and height trade off exactly under this projection, so a single
+ * iso view cannot fix both, and only where a mass meets the ground — where its
+ * height is known to be zero — can its plan position be read at all.
  */
-export interface GrayboxShadowHeightGrid {
-  /** Samples per world cell along each axis; 1 through 8. */
-  readonly samplesPerCell: number;
-  readonly heightSteps: readonly number[];
+export interface GrayboxShadowMass {
+  readonly minX: number;
+  readonly minY: number;
+  readonly widthCells: number;
+  readonly heightCells: number;
+  readonly baseSteps: number;
+  readonly heightSteps: number;
 }
 
 export interface GrayboxLightingMaterial {
   readonly castsShadow?: boolean;
-  /** Flat height over the whole footprint; ignored when a grid is present. */
+  /** Flat height over the whole footprint; ignored when masses are present. */
   readonly shadowHeightSteps?: number;
   /**
-   * Per-sample heights, for casters whose mass does not fill their footprint
-   * block — a setback, a low annex, a slender tower in a wide block.
+   * The building's parts, for casters whose mass does not fill their footprint
+   * block — a setback, a storefront podium, a slender tower in a wide block.
    */
-  readonly shadowHeightGrid?: GrayboxShadowHeightGrid;
+  readonly shadowMasses?: readonly GrayboxShadowMass[];
   readonly emissive?: {
     readonly color: string;
     readonly intensity: number;

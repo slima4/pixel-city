@@ -170,6 +170,40 @@ export function validateAssetBundle(
   return document;
 }
 
+/**
+ * Shadow masses are read in the footprint block's own cell space, so a mass
+ * reaching outside it describes geometry the occluder field and the height-map
+ * baker would place differently — the field stamps it where it says, the baker
+ * clips it to the sprite.
+ */
+function shadowMassIssues(document: Readonly<AssetManifest>): readonly string[] {
+  const masses = document.lighting?.shadowMasses;
+  if (masses === undefined) {
+    return [];
+  }
+  const widthCells = Math.max(...document.footprint.map(({ x }) => x)) + 1;
+  const heightCells = Math.max(...document.footprint.map(({ y }) => y)) + 1;
+  return masses.flatMap((mass, index) => {
+    const label = `asset ${document.assetId} shadow mass ${index}`;
+    const issues: string[] = [];
+    if (mass.widthCells <= 0 || mass.heightCells <= 0) {
+      issues.push(`${label} must be wider and deeper than zero cells`);
+    }
+    if (mass.baseSteps < 0 || mass.heightSteps < 0) {
+      issues.push(`${label} heights must be non-negative`);
+    }
+    if (
+      mass.minX < 0 ||
+      mass.minY < 0 ||
+      mass.minX + mass.widthCells > widthCells ||
+      mass.minY + mass.heightCells > heightCells
+    ) {
+      issues.push(`${label} reaches outside its ${widthCells}x${heightCells} footprint block`);
+    }
+    return issues;
+  });
+}
+
 export function validateAssetManifest(document: unknown, source: string): AssetManifest {
   if (!validateAssetManifestDocument(document)) {
     throw new ContentValidationError(source, formatIssues(validateAssetManifestDocument.errors));
@@ -192,6 +226,7 @@ export function validateAssetManifest(document: unknown, source: string): AssetM
         document.logicalSize.height)
       ? [`asset ${document.assetId} interaction bounds exceed its logical frame`]
       : []),
+    ...shadowMassIssues(document),
   ];
   const overallBounds = document.visualBounds ?? { x: 0, y: 0, ...document.logicalSize };
   const overallFrame = {

@@ -113,9 +113,27 @@ export interface AssetRenderPart {
   readonly sortBias?: number;
 }
 
+/**
+ * One solid part of a building: an axis-aligned box in cells from its footprint
+ * block's minimum corner. `baseSteps` is the height the box stands at, so a
+ * storefront podium and the tower beside it are peers, and a water tank is a
+ * box standing on a roof. Both the occluder field and the baked height map read
+ * these, which is why they live on the asset rather than in either tool.
+ */
+export interface AssetShadowMass {
+  readonly minX: number;
+  readonly minY: number;
+  readonly widthCells: number;
+  readonly heightCells: number;
+  readonly baseSteps: number;
+  readonly heightSteps: number;
+}
+
 export interface AssetLightingMaterial {
   readonly castsShadow?: boolean;
+  /** Flat height over the whole footprint; ignored when masses are present. */
   readonly shadowHeightSteps?: number;
+  readonly shadowMasses?: readonly AssetShadowMass[];
   readonly emissive?: {
     readonly color: string;
     readonly intensity: number;
@@ -130,6 +148,16 @@ export interface AssetManifest {
   readonly defaultLayer: RenderLayer;
   readonly allowLayerOverride?: boolean;
   readonly frame: {
+    readonly atlasId: string;
+    readonly regionId: string;
+  };
+  /** Per-pixel surface map for the shadow receiver pass; baked, not authored. */
+  readonly heightFrame?: {
+    readonly atlasId: string;
+    readonly regionId: string;
+  };
+  /** Mask of the lit openings, so only those glow at night. */
+  readonly emissiveFrame?: {
     readonly atlasId: string;
     readonly regionId: string;
   };

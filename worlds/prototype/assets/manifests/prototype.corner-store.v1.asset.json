@@ -5,18 +5,43 @@
   "kind": "building",
   "defaultLayer": "structure",
   "frame": { "atlasId": "prototype.pixelart.v1", "regionId": "corner_store" },
+  "heightFrame": { "atlasId": "prototype.pixelart.v1.height", "regionId": "corner_store" },
+  "emissiveFrame": { "atlasId": "prototype.pixelart.v1.emissive", "regionId": "corner_store" },
   "logicalSize": { "width": 126, "height": 128 },
-  "anchor": { "x": 63, "y": 126 },
+  "anchor": { "x": 63, "y": 94 },
   "visualBounds": { "x": 0, "y": 0, "width": 126, "height": 128 },
   "interactionBounds": { "x": 0, "y": 0, "width": 126, "height": 128 },
-  "footprint": [{ "x": 0, "y": 0, "occupancy": "solid" }],
+  "footprint": [
+    { "x": 0, "y": 0, "occupancy": "solid" },
+    { "x": 1, "y": 0, "occupancy": "solid" },
+    { "x": 0, "y": 1, "occupancy": "solid" },
+    { "x": 1, "y": 1, "occupancy": "solid" }
+  ],
   "orientations": ["ne"],
   "mirrorSafe": false,
   "variants": [],
   "lighting": {
     "castsShadow": true,
-    "shadowHeightSteps": 5,
+    "shadowHeightSteps": 4,
+    "shadowMasses": [
+      {
+        "minX": 0.07,
+        "minY": 0.08,
+        "widthCells": 1.7,
+        "heightCells": 1.7,
+        "baseSteps": 0,
+        "heightSteps": 4
+      },
+      {
+        "minX": 1.14,
+        "minY": 0.39,
+        "widthCells": 0.3,
+        "heightCells": 0.3,
+        "baseSteps": 4,
+        "heightSteps": 1.5
+      }
+    ],
     "emissive": { "color": "#ffb347", "intensity": 0.28 }
   },
-  "tags": ["prototype", "pixel-art", "debug-scene", "building"]
+  "tags": ["prototype", "pixel-art", "building"]
 }

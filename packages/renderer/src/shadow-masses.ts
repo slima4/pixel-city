@@ -1,0 +1,59 @@
+import type { WorldPoint } from '@pixel-city/domain';
+
+import type { GrayboxShadowMass } from './graybox-contracts.js';
+
+/** One axis-aligned patch of the occluder field, in world cells. */
+export interface OccluderStamp {
+  readonly x: number;
+  readonly y: number;
+  readonly widthCells: number;
+  readonly heightCells: number;
+  /** Top of the column at this patch, in elevation steps above the world origin. */
+  readonly heightSteps: number;
+}
+
+/**
+ * Places a caster's masses in the world, as patches of the occluder field.
+ *
+ * A single `shadowHeightSteps` stamps one flat box over the whole footprint, so
+ * a tower with a low storefront podium, a setback, or a slender mass in a wide
+ * block casts its full height over ground it does not stand on. Masses describe
+ * the parts instead, each a box with its own plan position and the height it
+ * stands at, which is also exactly what the height-map baker reads.
+ *
+ * Patches come back sorted by their top, so a painter stamping them in order
+ * leaves the tallest standing, which is what a heightfield means.
+ */
+export function occluderStamps(
+  blockOrigin: Readonly<WorldPoint>,
+  masses: readonly Readonly<GrayboxShadowMass>[],
+): readonly OccluderStamp[] {
+  const stamps: OccluderStamp[] = [];
+  for (const mass of masses) {
+    const { minX, minY, widthCells, heightCells, baseSteps, heightSteps } = mass;
+    if (
+      ![minX, minY, widthCells, heightCells, baseSteps, heightSteps].every((value) =>
+        Number.isFinite(value),
+      )
+    ) {
+      throw new RangeError('Shadow mass bounds must be finite.');
+    }
+    if (widthCells <= 0 || heightCells <= 0) {
+      throw new RangeError('Shadow mass width and height must be greater than zero cells.');
+    }
+    if (baseSteps < 0 || heightSteps < 0) {
+      throw new RangeError('Shadow mass heights must be non-negative.');
+    }
+    if (heightSteps === 0) {
+      continue;
+    }
+    stamps.push({
+      x: blockOrigin.x + minX,
+      y: blockOrigin.y + minY,
+      widthCells,
+      heightCells,
+      heightSteps: blockOrigin.z + baseSteps + heightSteps,
+    });
+  }
+  return stamps.sort((left, right) => left.heightSteps - right.heightSteps);
+}

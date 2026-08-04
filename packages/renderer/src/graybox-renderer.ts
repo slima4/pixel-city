@@ -71,9 +71,9 @@ import {
   type LightingCompositeFilter,
   setLightingCompositeViewport,
 } from './lighting-composite-filter.js';
-import { type OccluderStamp, occluderStamps } from './occluder-grid.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
+import { type OccluderStamp, occluderStamps } from './shadow-masses.js';
 
 export interface GrayboxRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -1356,19 +1356,17 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         const casters = placements.filter(
           ({ placement }) =>
             placement.lighting?.castsShadow === true &&
-            (placement.lighting.shadowHeightGrid !== undefined ||
+            (placement.lighting.shadowMasses !== undefined ||
               placement.lighting.shadowHeightSteps !== undefined),
         );
         shadowCasters = casters.length;
-        // A caster with an authored grid contributes one patch per sub-cell
-        // sample; the rest stamp one flat box over every footprint cell.
+        // A caster with authored masses contributes one patch per part; the
+        // rest stamp one flat box over every footprint cell.
         const stamps: OccluderStamp[] = [];
-        for (const { placement, blockOrigin, bounds } of casters) {
-          const grid = placement.lighting?.shadowHeightGrid;
-          if (grid !== undefined) {
-            stamps.push(
-              ...occluderStamps(blockOrigin, bounds.widthCells, bounds.heightCells, grid),
-            );
+        for (const { placement, blockOrigin } of casters) {
+          const masses = placement.lighting?.shadowMasses;
+          if (masses !== undefined) {
+            stamps.push(...occluderStamps(blockOrigin, masses));
             continue;
           }
           const heightSteps = placement.position.z + (placement.lighting?.shadowHeightSteps ?? 0);
