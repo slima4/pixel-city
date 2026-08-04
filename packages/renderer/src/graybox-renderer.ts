@@ -117,6 +117,9 @@ const shadowMaximumReachCells = 32;
 
 // Layers that read as flat surfaces: they stay at ground height in the
 // shadow-receiver height map so shadows can fall across them.
+/** Layers whose flat fallbacks share one Graphics; see the ground batch. */
+const batchedGroundLayers: ReadonlySet<GrayboxRenderLayer> = new Set(['ground', 'ground_detail']);
+
 const heightlessRenderLayers: ReadonlySet<GrayboxRenderLayer> = new Set([
   'ground',
   'ground_detail',
@@ -432,6 +435,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #fineGrid = new Graphics();
   readonly #chunkGrid = new Graphics();
   readonly #contactShadows = new Graphics();
+  readonly #groundBatch = new Graphics();
   readonly #content = new Container();
   readonly #lightMapTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
   readonly #heightFieldTexture = RenderTexture.create({ width: 1, height: 1, resolution: 1 });
@@ -1058,9 +1062,35 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       .toSorted((left, right) => compareRenderOrder(left.order, right.order));
     const orderedGeometries = new Map<string, PlacementGeometry>();
 
+    let groundBatched = false;
+    this.#groundBatch.clear();
+
     for (const { key, geometry, part } of renderEntries) {
       const { placement, style, base, top, polygon, origin } = geometry;
       const textureRegion = part.frame === undefined ? undefined : this.#textureRegion(part.frame);
+      // Flat paving is coplanar, sorts before everything, and only ever
+      // overlaps other paving, so the whole layer can share one Graphics and
+      // still be painted in order. Keeping one per placement made a floor cost
+      // more to rebuild than the city standing on it: the work is the object
+      // and its place in the scene graph, not the quad.
+      if (
+        textureRegion === undefined &&
+        style.heightSteps === 0 &&
+        batchedGroundLayers.has(part.renderLayer ?? placement.renderLayer)
+      ) {
+        fallbackPlacementIds.add(placement.id);
+        if (!groundBatched) {
+          groundBatched = true;
+          this.#content.addChild(this.#groundBatch);
+        }
+        // No per-tile outline: paving is a surface, not a solid, and a stroke a
+        // cell is most of what the layer costs. The coordinate overlay draws
+        // cell lines when they are wanted.
+        this.#groundBatch.poly(polygonPoints(top)).fill({ color: style.color, alpha: 1 });
+        orderedGeometries.delete(placement.id);
+        orderedGeometries.set(placement.id, geometry);
+        continue;
+      }
       if (textureRegion === undefined) {
         fallbackPlacementIds.add(placement.id);
         activeFallbackIds.add(key);

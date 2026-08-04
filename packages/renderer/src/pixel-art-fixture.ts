@@ -145,10 +145,15 @@ function neighborhoodBlock(originX: number, originY: number): readonly GrayboxPl
 }
 
 /**
- * One flat paved area, sized in cells. Ground is authored as a few large
- * areas rather than a tile each: every fallback placement costs its own
- * Graphics, and a cell-by-cell floor spent more time rebuilding the scene
- * than the buildings standing on it.
+ * One flat paved area, sized in cells.
+ *
+ * Ground is authored as a few large areas rather than a tile each. Batching the
+ * layer into one Graphics removed the per-placement object cost, but a tile a
+ * cell still re-tessellates every quad on every pan, because geometry is built
+ * in screen space: 400 tiles measured a median 10 ms a redraw against a 16.7 ms
+ * budget. Per-chunk ground geometry built in projected space and moved by the
+ * camera is what makes tiles affordable, and that is a change to how the
+ * renderer draws everything, not to this fixture.
  */
 function groundArea(
   id: string,
@@ -186,8 +191,8 @@ function groundArea(
  * Flat paving under the sprites. Without it a cast shadow falls on empty
  * background and only the fraction that happens to cross a neighbouring wall
  * is visible, which hides exactly the ground footprint the occluder field
- * exists to get right. Two-cell road lanes cross the block so a tower's
- * shadow runs over a colour change and its edge stays readable.
+ * exists to get right. Road lanes cross the block so a tower's shadow runs
+ * over a colour change and its edge stays readable.
  */
 function groundTiles(): readonly GrayboxPlacement[] {
   return [
