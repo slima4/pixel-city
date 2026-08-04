@@ -187,22 +187,28 @@ void main() {
     ? vec2(0.0, 0.0)
     : (surface.b < 0.75 ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
 
+  // Face shading. A wall angled off the light dims by the shading strength,
+  // but one turned past the light's plane cannot see it at all and takes
+  // nothing — leaving it on the strength floor lit the front of every building
+  // the light stood behind, and the shadow march could not cover for that,
+  // because near a roofline its own bias lets the ray clear the wall it starts
+  // on. Rolling the last quarter of the angle to zero keeps the terminator a
+  // gradient rather than a step.
+  float faceLight = 1.0;
+  if (surface.b >= 0.25) {
+    float facing = clamp(dot(faceNormal, toLight), 0.0, 1.0);
+    float shaded = uFaceShading.z > 0.0 ? 1.0 - uFaceShading.z * (1.0 - facing) : 1.0;
+    faceLight = shaded * smoothstep(0.0, 0.25, facing);
+  }
+
   float shadowed = 0.0;
-  if (uShadowParams.x > 0.0 && contribution > 0.0) {
+  if (uShadowParams.x > 0.0 && contribution > 0.0 && faceLight > 0.0) {
     // Normal-offset bias: a wall pixel unprojects onto its own footprint edge,
     // so a ray leaving it along the wall would cross its own building and
     // shadow the very face it starts on. Stepping out along the face normal
     // first puts the ray outside the column it belongs to.
     vec2 marchOrigin = world + faceNormal * uShadowBias.x;
     shadowed = shadowFactor(marchOrigin, surfaceSteps) * uShadowParams.x;
-  }
-
-  // Face shading: a wall turned away from the light keeps only part of its
-  // contribution. Visible walls carry +x / +y normals in the blue channel.
-  float faceLight = 1.0;
-  if (uFaceShading.z > 0.0 && surface.b >= 0.25) {
-    float facing = clamp(dot(faceNormal, toLight), 0.0, 1.0);
-    faceLight = 1.0 - uFaceShading.z * (1.0 - facing);
   }
 
   float value = max(0.0, contribution * (1.0 - shadowed) * faceLight);
