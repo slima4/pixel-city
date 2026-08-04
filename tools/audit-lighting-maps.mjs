@@ -15,7 +15,16 @@
  *                       — a cornice that overhangs its wall, a sloped roof, a
  *                       railing. Reads as street level to every light.
  *
- * Run: node tools/audit-lighting-maps.mjs [--map]
+ * This undercounts, deliberately. A pixel is only called a defect when some
+ * box's own column proves it: the box covers that column, and the pixel sits
+ * above the silhouette it draws there. Art outside every box's column — a wing
+ * nobody described, a sprite drawn wider than its masses — is left as pavement,
+ * because at z = 0 the ground plane fills the screen and no geometry here can
+ * tell an unmodelled wall from the sidewalk beside it. Tightening the rule to
+ * flag it instead was tried and reported each building's own drawn pavement as
+ * a defect, which is worse than missing one. Treat the number as a floor.
+ *
+ * Run: pnpm audit:lighting-maps [-- --map]
  *   --map  print an ASCII silhouette per building, X marking unclaimed art
  */
 import { readFile } from 'node:fs/promises';

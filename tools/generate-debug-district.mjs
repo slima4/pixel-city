@@ -6,7 +6,7 @@
  * plain placements keeps every property of an asset on the asset: this script
  * only decides what stands where.
  *
- * Run: node tools/generate-debug-district.mjs
+ * Run: pnpm generate:district
  */
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -105,5 +105,15 @@ const document = {
   placements,
 };
 
-await writeFile(output, `${JSON.stringify(document, undefined, 2)}\n`);
+// Emit what the formatter would emit, so regenerating never leaves the tree
+// dirty for lint: short string arrays go on one line.
+const json = JSON.stringify(document, undefined, 2).replace(
+  /\[\n\s+("(?:[^"\\]|\\.)*"(?:,\n\s+"(?:[^"\\]|\\.)*")*)\n\s+\]/g,
+  (match, body) => {
+    const collapsed = `[${body.split(/,\n\s+/).join(', ')}]`;
+    return collapsed.length <= 80 ? collapsed : match;
+  },
+);
+
+await writeFile(output, `${json}\n`);
 console.log(`Generated ${output} (${placements.length} placements)`);

@@ -15,7 +15,7 @@
  *
  * What a box list cannot describe, this cannot bake: an overhanging cornice, a
  * sloped roof, a railing. Those pixels fall through to zero and read as street
- * level. Run `node tools/audit-lighting-maps.mjs` to see how much of each
+ * level. Run `pnpm audit:lighting-maps` to see how much of each
  * sprite that is; an orthographic depth pass rendered from a 3D blockout is the
  * only way to get an arbitrary silhouette exactly right.
  */

@@ -1,35 +1,117 @@
 # Pixel Lighting Pipeline
 
-Status: Phase 2B foundation accepted.
+Status: screen-space light map with a world-space occluder field. Supersedes the
+per-sprite filter this document described through Phase 2A.
 
 ## Runtime path
 
-Source PNGs are immutable. Authored sprites tagged `pixel-art` receive a shared PixiJS shader material; graybox and fallback placements continue using the geometry overlay path.
+Source PNGs are immutable and nearest-neighbor. Nothing writes to them, and
+moving a light never re-uploads a texture.
 
 ```text
-immutable nearest-neighbor sprite
-  -> sprite-local quantized lighting filter
-  -> emissive silhouette pass
-  -> coarse shadow/debug geometry
+scene container (sprites, graybox solids, batched ground)
+  -> screen-space height map        what surface each pixel is, and how high
+  -> world-space occluder field     what stands where, top down
+  -> per-light apply pass           DDA march through the field, accumulated
+  -> emissive pass                  authored masks, added into the light map
+  -> composite                      scene x light map
 ```
 
-The shader currently evaluates the two strongest visible lights for each authored sprite. It receives ambient color/intensity, quantization bands, light positions in sprite-local pixels, color, radius, intensity, and enabled state as uniforms. Light movement updates uniforms; it never rewrites or re-uploads a texture.
+The pipeline replaced a per-object Pixi filter, which cost a render target per
+filtered sprite and could only afford the two strongest lights each. Cost now
+scales with lights and screen area rather than with object count.
+
+### Height map — the receiver
+
+A screen-space map of what each pixel *is*, drawn in paint order so the nearest
+surface wins. Channels: R = height in elevation steps over
+`MAX_LIGHTING_HEIGHT_STEPS`, G = the owner tag, B = face orientation (0 flat,
+128 +x wall, 255 +y wall), A = silhouette.
+
+A placement with an authored `heightFrame` draws it as a sprite, with the owner
+tag multiplied in via tint. Everything else falls back to per-step cuboid wall
+slabs — flat fills per step, because a gradient dithers and stripes the shadow
+test.
+
+Rebuilt when the scene, camera, textures or viewport change. Light movement
+leaves it alone.
+
+### Occluder field — the caster
+
+A world-aligned top-down heightfield covering the visible world plus the
+distance a shadow can travel into it. Casters stamp their `lighting.shadowMasses`
+into it — one patch per box, sorted so the tallest survives.
+
+Masses matter because a single flat height over the footprint makes a tower with
+a low storefront podium cast its full height across ground it does not stand on.
+The offline height-map baker reads the same array, so caster and receiver cannot
+describe a building differently.
+
+Resolution is `texelsPerCell` (4 by default, adjustable in the debug panel) and
+halves until the texture fits its texel cap, so a zoomed-out camera trades
+crispness for coverage rather than failing.
+
+### Apply pass — one light at a time
+
+Each light is evaluated per pixel against the height map and the field, alone,
+then added to the accumulated map.
+
+- **Shadowing** walks the field cell by cell from the lit surface toward the
+  light, Amanatides–Woo grid traversal, up to `SHADOW_MARCH_STEPS`. Visiting
+  every cell the ray crosses — instead of sampling at fixed distances — is what
+  keeps the edge clean; a march that steps over cells decides occlusion by where
+  its samples land, which saws the edge into teeth a stride wide.
+- **Falloff** is quantized into `quantizationBands` discrete rings. A pixel
+  inside *n* bands carries *n / bands* of the light.
+- **Face shading** dots the surface normal against the direction to the light
+  and gates through `smoothstep(0, 0.25, facing)`, so a face turned away takes
+  nothing. A floor under the shading strength left back walls lit.
+
+### Emissive and composite
+
+Authored `emissiveFrame` masks are drawn additively into the light map, scaled by
+`emissiveDayNightFactor(ambientIntensity)` — only lit openings glow, and only
+after dark. Placements without a mask fall back to a whole-silhouette glow.
+
+Compositing multiplies the scene by the light map, snapping each screen pixel to
+its art texel center. Dividing by the viewport instead drifts whenever the
+viewport is not an exact multiple of the art scale, duplicating light-map rows
+as thin bright lines.
+
+## Accepted limits
+
+- 32 visible lights, 8 of them shadow-casting. Invalid snapshots throw rather
+  than being silently clamped.
+- Heights encode against a 32-step ceiling.
+- Shadow reach is capped per frame; beyond it the field simply ends.
 
 ## Pixel-art rules
 
-- Keep atlas textures nearest-neighbor and immutable.
-- Keep illumination bands discrete; do not introduce smooth gradients or blur.
-- Unpremultiply before color math and premultiply alpha before output.
-- Keep emissive windows/signs in a separate mask or authored render part when the asset graduates from the current silhouette fallback.
-- Use the overlay path as a debug comparison and low-end fallback.
+- Atlas textures stay nearest-neighbor and immutable.
+- Illumination stays in discrete bands. No smooth gradients, no blur.
+- Unpremultiply before color math, premultiply alpha before output.
+- Emissive belongs in a mask or an authored render part, not in the color art.
+- The graybox cuboid path stays as the fallback for assets without maps, and as
+  the debug comparison.
 
-## Scaling plan
+## Authoring
 
-The per-sprite filter is intentionally limited to authored/hero sprites because Pixi filters introduce a render-target pass per filtered object. When the authored count grows, move the same uniform model to a shared quarter-resolution light-field render texture sampled by one scene material. The shader contract should remain unchanged.
+`lighting.shadowMasses` on the manifest drives both the runtime field and the
+baked maps. `pnpm generate:lighting-maps` bakes `<atlas>.height.png` and
+`<atlas>.emissive.png` from the color art plus those masses;
+`pnpm audit:lighting-maps` reports how much drawn art no mass describes, which
+is the art that silently bakes as street level.
+
+What a box list cannot describe, the baker cannot bake — an overhanging cornice,
+a sloped roof, a railing. An orthographic depth pass from a 3D blockout is the
+answer when that becomes the limiting factor; the audit is what says whether it
+has.
 
 ## Acceptance
 
 - `pnpm check` passes.
-- Fixed camera/light state produces stable output.
+- Fixed camera and light state produce stable output.
 - Source atlas bytes and texture ownership do not change when lights move.
-- Non-authored dense fixtures retain the existing redraw and memory budgets.
+- Non-authored dense fixtures hold their redraw and memory budgets.
+- Redraw p95 stays inside the desktop frame budget, measured with
+  `?benchmark=1`, never by hand.

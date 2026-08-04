@@ -85,6 +85,34 @@ Completed before production art:
 
 Exit review: accepted on 2026-08-03. The foundation is sufficient to begin the art-direction scale kit without committing every asset to normal maps or custom shaders. Representative art must still prove palette response, baked-light direction, emissive masks/parts, and the visual quality of coarse shadows before city production.
 
+## Phase 2B — Pixel lighting on authored art
+
+Status: Complete for the two prototype buildings; unproven at kit scale.
+
+Everything here landed after the Phase 2A review, against real pixel-art
+sprites rather than gray-box solids. The coarse footprint/height shadow hulls
+that Phase 2A exited on are two generations behind what now runs; see
+`PIXEL_LIGHTING_PIPELINE.md` for the current path.
+
+Delivered:
+
+- Screen-space light map with a world-space occluder heightfield, replacing the per-sprite Pixi filter and its two-lights-per-sprite ceiling
+- Amanatides–Woo ray march for cast shadows, so an edge lands on the geometry in its path rather than on a ground-plane footprint
+- Per-mass casters: `lighting.shadowMasses` describes a building as boxes, each with its own plan position and the height it stands at, so a podium, a setback, and a rooftop tank are all expressible
+- Baked per-pixel receiver height maps and emissive masks, generated from the same mass array the runtime stamps
+- Face shading gated to zero on surfaces turned away from a light
+- Scene geometry built in projected space with the camera as a container transform; dense redraw p95 4.2 ms → 2.7 ms
+- Debug district authored as a world chunk, so no scene geometry lives in renderer code
+- Tint made a declared material property, ending the silent multiplication of the gray-box palette into authored art
+- `audit-lighting-maps` reporting art that no mass describes, which bakes as street level
+
+Known open at exit:
+
+- Both prototype sprites draw a roof parapet no mass describes: 197 px on the corner store, 280 px on the tower, ~1.7% and ~1.9% of their art, reading as street level to every light. Modelling it was attempted and reverted; the audit reports it rather than hiding it.
+- Painter's order for masses breaks when a large box has a smaller box standing inside it. Fine for every current asset; needs a per-pixel depth test before one does.
+- `heightFrame` and `emissiveFrame` atlas references are not validated the way `frame` is, so a typo fails at runtime.
+- Blender orthographic depth/normal passes remain unbuilt and ungated. The audit is the trigger: build them when an asset cannot reach budget with boxes.
+
 ## Phase 2 — Art-direction scale kit
 
 Status: Next
@@ -143,3 +171,14 @@ Deliverables:
 ## Next working session
 
 Begin the bounded Phase 2 scale kit without expanding into city production: define scale references and acceptance rules for one person, one vehicle, one sidewalk/lane section, one floor/door module, and one tree. Approve palette and lighting constraints before drawing the intersection and small-building kits.
+
+The lighting foundation the kit draws against is Phase 2B, not Phase 2A. Two
+constraints it imposes on new art:
+
+- A building's solid parts must be describable as axis-aligned boxes, or its
+  roofline and overhangs bake as street level. `pnpm audit:lighting-maps` says
+  how much of a sprite is unaccounted for.
+- Emissive belongs in its own mask, not in the color art.
+
+Performance claims come from `?benchmark=1`. Reading the live redraw figure while
+dragging over-reports the same work by 15–20×.
