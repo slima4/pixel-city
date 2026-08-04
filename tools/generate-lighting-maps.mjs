@@ -8,152 +8,30 @@
  * - `<atlas>.emissive.png` — window/door glow pixels extracted from the art,
  *   used as an additive light-map sprite so only openings glow at night.
  *
- * Heights come from rasterizing the building as a set of boxes, each with its
- * own plan position, base height, and height. A pixel takes the first box whose
- * silhouette covers it, in painter's order; below that box's roofline it climbs
- * with its art column, across its top face it sits at the box's own height, and
- * a pixel no box claims is drawn pavement at zero.
+ * Heights come from rasterizing the building as the set of boxes its manifest
+ * declares, each with its own plan position, base height, and height. Those are
+ * the same boxes the runtime occluder field stamps, so the caster and the
+ * receiver cannot describe a building differently.
  *
- * Those boxes are the building's measured parts, not its footprint block. Both
- * sprites draw pavement around themselves and stand well inside their block, and
- * the tower's storefront podium is a separate mass entirely — describing only
- * the main one left the podium reading as ground, so the podium's own shadow
- * fell across its face.
- *
- * Real hand-authored maps can replace these files later without touching the
- * pipeline; so can an orthographic depth pass rendered from a 3D blockout,
- * which is the only way to get roof clutter exactly right.
+ * What a box list cannot describe, this cannot bake: an overhanging cornice, a
+ * sloped roof, a railing. Those pixels fall through to zero and read as street
+ * level. Run `node tools/audit-lighting-maps.mjs` to see how much of each
+ * sprite that is; an orthographic depth pass rendered from a 3D blockout is the
+ * only way to get an arbitrary silhouette exactly right.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { deflateSync, inflateSync } from 'node:zlib';
+
+import {
+  BAKED_BUILDINGS,
+  loadBakedManifest,
+  MAX_HEIGHT_STEPS,
+  projectMasses,
+  sampleMasses,
+} from './lib/lighting-geometry.mjs';
+import { decodePng, encodePng } from './lib/png.mjs';
 
 const atlasRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/atlases');
-
-const ELEVATION_STEP_PIXELS = 16;
-const MAX_HEIGHT_STEPS = 32;
-const TILE_WIDTH = 64;
-const TILE_HEIGHT = 32;
-
-const manifestRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/manifests');
-
-/**
- * The buildings to bake, and the block each stands on. Everything else — plan
- * position, mass list, anchor — comes from the asset manifest, which is also
- * what the renderer reads, so the two cannot drift apart.
- */
-const buildings = [
-  { assetId: 'prototype.corner-store.v1', atlasId: 'prototype.pixelart.v1' },
-  { assetId: 'prototype.apartment-tower.v1', atlasId: 'prototype.pixelart.tower.v1' },
-];
-
-async function loadManifest(assetId) {
-  const manifest = JSON.parse(
-    await readFile(resolve(manifestRoot, `${assetId}.asset.json`), 'utf8'),
-  );
-  const masses = manifest.lighting?.shadowMasses;
-  if (masses === undefined || masses.length === 0) {
-    throw new Error(`Asset ${assetId} declares no shadow masses to bake.`);
-  }
-  return {
-    regionId: manifest.frame.regionId,
-    anchor: manifest.anchor,
-    blockCells: {
-      width: Math.max(...manifest.footprint.map(({ x }) => x)) + 1,
-      height: Math.max(...manifest.footprint.map(({ y }) => y)) + 1,
-    },
-    masses,
-  };
-}
-
-function crc32(buffer) {
-  let crc = 0xffffffff;
-  for (const value of buffer) {
-    crc ^= value;
-    for (let bit = 0; bit < 8; bit += 1) {
-      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-    }
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-function chunk(type, data) {
-  const typeBytes = Buffer.from(type, 'ascii');
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const checksum = Buffer.alloc(4);
-  checksum.writeUInt32BE(crc32(Buffer.concat([typeBytes, data])));
-  return Buffer.concat([length, typeBytes, data, checksum]);
-}
-
-function decodePng(buffer) {
-  const width = buffer.readUInt32BE(16);
-  const height = buffer.readUInt32BE(20);
-  if (buffer[24] !== 8 || buffer[25] !== 6 || buffer[28] !== 0) {
-    throw new Error('Expected non-interlaced 8-bit RGBA PNG.');
-  }
-  const idatParts = [];
-  let position = 8;
-  while (position < buffer.length) {
-    const length = buffer.readUInt32BE(position);
-    const type = buffer.toString('ascii', position + 4, position + 8);
-    if (type === 'IDAT') {
-      idatParts.push(buffer.subarray(position + 8, position + 8 + length));
-    }
-    position += 12 + length;
-  }
-  const raw = inflateSync(Buffer.concat(idatParts));
-  const stride = width * 4;
-  const pixels = Buffer.alloc(height * stride);
-  for (let y = 0; y < height; y += 1) {
-    const filter = raw[y * (stride + 1)];
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    const out = pixels.subarray(y * stride, (y + 1) * stride);
-    const previous = y > 0 ? pixels.subarray((y - 1) * stride, y * stride) : undefined;
-    for (let x = 0; x < stride; x += 1) {
-      const left = x >= 4 ? out[x - 4] : 0;
-      const up = previous ? previous[x] : 0;
-      const upLeft = previous && x >= 4 ? previous[x - 4] : 0;
-      let value = line[x];
-      if (filter === 1) {
-        value += left;
-      } else if (filter === 2) {
-        value += up;
-      } else if (filter === 3) {
-        value += (left + up) >> 1;
-      } else if (filter === 4) {
-        const estimate = left + up - upLeft;
-        const distLeft = Math.abs(estimate - left);
-        const distUp = Math.abs(estimate - up);
-        const distUpLeft = Math.abs(estimate - upLeft);
-        value +=
-          distLeft <= distUp && distLeft <= distUpLeft ? left : distUp <= distUpLeft ? up : upLeft;
-      }
-      out[x] = value & 0xff;
-    }
-  }
-  return { width, height, pixels };
-}
-
-function encodePng(width, height, pixels) {
-  const stride = width * 4;
-  const raw = Buffer.alloc(height * (stride + 1));
-  for (let y = 0; y < height; y += 1) {
-    raw[y * (stride + 1)] = 0;
-    pixels.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
-  }
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header[8] = 8;
-  header[9] = 6;
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(raw, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
 
 function isEmissivePixel(r, g, b, a) {
   // Lit windows and door glow: bright warm orange, clearly hotter than brick.
@@ -166,40 +44,12 @@ async function generateForBuilding(building) {
     anchor,
     blockCells,
     masses: sourceMasses,
-  } = await loadManifest(building.assetId);
+  } = await loadBakedManifest(building.assetId);
   const source = decodePng(await readFile(resolve(atlasRoot, `${building.atlasId}.png`)));
   const { width, height, pixels } = source;
   const heightMap = Buffer.alloc(width * height * 4);
   const emissiveMap = Buffer.alloc(width * height * 4);
-  /** Where a box of world cells lands in art, given the height it stands at. */
-  function projectBox(box) {
-    const offsetCellsX = box.minX + box.widthCells / 2 - blockCells.width / 2;
-    const offsetCellsY = box.minY + box.heightCells / 2 - blockCells.height / 2;
-    const spanCells = box.widthCells + box.heightCells;
-    return {
-      box,
-      centerX: anchor.x + (offsetCellsX - offsetCellsY) * (TILE_WIDTH / 2),
-      centerY:
-        anchor.y +
-        (offsetCellsX + offsetCellsY) * (TILE_HEIGHT / 2) -
-        box.baseSteps * ELEVATION_STEP_PIXELS,
-      halfWidth: (spanCells * TILE_WIDTH) / 4,
-      halfHeight: (spanCells * TILE_HEIGHT) / 4,
-    };
-  }
-
-  // Painter's order for the boxes: whatever stands on top wins over what it
-  // stands on, then the nearer of two boxes on the ground wins over the
-  // farther, exactly as the artist drew them.
-  const masses = sourceMasses.map(projectBox).sort((left, right) => {
-    if (left.box.baseSteps !== right.box.baseSteps) {
-      return right.box.baseSteps - left.box.baseSteps;
-    }
-    const leftDepth = left.box.minX + left.box.widthCells + left.box.minY + left.box.heightCells;
-    const rightDepth =
-      right.box.minX + right.box.widthCells + right.box.minY + right.box.heightCells;
-    return rightDepth - leftDepth;
-  });
+  const masses = projectMasses(sourceMasses, anchor, blockCells);
   const capSteps = Math.max(...sourceMasses.map((box) => box.baseSteps + box.heightSteps));
 
   for (let y = 0; y < height; y += 1) {
@@ -213,40 +63,12 @@ async function generateForBuilding(building) {
         continue;
       }
 
-      // A box's silhouette is its top face plus its two visible walls. Below
-      // the roofline a pixel climbs with its art column; across the top face it
-      // sits at the box's own height, because going up the screen there moves
-      // away from the camera rather than upward.
-      let steps = 0;
-      let face = 0x00;
-      for (const mass of masses) {
-        const offsetX = Math.abs(x - mass.centerX);
-        if (offsetX > mass.halfWidth) {
-          continue;
-        }
-        const halfDepth = mass.halfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
-        const groundY = mass.centerY + halfDepth;
-        const rooflineY = groundY - mass.box.heightSteps * ELEVATION_STEP_PIXELS;
-        if (y > groundY || y < rooflineY - 2 * halfDepth) {
-          continue;
-        }
-        if (y >= rooflineY) {
-          steps = mass.box.baseSteps + (groundY - y) / ELEVATION_STEP_PIXELS;
-          // Anything at or below its own ground line is drawn pavement, not a
-          // wall: tagging it as one would shade it by the light's angle and
-          // start its shadow ray a quarter cell out along a normal it lacks.
-          face = steps <= 0 ? 0x00 : x >= mass.centerX ? 0x80 : 0xff;
-        } else {
-          steps = mass.box.baseSteps + mass.box.heightSteps;
-          face = 0x00;
-        }
-        break;
-      }
-      steps = Math.min(Math.max(steps, 0), capSteps, MAX_HEIGHT_STEPS);
+      const surface = sampleMasses(masses, x, y);
+      const steps = Math.min(Math.max(surface.steps, 0), capSteps, MAX_HEIGHT_STEPS);
 
       heightMap[index] = Math.round((steps / MAX_HEIGHT_STEPS) * 255);
       heightMap[index + 1] = 0xff;
-      heightMap[index + 2] = face;
+      heightMap[index + 2] = surface.face;
       heightMap[index + 3] = 0xff;
 
       if (isEmissivePixel(r, g, b, a)) {
@@ -291,6 +113,6 @@ async function generateForBuilding(building) {
   console.log(`generated height + emissive maps for ${building.atlasId}`);
 }
 
-for (const building of buildings) {
+for (const building of BAKED_BUILDINGS) {
   await generateForBuilding(building);
 }
