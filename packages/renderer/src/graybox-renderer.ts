@@ -74,7 +74,7 @@ import {
 } from './lighting-composite-filter.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
-import { type OccluderStamp, occluderStamps } from './shadow-masses.js';
+import { type OccluderStamp, occluderStamps, occluderTexelRect } from './shadow-masses.js';
 
 export interface GrayboxRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -1416,13 +1416,14 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         this.#heightFieldMaximum = stamps.at(-1)?.heightSteps ?? 0;
         this.#heightFieldOccluders.clear();
         for (const stamp of stamps) {
+          const rect = occluderTexelRect(
+            stamp,
+            fieldBounds.originX,
+            fieldBounds.originY,
+            fieldBounds.texelsPerCell,
+          );
           this.#heightFieldOccluders
-            .rect(
-              (stamp.x - fieldBounds.originX) * fieldBounds.texelsPerCell,
-              (stamp.y - fieldBounds.originY) * fieldBounds.texelsPerCell,
-              stamp.widthCells * fieldBounds.texelsPerCell,
-              stamp.heightCells * fieldBounds.texelsPerCell,
-            )
+            .rect(rect.x, rect.y, rect.width, rect.height)
             .fill({ color: encodeHeightColor(stamp.heightSteps) });
         }
         this.#app.renderer.render({

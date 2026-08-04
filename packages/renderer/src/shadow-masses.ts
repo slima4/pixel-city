@@ -57,3 +57,39 @@ export function occluderStamps(
   }
   return stamps.sort((left, right) => left.heightSteps - right.heightSteps);
 }
+
+/** Where a stamp lands in the occluder field, in texels. */
+export interface OccluderTexelRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * Places a stamp in the field, never thinner than one texel.
+ *
+ * Drawn at its true size a sub-texel occluder covers no pixel centre and
+ * disappears, so a lamp post or a railing silently stops casting; and a partly
+ * covered texel is worse than either, because coverage scales the fill and the
+ * occluder reads shorter than it stands. Widening to a whole texel keeps the
+ * height honest and puts the shadow where the object is, at the only resolution
+ * the field has to say it with.
+ */
+export function occluderTexelRect(
+  stamp: Readonly<OccluderStamp>,
+  originX: number,
+  originY: number,
+  texelsPerCell: number,
+): OccluderTexelRect {
+  const width = stamp.widthCells * texelsPerCell;
+  const height = stamp.heightCells * texelsPerCell;
+  const drawnWidth = Math.max(1, width);
+  const drawnHeight = Math.max(1, height);
+  return {
+    x: (stamp.x - originX) * texelsPerCell - (drawnWidth - width) / 2,
+    y: (stamp.y - originY) * texelsPerCell - (drawnHeight - height) / 2,
+    width: drawnWidth,
+    height: drawnHeight,
+  };
+}

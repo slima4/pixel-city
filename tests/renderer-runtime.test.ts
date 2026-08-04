@@ -34,7 +34,7 @@ import {
 import { createOcclusionGrayboxFixture } from '../packages/renderer/src/occlusion-fixture.js';
 import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
 import { compareRenderOrder } from '../packages/renderer/src/render-order.js';
-import { occluderStamps } from '../packages/renderer/src/shadow-masses.js';
+import { occluderStamps, occluderTexelRect } from '../packages/renderer/src/shadow-masses.js';
 
 function placement(id: string, overrides: Partial<GrayboxPlacement> = {}): GrayboxPlacement {
   return {
@@ -374,6 +374,27 @@ describe('renderer runtime rules', () => {
     // The tower's mass covers 1.17 of the block's 2 cells on each axis.
     const towerMass = stamps.find(({ heightSteps }) => heightSteps === 9);
     expect(towerMass).toMatchObject({ x: 0.15, y: 0.15, widthCells: 1.17, heightCells: 1.17 });
+  });
+
+  it('gives a sub-texel occluder a whole texel rather than none', () => {
+    // A lamp post is 0.08 cells across. At four texels per cell that is under a
+    // third of a texel: drawn at its true size it covers no pixel centre and
+    // the post stops casting entirely, which is how ten streetlamps came to
+    // throw no shadow at all.
+    const post = { x: 10.46, y: 4.46, widthCells: 0.08, heightCells: 0.08, heightSteps: 2.3 };
+    const rect = occluderTexelRect(post, 0, 0, 4);
+
+    expect(rect.width).toBe(1);
+    expect(rect.height).toBe(1);
+    // Widened around its own centre, so the shadow still falls where the post
+    // stands. A unit-wide span always contains exactly one pixel centre.
+    expect(rect.x + rect.width / 2).toBeCloseTo((post.x + post.widthCells / 2) * 4);
+    expect(Math.floor(rect.x) + 0.5).toBeGreaterThanOrEqual(rect.x);
+    expect(Math.floor(rect.x) + 0.5).toBeLessThan(rect.x + rect.width);
+
+    // Anything the field can already resolve is left exactly where it is.
+    const wall = { x: 8, y: 8, widthCells: 2, heightCells: 1.5, heightSteps: 9 };
+    expect(occluderTexelRect(wall, 4, 4, 4)).toEqual({ x: 16, y: 16, width: 8, height: 6 });
   });
 
   it('resolves asset emitters into world lights, and only after dark', () => {
