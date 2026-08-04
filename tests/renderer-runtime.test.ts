@@ -294,6 +294,15 @@ describe('renderer runtime rules', () => {
     }
     expect(lightWorldPolygon(point)).toHaveLength(16);
     expect(lightWorldPolygon(spot)).toHaveLength(18);
+    // Influence polygons stay on the ground below an elevated light, so the
+    // lit patch lands under the light instead of projected up the screen.
+    const raised = { ...point, position: { x: 4, y: 4, z: 6 } };
+    expect(lightWorldPolygon(raised).every(({ z }) => z === 0)).toBe(true);
+    expect(lightWorldPolygon({ ...spot, position: { x: 4, y: 4, z: 6 } })[0]).toEqual({
+      x: 4,
+      y: 4,
+      z: 0,
+    });
     expect(() => validateLightingState({ ...state, lights: [...state.lights, point] })).toThrow(
       RangeError,
     );

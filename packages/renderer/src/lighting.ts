@@ -184,6 +184,11 @@ export function lightWorldPolygon(
     // A directional light covers the whole world; it has no influence polygon.
     return [];
   }
+  // The polygon is the patch of ground the light reaches, so it stays on the
+  // ground plane below the light. Building it at the light's own elevation
+  // would project it up the screen by one tile per elevation step, sliding
+  // the glow off the spot it is meant to light.
+  const groundZ = 0;
   if (light.kind === 'spot') {
     const direction = light.direction ?? { x: 1, y: 0 };
     const centerAngle = Math.atan2(direction.y, direction.x);
@@ -193,10 +198,10 @@ export function lightWorldPolygon(
       return {
         x: light.position.x + Math.cos(angle) * radiusCells,
         y: light.position.y + Math.sin(angle) * radiusCells,
-        z: light.position.z,
+        z: groundZ,
       };
     });
-    return [light.position, ...arc];
+    return [{ x: light.position.x, y: light.position.y, z: groundZ }, ...arc];
   }
 
   return Array.from({ length: segments }, (_, index) => {
@@ -204,7 +209,7 @@ export function lightWorldPolygon(
     return {
       x: light.position.x + Math.cos(angle) * radiusCells,
       y: light.position.y + Math.sin(angle) * radiusCells,
-      z: light.position.z,
+      z: groundZ,
     };
   });
 }

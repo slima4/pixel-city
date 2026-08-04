@@ -1539,8 +1539,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
             const angle = Math.atan2(to.y - from.y, to.x - from.x);
             const headLength = 6;
             if (light.kind !== 'directional') {
+              // Ground point, matching the influence polygon: shadow direction
+              // comes from the light's x/y, not its elevation.
               const lightCenter = worldToViewport(
-                light.position,
+                { x: light.position.x, y: light.position.y, z: 0 },
                 this.#camera,
                 viewport,
                 projection,
@@ -1618,15 +1620,30 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         if (polygon === undefined) {
           continue;
         }
-        const center = worldToViewport(light.position, this.#camera, viewport, projection);
+        // Cross marks the ground point the light stands over — the center of
+        // its influence polygon — with a stem up to its elevation.
+        const ground = worldToViewport(
+          { x: light.position.x, y: light.position.y, z: 0 },
+          this.#camera,
+          viewport,
+          projection,
+        );
+        const elevated = worldToViewport(light.position, this.#camera, viewport, projection);
         this.#lightDebug
           .poly(polygonPoints(polygon))
           .stroke({ color: light.color, alpha: 0.9, width: 2 })
-          .moveTo(center.x - 5, center.y)
-          .lineTo(center.x + 5, center.y)
-          .moveTo(center.x, center.y - 5)
-          .lineTo(center.x, center.y + 5)
+          .moveTo(ground.x - 5, ground.y)
+          .lineTo(ground.x + 5, ground.y)
+          .moveTo(ground.x, ground.y - 5)
+          .lineTo(ground.x, ground.y + 5)
           .stroke({ color: '#ffffff', alpha: 1, width: 1 });
+        if (elevated.y !== ground.y) {
+          this.#lightDebug
+            .moveTo(ground.x, ground.y)
+            .lineTo(elevated.x, elevated.y)
+            .circle(elevated.x, elevated.y, 3)
+            .stroke({ color: '#ffffff', alpha: 0.55, width: 1 });
+        }
       }
     }
 
