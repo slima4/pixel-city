@@ -74,9 +74,9 @@ const fixtureMode =
   fixtureName === 'occlusion' ||
   fixtureName === 'lighting' ||
   fixtureName === 'pixelart';
-const benchmarkRequested =
-  (fixtureName === 'dense' || fixtureName === 'lighting') &&
-  searchParameters.get('benchmark') === '1';
+// Any panning fixture can be benchmarked, not just the dense one: the scene a
+// change is being judged in is the scene worth measuring it in.
+const benchmarkRequested = fixtureMode && searchParameters.get('benchmark') === '1';
 const requestedLightingTime = searchParameters.get('time');
 const lightingTime: LightingFixtureTime =
   requestedLightingTime === 'day' || requestedLightingTime === 'sunset'
@@ -1091,7 +1091,7 @@ try {
     benchmarkStatus.textContent =
       fixtureName === 'lighting'
         ? 'Dynamic lighting benchmark running…'
-        : 'Dense redraw benchmark running…';
+        : `${fixtureName} redraw benchmark running…`;
     const benchmark =
       fixtureName === 'lighting'
         ? runLightingRendererBenchmark(renderer, (phase) =>
@@ -1109,7 +1109,7 @@ try {
       })
       .catch((error: unknown) => {
         benchmarkStatus.dataset.result = 'failed';
-        benchmarkStatus.textContent = `Dense redraw benchmark failed: ${normalizeError(error).message}`;
+        benchmarkStatus.textContent = `Renderer benchmark failed: ${normalizeError(error).message}`;
       });
   }
 } catch (error: unknown) {

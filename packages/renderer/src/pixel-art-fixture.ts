@@ -144,70 +144,46 @@ function neighborhoodBlock(originX: number, originY: number): readonly GrayboxPl
   return placements;
 }
 
-/**
- * One flat paved area, sized in cells.
- *
- * Ground is authored as a few large areas rather than a tile each. The layer
- * batches into one Graphics, but geometry is still rebuilt whenever the scene
- * frame is, and that is every pan: 400 tiles measured a median 10 ms against a
- * 16.7 ms budget. Caching the frame across pans is what makes tiles affordable,
- * and that needs a rebuild cheap enough to absorb the wider cull window it
- * costs — see the note on viewTransform.
- */
-function groundArea(
-  id: string,
-  x: number,
-  y: number,
-  widthCells: number,
-  heightCells: number,
-  road: boolean,
-): GrayboxPlacement {
-  const footprint: GrayboxFootprintCell[] = [];
-  for (let row = 0; row < heightCells; row += 1) {
-    for (let column = 0; column < widthCells; column += 1) {
-      footprint.push({ x: column, y: row, occupancy: road ? 'road' : 'walkable' });
-    }
-  }
-  // The block's iso diamond: (w + h) tile-halves across, the same in height.
-  const span = widthCells + heightCells;
-  return {
-    id,
-    assetId: road ? 'prototype.road.v1' : 'prototype.pavement.v1',
-    position: { x, y, z: 0 },
-    kind: 'terrain',
-    renderLayer: 'ground',
-    sortBias: 0,
-    footprint,
-    logicalSize: { width: span * 32, height: span * 16 },
-    anchor: { x: span * 16, y: span * 8 },
-    tags: road
-      ? ['prototype', 'debug-scene', 'ground', 'road']
-      : ['prototype', 'debug-scene', 'ground'],
-  };
-}
+const groundOrigin = { x: 66, y: 71 };
+const groundSizeCells = 20;
+const roadLanes = new Set([78, 79]);
+const alleyLane = 82;
 
 /**
- * Flat paving under the sprites. Without it a cast shadow falls on empty
- * background and only the fraction that happens to cross a neighbouring wall
- * is visible, which hides exactly the ground footprint the occluder field
- * exists to get right. Road lanes cross the block so a tower's shadow runs
- * over a colour change and its edge stays readable.
+ * Flat paving under the sprites, one placement a cell. Without it a cast shadow
+ * falls on empty background and only the fraction that happens to cross a
+ * neighbouring wall is visible, which hides exactly the ground footprint the
+ * occluder field exists to get right. Road lanes cross the block so a tower's
+ * shadow runs over a colour change and its edge stays readable.
+ *
+ * A tile a cell is what the asset model wants — one paving asset repeated,
+ * rather than a manifest per patch size — and the whole layer batches into one
+ * Graphics, so the count is cheaper than it looks.
  */
 function groundTiles(): readonly GrayboxPlacement[] {
-  return [
-    groundArea('pixel-art.ground.nw', 66, 71, 12, 7, false),
-    groundArea('pixel-art.ground.ne', 80, 71, 6, 7, false),
-    groundArea('pixel-art.ground.sw-upper', 66, 80, 12, 2, false),
-    groundArea('pixel-art.ground.se-upper', 80, 80, 6, 2, false),
-    groundArea('pixel-art.ground.sw-lower', 66, 83, 12, 8, false),
-    groundArea('pixel-art.ground.se-lower', 80, 83, 6, 8, false),
-    groundArea('pixel-art.road.cross', 66, 78, 20, 2, true),
-    groundArea('pixel-art.road.north', 78, 71, 2, 7, true),
-    groundArea('pixel-art.road.mid', 78, 80, 2, 2, true),
-    groundArea('pixel-art.road.south', 78, 83, 2, 8, true),
-    // The alley the two terraces stand either side of.
-    groundArea('pixel-art.road.alley', 66, 82, 20, 1, true),
-  ];
+  const placements: GrayboxPlacement[] = [];
+  for (let row = 0; row < groundSizeCells; row += 1) {
+    for (let column = 0; column < groundSizeCells; column += 1) {
+      const x = groundOrigin.x + column;
+      const y = groundOrigin.y + row;
+      const road = roadLanes.has(x) || roadLanes.has(y) || y === alleyLane;
+      placements.push({
+        id: `pixel-art.ground.${x}.${y}`,
+        assetId: road ? 'prototype.road.v1' : 'prototype.pavement.v1',
+        position: { x, y, z: 0 },
+        kind: 'terrain',
+        renderLayer: 'ground',
+        sortBias: 0,
+        footprint: [{ x: 0, y: 0, occupancy: road ? 'road' : 'walkable' }],
+        logicalSize: { width: 64, height: 32 },
+        anchor: { x: 32, y: 16 },
+        tags: road
+          ? ['prototype', 'debug-scene', 'ground', 'road']
+          : ['prototype', 'debug-scene', 'ground'],
+      });
+    }
+  }
+  return placements;
 }
 
 /** A small authored sprite block used to validate real atlas rendering. */
