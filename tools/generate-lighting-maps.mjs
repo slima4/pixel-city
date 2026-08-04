@@ -8,10 +8,10 @@
  * - `<atlas>.emissive.png` — window/door glow pixels extracted from the art,
  *   used as an additive light-map sprite so only openings glow at night.
  *
- * Heights assume the sprite is a wall column standing on its base diamond:
- * ground under column x follows the lower diamond edges, and every opaque
- * pixel's height is its rise above that ground line. Roof clutter is capped
- * a few steps above the roofline.
+ * Heights split the sprite into wall, top face, and roof clutter. Ground under
+ * column x follows the base diamond's lower edges; below the roofline a pixel's
+ * height is its rise above that line, across the top face it is the building's
+ * own height, and above the top face it is clutter, capped a few steps up.
  *
  * That diamond is the building's own measured walls, not its footprint block.
  * Both sprites draw pavement around themselves and stand well inside their
@@ -185,14 +185,33 @@ async function generateForBuilding(building) {
       }
 
       const offsetX = Math.min(Math.abs(x - centerX), diamondHalfWidth);
-      const groundY = centerY + diamondHalfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
-      const rawSteps = Math.max(0, (groundY - y) / ELEVATION_STEP_PIXELS);
-      const steps = Math.min(rawSteps, roofClutterCapSteps, MAX_HEIGHT_STEPS);
+      const halfDepth = diamondHalfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
+      const groundY = centerY + halfDepth;
       const rooflineY = groundY - building.heightSteps * ELEVATION_STEP_PIXELS;
+      // The top face's far edge: the roof diamond is as deep as the base one.
+      const roofBackY = rooflineY - 2 * halfDepth;
+
+      // A wall climbs with the column, but a flat roof does not: going up the
+      // screen across a top face moves away from the camera at constant
+      // height. Running the wall formula over the whole sprite made every roof
+      // read taller toward its back edge, and the shader unprojects that
+      // height, so a shadow crossing a roof landed on the wrong cells.
+      let rawSteps;
+      if (y >= rooflineY) {
+        rawSteps = Math.max(0, (groundY - y) / ELEVATION_STEP_PIXELS);
+      } else if (y >= roofBackY) {
+        rawSteps = building.heightSteps;
+      } else {
+        // Above the top face: clutter standing on the roof. Its own base is
+        // hidden inside the roof band, so height is measured from the far edge
+        // — an under-read for anything sitting further forward.
+        rawSteps = building.heightSteps + (roofBackY - y) / ELEVATION_STEP_PIXELS;
+      }
+      const steps = Math.min(rawSteps, roofClutterCapSteps, MAX_HEIGHT_STEPS);
       // Anything at or below its own ground line is the drawn pavement, not a
       // wall: tagging it as one would shade it by the light's angle and start
       // its shadow ray a quarter cell out along a normal it does not have.
-      const face = rawSteps <= 0 || y < rooflineY ? 0x00 : x >= centerX ? 0x80 : 0xff;
+      const face = steps <= 0 || y < rooflineY ? 0x00 : x >= centerX ? 0x80 : 0xff;
 
       heightMap[index] = Math.round((steps / MAX_HEIGHT_STEPS) * 255);
       heightMap[index + 1] = 0xff;
