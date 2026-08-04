@@ -321,11 +321,17 @@ body[data-light-panel="true"] .debug-panel {
   right: 21rem;
 }
 
+/**
+ * Bottom centre, above every panel: a benchmark result is the one thing the
+ * run exists to report, and the top-left corner it used to sit in is behind
+ * the debug scene panel whenever the two are asked for together.
+ */
 .benchmark-status {
   position: fixed;
-  top: 7.25rem;
-  left: 1rem;
-  z-index: 2;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
   margin: 0;
   padding: 0.45rem 0.65rem;
   border: 1px solid #49636d;
@@ -333,6 +339,17 @@ body[data-light-panel="true"] .debug-panel {
   color: #b9d8d2;
   background: rgb(10 17 22 / 92%);
   font-size: 0.75rem;
+}
+
+.benchmark-status[data-result="pass"] {
+  border-color: #51d6c2;
+  color: #9fe8dc;
+}
+
+.benchmark-status[data-result="review"],
+.benchmark-status[data-result="failed"] {
+  border-color: #d46b55;
+  color: #f0a893;
 }
 
 .viewport-controls {
