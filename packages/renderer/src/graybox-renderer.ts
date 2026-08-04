@@ -103,8 +103,10 @@ const heightFieldMarginCells = 40;
 // direction, and shadow edges quantize to half a cell rather than a whole one.
 const heightFieldTexelsPerCell = 2;
 const heightFieldMaximumTexels = 1024;
-// Slack that keeps a surface out of its own column's shadow.
+// Slack that keeps a surface out of its own column's shadow, and how far a
+// wall's ray steps out along its normal before the traversal starts.
 const shadowMarchBiasSteps = 0.75;
+const shadowNormalOffsetCells = 0.25;
 // A dawn sun would otherwise throw shadows across the whole world.
 const shadowMaximumReachCells = 32;
 
@@ -1332,6 +1334,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         maximumReachCells: shadowMaximumReachCells,
         maximumHeightSteps: fieldMaximumHeight,
         bias: shadowMarchBiasSteps,
+        normalOffsetCells: shadowNormalOffsetCells,
       });
 
       const ambientColor = hexColorToRgb(this.#lighting.ambient.color);

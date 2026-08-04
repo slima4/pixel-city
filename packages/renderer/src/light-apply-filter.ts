@@ -29,6 +29,7 @@ uniform vec4 uWorldFromMap;
 uniform vec4 uProjectionConfig;
 uniform vec4 uFieldParams;
 uniform vec4 uFieldSize;
+uniform vec4 uShadowBias;
 
 /**
  * Walks the occluder field cell by cell from a lit surface toward the light
@@ -40,7 +41,7 @@ uniform vec4 uFieldSize;
  */
 float shadowFactor(vec2 world, float height) {
   float texelsPerCell = uFieldParams.z;
-  float bias = uFieldSize.w;
+  float bias = uShadowBias.y;
   float fieldMaxHeight = uProjectionConfig.w;
   vec2 direction;
   float slope;
@@ -152,17 +153,26 @@ void main() {
     }
   }
 
+  // Visible walls carry +x / +y normals in the blue channel.
+  vec2 faceNormal = surface.b < 0.25
+    ? vec2(0.0, 0.0)
+    : (surface.b < 0.75 ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+
   float shadowed = 0.0;
   if (uShadowParams.x > 0.0 && contribution > 0.0) {
-    shadowed = shadowFactor(world, surfaceSteps) * uShadowParams.x;
+    // Normal-offset bias: a wall pixel unprojects onto its own footprint edge,
+    // so a ray leaving it along the wall would cross its own building and
+    // shadow the very face it starts on. Stepping out along the face normal
+    // first puts the ray outside the column it belongs to.
+    vec2 marchOrigin = world + faceNormal * uShadowBias.x;
+    shadowed = shadowFactor(marchOrigin, surfaceSteps) * uShadowParams.x;
   }
 
   // Face shading: a wall turned away from the light keeps only part of its
   // contribution. Visible walls carry +x / +y normals in the blue channel.
   float faceLight = 1.0;
   if (uFaceShading.z > 0.0 && surface.b >= 0.25) {
-    vec2 normal = surface.b < 0.75 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-    float facing = clamp(dot(normal, toLight), 0.0, 1.0);
+    float facing = clamp(dot(faceNormal, toLight), 0.0, 1.0);
     faceLight = 1.0 - uFaceShading.z * (1.0 - facing);
   }
 
@@ -213,6 +223,8 @@ export interface LightApplyFieldSettings {
   readonly maximumHeightSteps: number;
   /** Slack in elevation steps that keeps a surface out of its own shadow. */
   readonly bias: number;
+  /** Cells a wall's ray starts out along its normal, clearing its own column. */
+  readonly normalOffsetCells: number;
 }
 
 /**
@@ -239,7 +251,8 @@ export function createLightApplyFilter(
     uWorldFromMap: { value: [1, 0, 1, 0], type: 'vec4<f32>' },
     uProjectionConfig: { value: [64, 32, 16, 0], type: 'vec4<f32>' },
     uFieldParams: { value: [0, 0, 1, maxHeightSteps], type: 'vec4<f32>' },
-    uFieldSize: { value: [1, 1, 0.5, 0.5], type: 'vec4<f32>' },
+    uFieldSize: { value: [1, 1, 32, 0], type: 'vec4<f32>' },
+    uShadowBias: { value: [0.25, 0.75, 0, 0], type: 'vec4<f32>' },
   });
   const filter = Filter.from({
     gl: { vertex: defaultFilterVert, fragment },
@@ -302,12 +315,8 @@ export function setLightApplyField(
   const uniforms = filter.lightApplyUniforms.uniforms;
   const fieldParams = uniforms.uFieldParams as number[];
   uniforms.uFieldParams = [field.originX, field.originY, field.texelsPerCell, fieldParams[3] ?? 32];
-  uniforms.uFieldSize = [
-    field.widthTexels,
-    field.heightTexels,
-    field.maximumReachCells,
-    field.bias,
-  ];
+  uniforms.uFieldSize = [field.widthTexels, field.heightTexels, field.maximumReachCells, 0];
+  uniforms.uShadowBias = [field.normalOffsetCells, field.bias, 0, 0];
   const projectionConfig = uniforms.uProjectionConfig as number[];
   uniforms.uProjectionConfig = [
     projectionConfig[0] ?? 64,
