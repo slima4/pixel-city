@@ -328,7 +328,14 @@ function placeholderStyle(
   if (tags?.includes('actor') === true) {
     return { color: '#b889d6', heightSteps: 3 };
   }
+  // Ground is a surface, not a solid: zero steps collapses the cuboid to its
+  // top face, which is what a shadow needs something to land on.
+  if (tags?.includes('road') === true) {
+    return { color: '#2f3a3d', heightSteps: 0 };
+  }
   switch (kind) {
+    case 'terrain':
+      return { color: '#55605c', heightSteps: 0 };
     case 'building':
       return { color: '#d46b55', heightSteps: 8 };
     case 'vegetation':

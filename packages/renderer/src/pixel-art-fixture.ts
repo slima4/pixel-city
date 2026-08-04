@@ -164,6 +164,63 @@ function neighborhoodBlock(originX: number, originY: number): readonly GrayboxPl
   return placements;
 }
 
+/**
+ * One flat paved area, sized in cells. Ground is authored as a few large
+ * areas rather than a tile each: every fallback placement costs its own
+ * Graphics, and a cell-by-cell floor spent more time rebuilding the scene
+ * than the buildings standing on it.
+ */
+function groundArea(
+  id: string,
+  x: number,
+  y: number,
+  widthCells: number,
+  heightCells: number,
+  road: boolean,
+): GrayboxPlacement {
+  const footprint: GrayboxFootprintCell[] = [];
+  for (let row = 0; row < heightCells; row += 1) {
+    for (let column = 0; column < widthCells; column += 1) {
+      footprint.push({ x: column, y: row, occupancy: road ? 'road' : 'walkable' });
+    }
+  }
+  // The block's iso diamond: (w + h) tile-halves across, the same in height.
+  const span = widthCells + heightCells;
+  return {
+    id,
+    assetId: road ? 'prototype.road.v1' : 'prototype.pavement.v1',
+    position: { x, y, z: 0 },
+    kind: 'terrain',
+    renderLayer: 'ground',
+    sortBias: 0,
+    footprint,
+    logicalSize: { width: span * 32, height: span * 16 },
+    anchor: { x: span * 16, y: span * 8 },
+    tags: road
+      ? ['prototype', 'debug-scene', 'ground', 'road']
+      : ['prototype', 'debug-scene', 'ground'],
+  };
+}
+
+/**
+ * Flat paving under the sprites. Without it a cast shadow falls on empty
+ * background and only the fraction that happens to cross a neighbouring wall
+ * is visible, which hides exactly the ground footprint the occluder field
+ * exists to get right. Two-cell road lanes cross the block so a tower's
+ * shadow runs over a colour change and its edge stays readable.
+ */
+function groundTiles(): readonly GrayboxPlacement[] {
+  return [
+    groundArea('pixel-art.ground.nw', 66, 71, 12, 7, false),
+    groundArea('pixel-art.ground.ne', 80, 71, 6, 7, false),
+    groundArea('pixel-art.ground.sw', 66, 80, 12, 11, false),
+    groundArea('pixel-art.ground.se', 80, 80, 6, 11, false),
+    groundArea('pixel-art.road.cross', 66, 78, 20, 2, true),
+    groundArea('pixel-art.road.north', 78, 71, 2, 7, true),
+    groundArea('pixel-art.road.south', 78, 80, 2, 11, true),
+  ];
+}
+
 /** A small authored sprite block used to validate real atlas rendering. */
 export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
   return [
@@ -171,6 +228,7 @@ export function createPixelArtLightingFixture(): readonly GrayboxChunk[] {
       x: 2,
       y: 2,
       placements: [
+        ...groundTiles(),
         // Reserved foreground cells: keep the authored sprites clear of the
         // stress grid the debug scene draws behind them.
         cornerStore('pixel-art.corner-store', 71, 75),
