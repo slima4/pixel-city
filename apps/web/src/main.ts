@@ -631,19 +631,36 @@ try {
     syncLightInputs();
     rebuildLighting();
   };
-  let debugOverlays: GrayboxDebugOverlays = debugScene
-    ? {
-        coordinates: true,
-        chunks: true,
-        anchors: true,
-        footprints: true,
-        bounds: true,
-        sortOrder: true,
-        lighting: true,
-        lightVectors: false,
-        occluders: false,
-      }
-    : { ...DEFAULT_GRAYBOX_DEBUG_OVERLAYS };
+  // The graybox fixtures are diagrams, so they open fully annotated. The
+  // district is art standing on 400 paving tiles: the per-placement overlays
+  // bury it, and drawing an anchor, a footprint diamond, two bounds rectangles
+  // and a sort marker for each of 408 placements costs several times what the
+  // scene itself does to draw. Everything stays one keypress away.
+  let debugOverlays: GrayboxDebugOverlays = !debugScene
+    ? { ...DEFAULT_GRAYBOX_DEBUG_OVERLAYS }
+    : districtScene
+      ? {
+          coordinates: false,
+          chunks: false,
+          anchors: false,
+          footprints: false,
+          bounds: false,
+          sortOrder: false,
+          lighting: true,
+          lightVectors: false,
+          occluders: false,
+        }
+      : {
+          coordinates: true,
+          chunks: true,
+          anchors: true,
+          footprints: true,
+          bounds: true,
+          sortOrder: true,
+          lighting: true,
+          lightVectors: false,
+          occluders: false,
+        };
   debugScenePanel.hidden = !debugScene;
   debugLightPanel.hidden = !lightPanelActive;
   if (lightPanelActive) {
