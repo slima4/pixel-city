@@ -315,6 +315,7 @@ function debugOverlayKey(value: string | undefined): keyof GrayboxDebugOverlays 
     case 'sortOrder':
     case 'lighting':
     case 'lightVectors':
+    case 'occluders':
       return value;
     default:
       return undefined;
@@ -636,6 +637,7 @@ try {
         sortOrder: true,
         lighting: true,
         lightVectors: false,
+        occluders: false,
       }
     : { ...DEFAULT_GRAYBOX_DEBUG_OVERLAYS };
   debugScenePanel.hidden = !debugScene;
@@ -1028,6 +1030,7 @@ try {
       s: 'sortOrder',
       l: 'lighting',
       v: 'lightVectors',
+      o: 'occluders',
     };
     window.addEventListener('keydown', (event) => {
       const target = event.target;

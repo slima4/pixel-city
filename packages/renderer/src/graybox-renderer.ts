@@ -71,6 +71,7 @@ import {
   type LightingCompositeFilter,
   setLightingCompositeViewport,
 } from './lighting-composite-filter.js';
+import { type OccluderStamp, occluderStamps } from './occluder-grid.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
 
@@ -397,6 +398,16 @@ function screenBounds(
   };
 }
 
+/** Ramps an occluder height to a readable tint: cool and dark low, hot and bright high. */
+function occluderTint(heightSteps: number): number {
+  const level = Math.min(1, Math.max(0, heightSteps / MAX_LIGHTING_HEIGHT_STEPS));
+  return (
+    (Math.round(40 + level * 215) << 16) |
+    (Math.round(120 + level * 110) << 8) |
+    Math.round(200 - level * 130)
+  );
+}
+
 function rectangleCorners(rectangle: Readonly<ScreenRectangle>): readonly Point2D[] {
   return [
     { x: rectangle.x, y: rectangle.y },
@@ -431,6 +442,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #heightFieldOccluders = new Graphics();
   #heightFieldKey: string | undefined;
   #heightFieldMaximum = 0;
+  #occluderStamps: readonly OccluderStamp[] = [];
   #shadowTexelsPerCell = defaultShadowTexelsPerCell;
   #shadowSoftness = defaultShadowSoftness;
   // Resolution actually granted after the texture cap, and the reach it buys.
@@ -746,6 +758,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       overlays.sortOrder,
       overlays.lighting,
       overlays.lightVectors,
+      overlays.occluders,
     ]
       .map((enabled) => (enabled ? '1' : '0'))
       .join('');
@@ -1326,34 +1339,50 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         ) {
           this.#heightFieldTexture.resize(fieldBounds.widthTexels, fieldBounds.heightTexels);
         }
-        // Taller occluders last: overlapping stamps keep the highest, which is
-        // what a heightfield means.
-        const occluders = placements
-          .filter(
-            ({ placement }) =>
-              placement.lighting?.castsShadow === true &&
-              placement.lighting.shadowHeightSteps !== undefined,
-          )
-          .map(({ placement }) => ({
-            placement,
-            height: placement.position.z + (placement.lighting?.shadowHeightSteps ?? 0),
-          }))
-          .toSorted((left, right) => left.height - right.height);
-        shadowCasters = occluders.length;
-        this.#heightFieldMaximum = occluders.at(-1)?.height ?? 0;
-        this.#heightFieldOccluders.clear();
-        for (const { placement, height } of occluders) {
-          const color = encodeHeightColor(height);
-          for (const cell of placement.footprint) {
-            this.#heightFieldOccluders
-              .rect(
-                (placement.position.x + cell.x - fieldBounds.originX) * fieldBounds.texelsPerCell,
-                (placement.position.y + cell.y - fieldBounds.originY) * fieldBounds.texelsPerCell,
-                fieldBounds.texelsPerCell,
-                fieldBounds.texelsPerCell,
-              )
-              .fill({ color });
+        const casters = placements.filter(
+          ({ placement }) =>
+            placement.lighting?.castsShadow === true &&
+            (placement.lighting.shadowHeightGrid !== undefined ||
+              placement.lighting.shadowHeightSteps !== undefined),
+        );
+        shadowCasters = casters.length;
+        // A caster with an authored grid contributes one patch per sub-cell
+        // sample; the rest stamp one flat box over every footprint cell.
+        const stamps: OccluderStamp[] = [];
+        for (const { placement, blockOrigin, bounds } of casters) {
+          const grid = placement.lighting?.shadowHeightGrid;
+          if (grid !== undefined) {
+            stamps.push(
+              ...occluderStamps(blockOrigin, bounds.widthCells, bounds.heightCells, grid),
+            );
+            continue;
           }
+          const heightSteps = placement.position.z + (placement.lighting?.shadowHeightSteps ?? 0);
+          for (const cell of placement.footprint) {
+            stamps.push({
+              x: placement.position.x + cell.x,
+              y: placement.position.y + cell.y,
+              widthCells: 1,
+              heightCells: 1,
+              heightSteps,
+            });
+          }
+        }
+        // Taller patches last: overlapping stamps keep the highest, which is
+        // what a heightfield means.
+        stamps.sort((left, right) => left.heightSteps - right.heightSteps);
+        this.#occluderStamps = stamps;
+        this.#heightFieldMaximum = stamps.at(-1)?.heightSteps ?? 0;
+        this.#heightFieldOccluders.clear();
+        for (const stamp of stamps) {
+          this.#heightFieldOccluders
+            .rect(
+              (stamp.x - fieldBounds.originX) * fieldBounds.texelsPerCell,
+              (stamp.y - fieldBounds.originY) * fieldBounds.texelsPerCell,
+              stamp.widthCells * fieldBounds.texelsPerCell,
+              stamp.heightCells * fieldBounds.texelsPerCell,
+            )
+            .fill({ color: encodeHeightColor(stamp.heightSteps) });
         }
         this.#app.renderer.render({
           container: this.#heightFieldRoot,
@@ -1608,6 +1637,30 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#scene.filters = [this.#compositeFilter];
     } else {
       this.#scene.filters = [];
+    }
+
+    // The occluder field is the one input to the shadow march with no pixels
+    // of its own: it lives in world space, top down, while everything else on
+    // screen is projected art. Drawing each patch as an iso quad at the height
+    // it casts from is the only way to see what the rays are actually hitting.
+    if (this.#debugOverlays.occluders) {
+      for (const stamp of this.#occluderStamps) {
+        const tint = occluderTint(stamp.heightSteps);
+        this.#lightDebug
+          .poly(
+            polygonPoints(
+              blockCorners(
+                { x: stamp.x, y: stamp.y, z: stamp.heightSteps },
+                stamp.widthCells,
+                stamp.heightCells,
+                this.#camera,
+                viewport,
+              ),
+            ),
+          )
+          .fill({ color: tint, alpha: 0.28 })
+          .stroke({ color: tint, alpha: 0.75, width: 1 });
+      }
     }
 
     if (this.#debugOverlays.lighting) {

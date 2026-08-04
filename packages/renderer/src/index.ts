@@ -24,6 +24,8 @@ export type {
   GrayboxRenderLayer,
   GrayboxRenderPart,
   GrayboxRenderStats,
+  GrayboxShadowHeightGrid,
+  GrayboxShadowQuality,
   GrayboxTextureAtlas,
   GrayboxTextureBundle,
   GrayboxTextureRegion,
@@ -51,6 +53,11 @@ export {
   type LightingFixtureOptions,
   type LightingFixtureTime,
 } from './lighting-fixture.js';
+export {
+  MAX_SHADOW_GRID_SAMPLES_PER_CELL,
+  type OccluderStamp,
+  occluderStamps,
+} from './occluder-grid.js';
 export { createOcclusionGrayboxFixture } from './occlusion-fixture.js';
 export { cuboidSilhouette, pointInPolygon } from './picking.js';
 export { createPixelArtLightingFixture } from './pixel-art-fixture.js';

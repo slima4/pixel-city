@@ -54,9 +54,30 @@ export interface GrayboxRenderPart {
   readonly sortBias?: number;
 }
 
+/**
+ * Caster heights per sub-cell sample over the placement's footprint bounding
+ * box, in elevation steps above the placement's z. Samples run row-major from
+ * the block's minimum corner, `x` fastest; a zero sample casts nothing.
+ *
+ * Authored (or exported from source geometry) rather than derived from the
+ * sprite: a single iso view cannot tell how far back a roof feature sits, so
+ * the art gives the two visible edge profiles and nothing more.
+ */
+export interface GrayboxShadowHeightGrid {
+  /** Samples per world cell along each axis; 1 through 8. */
+  readonly samplesPerCell: number;
+  readonly heightSteps: readonly number[];
+}
+
 export interface GrayboxLightingMaterial {
   readonly castsShadow?: boolean;
+  /** Flat height over the whole footprint; ignored when a grid is present. */
   readonly shadowHeightSteps?: number;
+  /**
+   * Per-sample heights, for casters whose mass does not fill their footprint
+   * block — a setback, a low annex, a slender tower in a wide block.
+   */
+  readonly shadowHeightGrid?: GrayboxShadowHeightGrid;
   readonly emissive?: {
     readonly color: string;
     readonly intensity: number;
@@ -142,6 +163,8 @@ export interface GrayboxDebugOverlays {
   readonly sortOrder: boolean;
   readonly lighting: boolean;
   readonly lightVectors: boolean;
+  /** Draws the occluder field as iso quads at the height each patch casts from. */
+  readonly occluders: boolean;
 }
 
 export interface GrayboxAmbientLight {
@@ -223,6 +246,7 @@ export const DEFAULT_GRAYBOX_DEBUG_OVERLAYS: GrayboxDebugOverlays = {
   sortOrder: false,
   lighting: false,
   lightVectors: false,
+  occluders: false,
 };
 
 export const DEFAULT_GRAYBOX_LIGHTING: GrayboxLightingState = {

@@ -1,4 +1,9 @@
-import type { GrayboxChunk, GrayboxFootprintCell, GrayboxPlacement } from './graybox-contracts.js';
+import type {
+  GrayboxChunk,
+  GrayboxFootprintCell,
+  GrayboxPlacement,
+  GrayboxShadowHeightGrid,
+} from './graybox-contracts.js';
 
 // Both authored sprites are ~2 cells wide, so each stands on a 2×2 block.
 const blockFootprint: readonly GrayboxFootprintCell[] = [
@@ -7,6 +12,47 @@ const blockFootprint: readonly GrayboxFootprintCell[] = [
   { x: 0, y: 1, occupancy: 'solid' },
   { x: 1, y: 1, occupancy: 'solid' },
 ];
+
+/**
+ * Caster heights per quarter cell over a 2×2 block, read off the sprites: each
+ * art column's tallest pixel collapses onto one footprint-edge cell, so the
+ * silhouette gives an exact height profile along the two visible edges.
+ *
+ * Rows run +y (screen left-down), columns +x (screen right-down), both from
+ * the block's minimum corner — so the camera-facing corner is the last row's
+ * last column.
+ */
+function shadowHeightGrid(rows: readonly (readonly number[])[]): GrayboxShadowHeightGrid {
+  return { samplesPerCell: 4, heightSteps: rows.flat() };
+}
+
+// The store fills its block except for the awning strip along the two far
+// edges, which stands about a storey tall.
+const cornerStoreShadow = shadowHeightGrid([
+  [1, 1, 1, 1, 1, 1, 1, 1],
+  [1, 5, 5, 5, 5, 5, 5, 5],
+  [1, 5, 5, 5, 5, 5, 5, 5],
+  [1, 5, 5, 5, 5, 5, 5, 5],
+  [1, 5, 5, 5, 5, 5, 5, 5],
+  [1, 5, 5, 5, 5, 5, 5, 5],
+  [1, 5, 5, 5, 5, 5, 5, 5],
+  [1, 5, 5, 5, 5, 5, 5, 5],
+]);
+
+// The tower's mass covers only the camera-facing corner of its block. Behind
+// it stands the storefront annex, two steps tall; the rest is sidewalk. A flat
+// 10-step box over the whole block cast the tower's shadow from ground the
+// tower does not stand on.
+const apartmentTowerShadow = shadowHeightGrid([
+  [0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 2, 2, 2, 2, 2],
+  [0, 0, 0, 2, 2, 2, 2, 2],
+  [0, 0, 0, 10, 10, 10, 10, 10],
+  [0, 0, 0, 10, 10, 10, 10, 10],
+  [0, 0, 0, 10, 10, 10, 10, 10],
+  [0, 0, 0, 10, 10, 10, 10, 10],
+]);
 
 function cornerStore(
   id: string,
@@ -35,6 +81,7 @@ function cornerStore(
     lighting: {
       castsShadow: true,
       shadowHeightSteps: 5,
+      shadowHeightGrid: cornerStoreShadow,
       emissive: { color: '#ffb347', intensity: 0.28 },
     },
     tags: ['prototype', 'pixel-art', 'debug-scene', ...tags],
@@ -70,6 +117,7 @@ function apartmentTower(
     lighting: {
       castsShadow: true,
       shadowHeightSteps: 10,
+      shadowHeightGrid: apartmentTowerShadow,
       emissive: { color: '#ffb347', intensity: 0.16 },
     },
     tags: ['prototype', 'pixel-art', 'debug-scene', 'tall', ...tags],

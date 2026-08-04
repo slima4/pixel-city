@@ -21,8 +21,13 @@ import {
   createLightingFixtureState,
   createLightingGrayboxFixture,
 } from '../packages/renderer/src/lighting-fixture.js';
+import {
+  MAX_SHADOW_GRID_SAMPLES_PER_CELL,
+  occluderStamps,
+} from '../packages/renderer/src/occluder-grid.js';
 import { createOcclusionGrayboxFixture } from '../packages/renderer/src/occlusion-fixture.js';
 import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
+import { createPixelArtLightingFixture } from '../packages/renderer/src/pixel-art-fixture.js';
 import { compareRenderOrder } from '../packages/renderer/src/render-order.js';
 
 function placement(id: string, overrides: Partial<GrayboxPlacement> = {}): GrayboxPlacement {
@@ -285,6 +290,74 @@ describe('renderer runtime rules', () => {
     expect(wide.widthTexels).toBe(600);
     expect(() => heightFieldBounds([], 4, 4, 1024)).toThrow(RangeError);
     expect(() => heightFieldBounds(corners, -1, 4, 1024)).toThrow(RangeError);
+  });
+
+  it('expands a caster height grid into occluder patches, tallest last', () => {
+    const stamps = occluderStamps({ x: 10, y: 20, z: 3 }, 1, 1, {
+      samplesPerCell: 2,
+      heightSteps: [0, 4, 1, 4],
+    });
+
+    // The zero sample casts nothing, and equal heights keep their order.
+    expect(stamps).toEqual([
+      { x: 10, y: 20.5, widthCells: 0.5, heightCells: 0.5, heightSteps: 4 },
+      { x: 10.5, y: 20, widthCells: 0.5, heightCells: 0.5, heightSteps: 7 },
+      { x: 10.5, y: 20.5, widthCells: 0.5, heightCells: 0.5, heightSteps: 7 },
+    ]);
+
+    // Samples tile the block exactly, whatever the block's shape.
+    const block = occluderStamps({ x: 0, y: 0, z: 0 }, 2, 3, {
+      samplesPerCell: 4,
+      heightSteps: Array.from({ length: 8 * 12 }, () => 1),
+    });
+    expect(block).toHaveLength(96);
+    expect(block.at(-1)).toEqual({
+      x: 1.75,
+      y: 2.75,
+      widthCells: 0.25,
+      heightCells: 0.25,
+      heightSteps: 1,
+    });
+  });
+
+  it('rejects caster height grids that do not describe their block', () => {
+    const origin = { x: 0, y: 0, z: 0 };
+    expect(() => occluderStamps(origin, 2, 2, { samplesPerCell: 2, heightSteps: [1, 1] })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      occluderStamps(origin, 1, 1, { samplesPerCell: 1.5, heightSteps: [1, 1] }),
+    ).toThrow(RangeError);
+    expect(() =>
+      occluderStamps(origin, 1, 1, {
+        samplesPerCell: MAX_SHADOW_GRID_SAMPLES_PER_CELL + 1,
+        heightSteps: Array.from({ length: 81 }, () => 1),
+      }),
+    ).toThrow(RangeError);
+    expect(() => occluderStamps(origin, 1, 1, { samplesPerCell: 1, heightSteps: [-1] })).toThrow(
+      RangeError,
+    );
+  });
+
+  it('gives the pixel-art casters grids that match their footprint blocks', () => {
+    const placements = createPixelArtLightingFixture().flatMap(({ placements: chunk }) => chunk);
+    const tower = placements.find(({ assetId }) => assetId === 'prototype.apartment-tower.v1');
+    expect(tower).toBeDefined();
+    if (tower === undefined) {
+      return;
+    }
+
+    const grid = tower.lighting?.shadowHeightGrid;
+    expect(grid).toBeDefined();
+    if (grid === undefined) {
+      return;
+    }
+    const stamps = occluderStamps({ x: 0, y: 0, z: 0 }, 2, 2, grid);
+    // The tower's mass covers only the camera-facing corner; the flat box it
+    // replaced covered all four cells at the tower's full height.
+    expect(stamps.filter(({ heightSteps }) => heightSteps === 10)).toHaveLength(20);
+    expect(Math.max(...stamps.map(({ x }) => x))).toBeLessThan(2);
+    expect(Math.min(...stamps.map(({ x }) => x))).toBe(0.75);
   });
 
   it('validates lighting limits and constructs point and spot influence polygons', () => {
