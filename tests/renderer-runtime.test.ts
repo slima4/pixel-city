@@ -10,17 +10,21 @@ import {
   polygonIntersectsViewport,
 } from '../packages/renderer/src/culling.js';
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
-import type {
-  GrayboxPlacement,
-  GrayboxShadowMass,
+import {
+  DEFAULT_GRAYBOX_LIGHTING,
+  type GrayboxPlacement,
+  type GrayboxShadowMass,
 } from '../packages/renderer/src/graybox-contracts.js';
 import { heightFieldBounds } from '../packages/renderer/src/height-field.js';
+import { emitterLights, withinLightBudget } from '../packages/renderer/src/light-emitters.js';
 import {
   emissiveDayNightFactor,
   encodeHeightColor,
   encodeSurfaceColor,
   lightWorldPolygon,
   MAX_LIGHTING_HEIGHT_STEPS,
+  MAX_SHADOW_CASTING_LIGHTS,
+  MAX_VISIBLE_LIGHTS,
   validateLightingState,
 } from '../packages/renderer/src/lighting.js';
 import {
@@ -370,6 +374,79 @@ describe('renderer runtime rules', () => {
     // The tower's mass covers 1.17 of the block's 2 cells on each axis.
     const towerMass = stamps.find(({ heightSteps }) => heightSteps === 9);
     expect(towerMass).toMatchObject({ x: 0.15, y: 0.15, widthCells: 1.17, heightCells: 1.17 });
+  });
+
+  it('resolves asset emitters into world lights, and only after dark', () => {
+    const lamp = placement('lamp', {
+      position: { x: 10, y: 4, z: 0 },
+      lighting: {
+        emitters: [
+          {
+            id: 'head',
+            kind: 'spot',
+            offset: { x: 0.5, y: 0.5, z: 3 },
+            direction: { x: 0, y: 1 },
+            coneAngleDegrees: 120,
+            color: '#ffd9a0',
+            intensity: 0.7,
+            radiusCells: 5,
+            castsShadows: true,
+            activeBelowAmbient: 0.32,
+          },
+        ],
+      },
+    });
+
+    // Daylight ambient keeps the street dark, which is what stops a city of
+    // lamps from costing anything at noon.
+    expect(emitterLights([lamp], 0.4)).toEqual([]);
+
+    const [light] = emitterLights([lamp], 0.2);
+    expect(light).toBeDefined();
+    // The offset rides the placement, so the head sits over the post wherever
+    // a chunk puts it, and the ID stays unique per placement.
+    expect(light?.id).toBe('lamp:head');
+    expect(light?.position).toEqual({ x: 10.5, y: 4.5, z: 3 });
+    expect(light?.kind).toBe('spot');
+  });
+
+  it('spends the light budget on the nearest lamps and dims the rest to no shadow', () => {
+    const sun = {
+      id: 'sun',
+      kind: 'directional' as const,
+      position: { x: 0, y: 0, z: 0 },
+      direction: { x: 1, y: 1 },
+      elevationDegrees: 20,
+      color: '#ffd27a',
+      intensity: 0.4,
+      radiusCells: 64,
+      castsShadows: true,
+    };
+    const lamps = Array.from({ length: 40 }, (_, index) => ({
+      id: `lamp.${index}`,
+      kind: 'point' as const,
+      // Farther with every index, so nearest-first is visible in the result.
+      position: { x: index + 1, y: 0, z: 3 },
+      color: '#ffd9a0',
+      intensity: 0.7,
+      radiusCells: 5,
+      castsShadows: true,
+    }));
+
+    const lights = withinLightBudget([sun], lamps, { x: 0, y: 0, z: 0 });
+
+    expect(lights).toHaveLength(MAX_VISIBLE_LIGHTS);
+    expect(lights[0]?.id).toBe('sun');
+    expect(lights[1]?.id).toBe('lamp.0');
+    expect(lights.at(-1)?.id).toBe(`lamp.${MAX_VISIBLE_LIGHTS - 2}`);
+    // The sun holds one shadow slot; the seven nearest lamps take the rest.
+    expect(lights.filter(({ castsShadows }) => castsShadows)).toHaveLength(
+      MAX_SHADOW_CASTING_LIGHTS,
+    );
+    // A lamp past the limit still lights the street, it just stops casting —
+    // dropping it would darken the road as the camera pans.
+    expect(lights.at(-1)?.castsShadows).toBe(false);
+    expect(() => validateLightingState({ ...DEFAULT_GRAYBOX_LIGHTING, lights })).not.toThrow();
   });
 
   it('validates lighting limits and constructs point and spot influence polygons', () => {

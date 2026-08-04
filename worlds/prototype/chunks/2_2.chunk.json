@@ -4029,6 +4029,116 @@
       "tags": ["debug-scene"]
     },
     {
+      "id": "pixel-art.streetlamp.west.0",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 77,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.east.0",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 80,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.west.1",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 77,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.east.1",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 80,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.west.2",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 77,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.east.2",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 80,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.west.3",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 77,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.east.3",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 80,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.west.4",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 77,
+        "y": 88,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
+      "id": "pixel-art.streetlamp.east.4",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 80,
+        "y": 88,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["debug-scene"]
+    },
+    {
       "id": "pixel-art.neighborhood.0.0",
       "assetId": "prototype.apartment-tower.v1",
       "position": {

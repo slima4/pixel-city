@@ -54,8 +54,9 @@ describe('prototype content runtime contracts', () => {
 
     expect(chunks).toHaveLength(10);
     // Seventeen placeholder markers, the two authored pixel-art buildings, and
-    // the debug district's 400 paving tiles under its eight.
-    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(429);
+    // the debug district: 400 paving tiles under eight buildings and ten
+    // streetlamps.
+    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(439);
   });
 
   it('resolves and caches only requested asset bundles', async () => {

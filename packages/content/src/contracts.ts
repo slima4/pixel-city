@@ -129,8 +129,28 @@ export interface AssetShadowMass {
   readonly heightSteps: number;
 }
 
+/**
+ * A light the asset carries, in its own frame of reference. `emissive` makes an
+ * asset's own pixels glow; an emitter lights the world around it. `offset` is
+ * cells along x and y from the placement origin, elevation steps along z.
+ */
+export interface AssetLightEmitter {
+  readonly id: string;
+  readonly kind: 'point' | 'spot';
+  readonly offset: { readonly x: number; readonly y: number; readonly z: number };
+  readonly color: string;
+  readonly intensity: number;
+  readonly radiusCells: number;
+  readonly castsShadows?: boolean;
+  readonly direction?: { readonly x: number; readonly y: number };
+  readonly coneAngleDegrees?: number;
+  /** Burns only while ambient intensity is below this; absent means always. */
+  readonly activeBelowAmbient?: number;
+}
+
 export interface AssetLightingMaterial {
   readonly castsShadow?: boolean;
+  readonly emitters?: readonly AssetLightEmitter[];
   /** Flat height over the whole footprint; ignored when masses are present. */
   readonly shadowHeightSteps?: number;
   readonly shadowMasses?: readonly AssetShadowMass[];

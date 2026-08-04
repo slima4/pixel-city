@@ -74,8 +74,40 @@ export interface GrayboxShadowMass {
   readonly heightSteps: number;
 }
 
+/**
+ * A light the asset carries, in the asset's own frame of reference.
+ *
+ * `emissive` makes a sprite's own pixels glow; it lights nothing around it. An
+ * emitter is the other half: a streetlamp's cone, a sign's wash, a headlight.
+ * It rides the placement, so moving the lamp moves the light with no snapshot
+ * to keep in step.
+ *
+ * `offset` is cells along x and y from the placement origin, and elevation
+ * steps along z — the same units `GrayboxDynamicLight.position` uses.
+ */
+export interface GrayboxLightEmitter {
+  readonly id: string;
+  readonly kind: 'point' | 'spot';
+  readonly offset: Readonly<{ x: number; y: number; z: number }>;
+  readonly color: string;
+  readonly intensity: number;
+  readonly radiusCells: number;
+  readonly castsShadows?: boolean;
+  /** Spot only: cone axis on the ground plane, and the cone's full width. */
+  readonly direction?: Readonly<{ x: number; y: number }>;
+  readonly coneAngleDegrees?: number;
+  /**
+   * Burns only while ambient intensity is below this, so street lighting comes
+   * up as the sun goes down without a separate switch to keep in sync. Absent
+   * means always lit.
+   */
+  readonly activeBelowAmbient?: number;
+}
+
 export interface GrayboxLightingMaterial {
   readonly castsShadow?: boolean;
+  /** Lights this asset casts into the world, as opposed to the ones it takes. */
+  readonly emitters?: readonly GrayboxLightEmitter[];
   /** Flat height over the whole footprint; ignored when masses are present. */
   readonly shadowHeightSteps?: number;
   /**

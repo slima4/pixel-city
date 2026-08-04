@@ -5,7 +5,8 @@
     "../manifests/prototype.apartment-tower.v1.asset.json",
     "../manifests/prototype.corner-store.v1.asset.json",
     "../manifests/prototype.pavement.v1.asset.json",
-    "../manifests/prototype.road.v1.asset.json"
+    "../manifests/prototype.road.v1.asset.json",
+    "../manifests/prototype.streetlamp.v1.asset.json"
   ],
   "atlasSources": [
     "../atlases/prototype.pixelart.v1.atlas.json",

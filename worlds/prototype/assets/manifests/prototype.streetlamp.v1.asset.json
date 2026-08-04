@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.streetlamp.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "infrastructure",
+  "defaultLayer": "ground_prop",
+  "logicalSize": { "width": 64, "height": 80 },
+  "anchor": { "x": 32, "y": 64 },
+  "footprint": [{ "x": 0, "y": 0, "occupancy": "decorative" }],
+  "orientations": ["ne"],
+  "mirrorSafe": true,
+  "variants": [],
+  "lighting": {
+    "castsShadow": true,
+    "shadowHeightSteps": 3,
+    "shadowMasses": [
+      {
+        "minX": 0.42,
+        "minY": 0.42,
+        "widthCells": 0.16,
+        "heightCells": 0.16,
+        "baseSteps": 0,
+        "heightSteps": 3
+      }
+    ],
+    "emitters": [
+      {
+        "id": "head",
+        "kind": "spot",
+        "offset": { "x": 0.5, "y": 0.5, "z": 3 },
+        "direction": { "x": 0, "y": 1 },
+        "coneAngleDegrees": 120,
+        "color": "#ffd9a0",
+        "intensity": 0.7,
+        "radiusCells": 5,
+        "castsShadows": true,
+        "activeBelowAmbient": 0.32
+      }
+    ]
+  },
+  "tags": ["prototype", "graybox", "streetlamp"]
+}

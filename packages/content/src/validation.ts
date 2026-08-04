@@ -204,6 +204,35 @@ function shadowMassIssues(document: Readonly<AssetManifest>): readonly string[] 
   });
 }
 
+/**
+ * An emitter's own limits, beyond what the schema shapes. A spot pointing
+ * nowhere has no cone axis to aim, and two emitters sharing an ID would collide
+ * in the light IDs the renderer builds from `placement:emitter`, silently
+ * dropping one wherever lights are keyed.
+ */
+function lightEmitterIssues(document: Readonly<AssetManifest>): readonly string[] {
+  const emitters = document.lighting?.emitters;
+  if (emitters === undefined) {
+    return [];
+  }
+  const issues = findDuplicates(emitters.map(({ id }) => id)).map(
+    (id) => `asset ${document.assetId} declares duplicate light emitter ${id}`,
+  );
+  for (const emitter of emitters) {
+    const label = `asset ${document.assetId} light emitter ${emitter.id}`;
+    if (emitter.kind === 'spot') {
+      const { x, y } = emitter.direction ?? { x: 0, y: 0 };
+      if (x === 0 && y === 0) {
+        issues.push(`${label} is a spot with no direction to aim`);
+      }
+    }
+    if (!Number.isFinite(emitter.offset.x + emitter.offset.y + emitter.offset.z)) {
+      issues.push(`${label} offset must be finite`);
+    }
+  }
+  return issues;
+}
+
 export function validateAssetManifest(document: unknown, source: string): AssetManifest {
   if (!validateAssetManifestDocument(document)) {
     throw new ContentValidationError(source, formatIssues(validateAssetManifestDocument.errors));
@@ -227,6 +256,7 @@ export function validateAssetManifest(document: unknown, source: string): AssetM
       ? [`asset ${document.assetId} interaction bounds exceed its logical frame`]
       : []),
     ...shadowMassIssues(document),
+    ...lightEmitterIssues(document),
   ];
   const overallBounds = document.visualBounds ?? { x: 0, y: 0, ...document.logicalSize };
   const overallFrame = {

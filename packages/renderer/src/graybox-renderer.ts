@@ -58,6 +58,7 @@ import {
   setLightApplyMapSize,
   setLightApplyProjection,
 } from './light-apply-filter.js';
+import { emitterLights, withinLightBudget } from './light-emitters.js';
 import {
   emissiveDayNightFactor,
   encodeHeightColor,
@@ -1276,7 +1277,18 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#lightMapAdditive.clear();
     this.#lightDebug.clear();
 
-    const activeLights = this.#lighting.lights
+    // Lights the visible assets carry, fitted around the snapshot's own.
+    // Resolved per frame from the culled placement list, so panning is what
+    // decides which lamps are in play rather than anything holding state.
+    const sceneLights = withinLightBudget(
+      this.#lighting.lights,
+      emitterLights(
+        placements.map(({ placement }) => placement),
+        this.#lighting.ambient.intensity,
+      ),
+      this.#camera.target,
+    );
+    const activeLights = sceneLights
       .map((light) => {
         const polygon =
           light.kind === 'directional'

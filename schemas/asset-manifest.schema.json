@@ -160,11 +160,59 @@
         "heightSteps": { "type": "number", "minimum": 0, "maximum": 256 }
       }
     },
+    "lightEmitter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "offset", "color", "intensity", "radiusCells"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" },
+        "kind": { "enum": ["point", "spot"] },
+        "offset": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "z": { "type": "number" }
+          }
+        },
+        "color": { "$ref": "#/$defs/color" },
+        "intensity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "radiusCells": { "type": "number", "exclusiveMinimum": 0, "maximum": 64 },
+        "castsShadows": { "type": "boolean", "default": false },
+        "direction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+        },
+        "coneAngleDegrees": { "type": "number", "minimum": 10, "maximum": 170 },
+        "activeBelowAmbient": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": { "kind": { "const": "spot" } }
+          },
+          "then": {
+            "required": ["direction", "coneAngleDegrees"],
+            "properties": { "direction": {}, "coneAngleDegrees": {} }
+          }
+        }
+      ]
+    },
     "lightingMaterial": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "castsShadow": { "type": "boolean", "default": false },
+        "emitters": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/lightEmitter" }
+        },
         "shadowHeightSteps": { "type": "integer", "minimum": 0, "maximum": 256 },
         "shadowMasses": {
           "type": "array",

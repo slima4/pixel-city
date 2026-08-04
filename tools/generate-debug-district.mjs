@@ -68,6 +68,28 @@ placements.push(
   },
 );
 
+// Lamps down both kerbs of the north-south road, facing across it, spaced far
+// enough apart that the pools of light stay separate — a continuous wash would
+// hide whether the cones aim where the manifest says.
+for (const [index, y] of [72, 76, 80, 84, 88].entries()) {
+  placements.push(
+    {
+      id: `pixel-art.streetlamp.west.${index}`,
+      assetId: 'prototype.streetlamp.v1',
+      position: { x: 77, y, z: 0 },
+      orientation: 'ne',
+      tags: ['debug-scene'],
+    },
+    {
+      id: `pixel-art.streetlamp.east.${index}`,
+      assetId: 'prototype.streetlamp.v1',
+      position: { x: 80, y, z: 0 },
+      orientation: 'ne',
+      tags: ['debug-scene'],
+    },
+  );
+}
+
 for (let row = 0; row < neighborhood.rows; row += 1) {
   for (let column = 0; column < neighborhood.columns; column += 1) {
     placements.push({

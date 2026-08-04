@@ -15,6 +15,7 @@ export type {
   GrayboxDynamicLight,
   GrayboxFootprintCell,
   GrayboxHitTarget,
+  GrayboxLightEmitter,
   GrayboxLightingMaterial,
   GrayboxLightingState,
   GrayboxPixelPoint,
@@ -36,6 +37,7 @@ export {
   createGrayboxRenderer,
   type GrayboxRenderer,
 } from './graybox-renderer.js';
+export { emitterLights, withinLightBudget } from './light-emitters.js';
 export {
   emissiveDayNightFactor,
   encodeHeightColor,
