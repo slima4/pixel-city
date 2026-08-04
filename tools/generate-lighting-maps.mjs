@@ -8,18 +8,17 @@
  * - `<atlas>.emissive.png` — window/door glow pixels extracted from the art,
  *   used as an additive light-map sprite so only openings glow at night.
  *
- * Heights split the sprite into wall, top face, and roof clutter. Ground under
- * column x follows the base diamond's lower edges; below the roofline a pixel's
- * height is its rise above that line, across the top face it is the building's
- * own height, and above the top face it is clutter, capped a few steps up.
+ * Heights come from rasterizing the building as a set of boxes, each with its
+ * own plan position, base height, and height. A pixel takes the first box whose
+ * silhouette covers it, in painter's order; below that box's roofline it climbs
+ * with its art column, across its top face it sits at the box's own height, and
+ * a pixel no box claims is drawn pavement at zero.
  *
- * That diamond is the building's own measured walls, not its footprint block.
- * Both sprites draw pavement around themselves and stand well inside their
- * block, so reading the ground line off the block put every wall pixel's
- * height out by the difference — a fifth of a cell for the store, two thirds
- * for the tower — and the shader unprojects that height to decide which world
- * point a wall pixel shows. Pavement now falls below its own ground line and
- * clamps to zero, which is what it is.
+ * Those boxes are the building's measured parts, not its footprint block. Both
+ * sprites draw pavement around themselves and stand well inside their block, and
+ * the tower's storefront podium is a separate mass entirely — describing only
+ * the main one left the podium reading as ground, so the podium's own shadow
+ * fell across its face.
  *
  * Real hand-authored maps can replace these files later without touching the
  * pipeline; so can an orthographic depth pass rendered from a 3D blockout,
@@ -37,15 +36,16 @@ const TILE_WIDTH = 64;
 const TILE_HEIGHT = 32;
 
 /**
- * `wallBox` is where the building's walls actually meet the ground, in cells
- * from its footprint block's minimum corner, read off each sprite by walking
- * up every art column to where brick stops and drawn pavement starts. The
- * block itself is 2×2 for both.
+ * Each building is a list of boxes, in cells from its footprint block's minimum
+ * corner. `baseSteps` is the height a box stands at, so a podium and the tower
+ * above it are peers, and a water tank is a box standing on a roof.
  *
- * `roofClutter` describes what stands on the roof, in the same coordinates and
- * with heights above the roof rather than the ground. These repeat the caster
- * grids in `pixel-art-fixture.ts`; both belong on the asset manifest, which
- * cannot hold them yet.
+ * The plan positions come from ground contact, read off each sprite by walking
+ * up every art column to where the building stops and drawn pavement starts.
+ * Heights come from the roof's own vertex once the plan is pinned.
+ *
+ * These repeat the caster grids in `pixel-art-fixture.ts`; both belong on the
+ * asset manifest, which cannot hold them yet.
  */
 const buildings = [
   {
@@ -53,12 +53,17 @@ const buildings = [
     regionId: 'corner_store',
     anchor: { x: 63, y: 94 },
     blockCells: { width: 2, height: 2 },
-    wallBox: { minX: 0.07, minY: 0.08, widthCells: 1.7, heightCells: 1.7 },
-    heightSteps: 4,
-    roofClutter: [
-      // Water tank by the right corner, 19 px across in the art, its legs
-      // meeting the roof at art (87, 32).
-      { minX: 1.14, minY: 0.39, widthCells: 0.3, heightCells: 0.3, heightSteps: 1.5 },
+    masses: [
+      { minX: 0.07, minY: 0.08, widthCells: 1.7, heightCells: 1.7, baseSteps: 0, heightSteps: 4 },
+      // Water tank by the right corner, 19 px across, legs on the roof.
+      {
+        minX: 1.14,
+        minY: 0.39,
+        widthCells: 0.3,
+        heightCells: 0.3,
+        baseSteps: 4,
+        heightSteps: 1.5,
+      },
     ],
   },
   {
@@ -66,11 +71,34 @@ const buildings = [
     regionId: 'apartment_tower',
     anchor: { x: 53, y: 186 },
     blockCells: { width: 2, height: 2 },
-    wallBox: { minX: 0.15, minY: 0.15, widthCells: 1.17, heightCells: 1.17 },
-    heightSteps: 9,
-    roofClutter: [
-      // Water tank on the roof's centre line, its top rim at art row 0.
-      { minX: 0.4125, minY: 0.4125, widthCells: 0.3, heightCells: 0.3, heightSteps: 1.5 },
+    masses: [
+      {
+        minX: 0.15,
+        minY: 0.15,
+        widthCells: 1.17,
+        heightCells: 1.17,
+        baseSteps: 0,
+        heightSteps: 9,
+      },
+      // Storefront podium along the tower's +x side; its own wall meets the
+      // pavement at local x 1.84, from y 0.41 through 1.25.
+      {
+        minX: 1.32,
+        minY: 0.41,
+        widthCells: 0.52,
+        heightCells: 0.84,
+        baseSteps: 0,
+        heightSteps: 2,
+      },
+      // Water tank on the roof's centre line, top rim at art row 0.
+      {
+        minX: 0.4125,
+        minY: 0.4125,
+        widthCells: 0.3,
+        heightCells: 0.3,
+        baseSteps: 9,
+        heightSteps: 1.5,
+      },
     ],
   },
 ];
@@ -175,35 +203,38 @@ async function generateForBuilding(building) {
   const { width, height, pixels } = source;
   const heightMap = Buffer.alloc(width * height * 4);
   const emissiveMap = Buffer.alloc(width * height * 4);
-  // The anchor sits over the block's centre, so the wall box's own centre is
-  // wherever that box's centre projects relative to it.
-  const { wallBox, blockCells } = building;
+  const { blockCells } = building;
 
   /** Where a box of world cells lands in art, given the height it stands at. */
-  function projectBox(box, baseSteps) {
+  function projectBox(box) {
     const offsetCellsX = box.minX + box.widthCells / 2 - blockCells.width / 2;
     const offsetCellsY = box.minY + box.heightCells / 2 - blockCells.height / 2;
     const spanCells = box.widthCells + box.heightCells;
     return {
+      box,
       centerX: building.anchor.x + (offsetCellsX - offsetCellsY) * (TILE_WIDTH / 2),
       centerY:
         building.anchor.y +
         (offsetCellsX + offsetCellsY) * (TILE_HEIGHT / 2) -
-        baseSteps * ELEVATION_STEP_PIXELS,
+        box.baseSteps * ELEVATION_STEP_PIXELS,
       halfWidth: (spanCells * TILE_WIDTH) / 4,
       halfHeight: (spanCells * TILE_HEIGHT) / 4,
     };
   }
 
-  const base = projectBox(wallBox, 0);
-  const { centerX, centerY, halfWidth: diamondHalfWidth, halfHeight: diamondHalfHeight } = base;
-  // Each roof feature is a small solid standing on the roof, so it splits into
-  // wall and top face exactly as the building does, only from a raised base.
-  const clutter = (building.roofClutter ?? []).map((box) => ({
-    box,
-    ...projectBox(box, building.heightSteps),
-  }));
-  const roofClutterCapSteps = building.heightSteps + 4;
+  // Painter's order for the boxes: whatever stands on top wins over what it
+  // stands on, then the nearer of two boxes on the ground wins over the
+  // farther, exactly as the artist drew them.
+  const masses = building.masses.map(projectBox).sort((left, right) => {
+    if (left.box.baseSteps !== right.box.baseSteps) {
+      return right.box.baseSteps - left.box.baseSteps;
+    }
+    const leftDepth = left.box.minX + left.box.widthCells + left.box.minY + left.box.heightCells;
+    const rightDepth =
+      right.box.minX + right.box.widthCells + right.box.minY + right.box.heightCells;
+    return rightDepth - leftDepth;
+  });
+  const capSteps = Math.max(...building.masses.map((box) => box.baseSteps + box.heightSteps));
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -216,57 +247,36 @@ async function generateForBuilding(building) {
         continue;
       }
 
-      const offsetX = Math.min(Math.abs(x - centerX), diamondHalfWidth);
-      const halfDepth = diamondHalfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
-      const groundY = centerY + halfDepth;
-      const rooflineY = groundY - building.heightSteps * ELEVATION_STEP_PIXELS;
-      // The top face's far edge: the roof diamond is as deep as the base one.
-      const roofBackY = rooflineY - 2 * halfDepth;
-
-      // A wall climbs with the column, but a flat roof does not: going up the
-      // screen across a top face moves away from the camera at constant
-      // height. Running the wall formula over the whole sprite made every roof
-      // read taller toward its back edge, and the shader unprojects that
-      // height, so a shadow crossing a roof landed on the wrong cells.
-      // A described roof feature wins wherever its own silhouette covers the
-      // pixel: its base sits on the roof, at a height we know, so it splits
-      // into wall and top face the same way and needs no guess about how far
-      // back along the column it stands.
-      let clutterSteps;
-      for (const item of clutter) {
-        const clutterOffsetX = Math.abs(x - item.centerX);
-        if (clutterOffsetX > item.halfWidth) {
+      // A box's silhouette is its top face plus its two visible walls. Below
+      // the roofline a pixel climbs with its art column; across the top face it
+      // sits at the box's own height, because going up the screen there moves
+      // away from the camera rather than upward.
+      let steps = 0;
+      let face = 0x00;
+      for (const mass of masses) {
+        const offsetX = Math.abs(x - mass.centerX);
+        if (offsetX > mass.halfWidth) {
           continue;
         }
-        const clutterHalfDepth = item.halfHeight - clutterOffsetX * (TILE_HEIGHT / TILE_WIDTH);
-        const clutterGroundY = item.centerY + clutterHalfDepth;
-        const clutterBackY =
-          clutterGroundY - item.box.heightSteps * ELEVATION_STEP_PIXELS - 2 * clutterHalfDepth;
-        if (y > clutterGroundY || y < clutterBackY) {
+        const halfDepth = mass.halfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
+        const groundY = mass.centerY + halfDepth;
+        const rooflineY = groundY - mass.box.heightSteps * ELEVATION_STEP_PIXELS;
+        if (y > groundY || y < rooflineY - 2 * halfDepth) {
           continue;
         }
-        const rise = Math.min((clutterGroundY - y) / ELEVATION_STEP_PIXELS, item.box.heightSteps);
-        clutterSteps = Math.max(clutterSteps ?? 0, building.heightSteps + rise);
+        if (y >= rooflineY) {
+          steps = mass.box.baseSteps + (groundY - y) / ELEVATION_STEP_PIXELS;
+          // Anything at or below its own ground line is drawn pavement, not a
+          // wall: tagging it as one would shade it by the light's angle and
+          // start its shadow ray a quarter cell out along a normal it lacks.
+          face = steps <= 0 ? 0x00 : x >= mass.centerX ? 0x80 : 0xff;
+        } else {
+          steps = mass.box.baseSteps + mass.box.heightSteps;
+          face = 0x00;
+        }
+        break;
       }
-
-      let rawSteps;
-      if (clutterSteps !== undefined) {
-        rawSteps = clutterSteps;
-      } else if (y >= rooflineY) {
-        rawSteps = Math.max(0, (groundY - y) / ELEVATION_STEP_PIXELS);
-      } else if (y >= roofBackY) {
-        rawSteps = building.heightSteps;
-      } else {
-        // Undescribed clutter — vents, chimneys, aerials. Its base is hidden
-        // inside the roof band, so height comes off the roof's far edge, which
-        // under-reads anything standing further forward.
-        rawSteps = building.heightSteps + (roofBackY - y) / ELEVATION_STEP_PIXELS;
-      }
-      const steps = Math.min(rawSteps, roofClutterCapSteps, MAX_HEIGHT_STEPS);
-      // Anything at or below its own ground line is the drawn pavement, not a
-      // wall: tagging it as one would shade it by the light's angle and start
-      // its shadow ray a quarter cell out along a normal it does not have.
-      const face = steps <= 0 || y < rooflineY ? 0x00 : x >= centerX ? 0x80 : 0xff;
+      steps = Math.min(Math.max(steps, 0), capSteps, MAX_HEIGHT_STEPS);
 
       heightMap[index] = Math.round((steps / MAX_HEIGHT_STEPS) * 255);
       heightMap[index + 1] = 0xff;
