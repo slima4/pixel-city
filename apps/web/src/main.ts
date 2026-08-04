@@ -116,6 +116,8 @@ let renderStats: GrayboxRenderStats = {
   activeLights: 0,
   shadowCastingLights: 0,
   shadowCasters: 0,
+  shadowTexelsPerCell: 4,
+  shadowReachCells: 32,
 };
 let interactiveLighting: GrayboxLightingState | undefined;
 let baseFixtureLights: readonly GrayboxDynamicLight[] = [];
@@ -141,6 +143,8 @@ const lightSettings = {
   },
   ambient: { color: '#263451', intensity: 0.22 },
   quantizationBands: 6,
+  // Occluder-field resolution as a power of two: 2 means 4 texels per cell.
+  shadow: { detail: 2 },
 };
 let cycleRunning = false;
 let cycleTimeHours = 12;
@@ -178,6 +182,8 @@ function formatLightSetting(path: string, value: number): string {
       return `${value.toFixed(0)}°`;
     case 'quantizationBands':
       return value.toFixed(0);
+    case 'shadow.detail':
+      return `${2 ** value} / cell`;
     case 'cursor.radiusCells':
     case 'cursor.heightCells':
       return value.toFixed(1);
@@ -220,6 +226,10 @@ function updateDebugLight(): void {
     `${renderStats.activeLights} active · ${renderStats.shadowCastingLights} casting shadows`,
   );
   setLightValue('shadows', `${renderStats.shadowCasters} casters`);
+  setLightValue(
+    'field',
+    `${renderStats.shadowTexelsPerCell}/cell · reach ${renderStats.shadowReachCells} cells`,
+  );
   debugLightStatus.textContent = `${renderStats.activeLights} lights · ${renderStats.shadowCasters} shadow casters`;
 }
 
@@ -436,6 +446,9 @@ try {
         case 'quantizationBands':
           input.value = String(lightSettings.quantizationBands);
           break;
+        case 'shadow.detail':
+          input.value = String(lightSettings.shadow.detail);
+          break;
         default:
           break;
       }
@@ -566,6 +579,13 @@ try {
       case 'quantizationBands':
         lightSettings.quantizationBands = Math.round(numeric);
         break;
+      case 'shadow.detail': {
+        lightSettings.shadow.detail = Math.round(numeric);
+        renderer.setShadowQuality({ texelsPerCell: 2 ** lightSettings.shadow.detail });
+        updateLightOutput(input);
+        updateDebugLight();
+        return;
+      }
       default:
         return;
     }

@@ -109,6 +109,16 @@ export interface GrayboxChunk {
   readonly placements: readonly GrayboxPlacement[];
 }
 
+/**
+ * Occluder-field resolution. Finer texels put the shadow edge closer to the
+ * straight line it approximates, at the cost of traversal steps: the ray
+ * budget is fixed, so raising this shortens how far a shadow can reach.
+ */
+export interface GrayboxShadowQuality {
+  /** Field texels per world cell; 1 through 16. */
+  readonly texelsPerCell: number;
+}
+
 export interface PickResult {
   readonly id: string;
   readonly assetId: string;
@@ -173,6 +183,10 @@ export interface GrayboxRenderStats {
   readonly activeLights: number;
   readonly shadowCastingLights: number;
   readonly shadowCasters: number;
+  /** Occluder-field resolution actually in use, after the texture cap. */
+  readonly shadowTexelsPerCell: number;
+  /** How far a shadow ray may travel at that resolution, in cells. */
+  readonly shadowReachCells: number;
 }
 
 export interface GrayboxTextureRegion {

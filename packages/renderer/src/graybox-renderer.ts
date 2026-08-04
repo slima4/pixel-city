@@ -39,6 +39,7 @@ import type {
   GrayboxRenderLayer,
   GrayboxRenderPart,
   GrayboxRenderStats,
+  GrayboxShadowQuality,
   GrayboxTextureAtlas,
   GrayboxTextureBundle,
   PickResult,
@@ -51,6 +52,7 @@ import {
   LIGHT_KIND_POINT,
   LIGHT_KIND_SPOT,
   type LightApplyFilter,
+  SHADOW_MARCH_STEPS,
   setLightApplyField,
   setLightApplyLight,
   setLightApplyMapSize,
@@ -85,6 +87,7 @@ export interface GrayboxRenderer {
   setDebugOverlays(overlays: Readonly<GrayboxDebugOverlays>): void;
   setLighting(lighting: Readonly<GrayboxLightingState>): void;
   setSelectedPlacement(id: string | undefined): void;
+  setShadowQuality(quality: Readonly<GrayboxShadowQuality>): void;
   synchronizeTextureBundles(bundles: readonly GrayboxTextureBundle[]): Promise<boolean>;
 }
 
@@ -98,11 +101,11 @@ const faceShadingStrength = 0.35;
 const shadowStrength = 0.85;
 // Occluder field: world cells of padding beyond the view, so a caster just
 // off screen still throws its shadow into it; texels per cell; texture cap.
-const heightFieldMarginCells = 40;
-// Quarter-cell texels: shadow edges quantize to a quarter of a cell, and the
-// traversal budget is sized to still cover the reach cap from any direction.
-const heightFieldTexelsPerCell = 4;
-const heightFieldMaximumTexels = 1024;
+// Default occluder-field resolution; the debug panel can raise or lower it.
+const defaultShadowTexelsPerCell = 4;
+const heightFieldMaximumTexels = 4096;
+// A diagonal ray crosses about this many field boundaries per texel travelled.
+const diagonalCrossingsPerTexel = 1.42;
 // Slack that keeps a surface out of its own column's shadow, and how far a
 // wall's ray steps out along its normal before the traversal starts.
 const shadowMarchBiasSteps = 0.75;
@@ -427,6 +430,10 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #heightFieldOccluders = new Graphics();
   #heightFieldKey: string | undefined;
   #heightFieldMaximum = 0;
+  #shadowTexelsPerCell = defaultShadowTexelsPerCell;
+  // Resolution actually granted after the texture cap, and the reach it buys.
+  #shadowFieldTexelsPerCell = defaultShadowTexelsPerCell;
+  #shadowReachCells = shadowMaximumReachCells;
   readonly #lightQuadRoot = new Container();
   readonly #lightQuad = new Sprite(Texture.WHITE);
 
@@ -464,6 +471,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     activeLights: 0,
     shadowCastingLights: 0,
     shadowCasters: 0,
+    shadowTexelsPerCell: defaultShadowTexelsPerCell,
+    shadowReachCells: shadowMaximumReachCells,
   };
   #textureRevision = 0;
   #desiredTextureBundleIds = new Set<string>();
@@ -586,6 +595,16 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       })),
       quantizationBands: lighting.quantizationBands,
     };
+    this.#redraw();
+  }
+
+  setShadowQuality(quality: Readonly<GrayboxShadowQuality>): void {
+    const texelsPerCell = quality.texelsPerCell;
+    if (!Number.isFinite(texelsPerCell) || texelsPerCell < 1 || texelsPerCell > 16) {
+      throw new RangeError('Shadow field resolution must be between 1 and 16 texels per cell.');
+    }
+    this.#shadowTexelsPerCell = texelsPerCell;
+    this.#heightFieldKey = undefined;
     this.#redraw();
   }
 
@@ -780,6 +799,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       activeLights: lighting.activeLights,
       shadowCastingLights: lighting.shadowCastingLights,
       shadowCasters: lighting.shadowCasters,
+      shadowTexelsPerCell: lighting.shadowTexelsPerCell,
+      shadowReachCells: lighting.shadowReachCells,
     };
     for (const listener of this.#statsListeners) {
       listener(this.#stats);
@@ -1202,6 +1223,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     readonly activeLights: number;
     readonly shadowCastingLights: number;
     readonly shadowCasters: number;
+    readonly shadowTexelsPerCell: number;
+    readonly shadowReachCells: number;
   } {
     const { placements, emissiveGeometries, orderedGeometries } = frame;
     this.#lightMapBase.clear();
@@ -1265,6 +1288,17 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       // its own height, so the apply filter can march a ray toward each light
       // and let real geometry block it. Rebuilds with the camera and the
       // chunks, never with the lights.
+      // Finer texels mean more boundaries per cell travelled, so the fixed ray
+      // budget buys a shorter reach; the field only needs padding for as far
+      // as a shadow can actually come from.
+      const reachCells = Math.max(
+        4,
+        Math.min(
+          shadowMaximumReachCells,
+          Math.floor(SHADOW_MARCH_STEPS / (diagonalCrossingsPerTexel * this.#shadowTexelsPerCell)),
+        ),
+      );
+      this.#shadowReachCells = reachCells;
       const fieldBounds = heightFieldBounds(
         [
           { x: 0, y: 0 },
@@ -1272,10 +1306,11 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           { x: viewport.width, y: viewport.height },
           { x: 0, y: viewport.height },
         ].map((corner) => viewportToWorld(corner, 0, this.#camera, viewport, projection)),
-        heightFieldMarginCells,
-        heightFieldTexelsPerCell,
+        reachCells + 4,
+        this.#shadowTexelsPerCell,
         heightFieldMaximumTexels,
       );
+      this.#shadowFieldTexelsPerCell = fieldBounds.texelsPerCell;
       const fieldKey = `${fieldBounds.originX}:${fieldBounds.originY}:${fieldBounds.widthTexels}:${fieldBounds.heightTexels}:${fieldBounds.texelsPerCell}:${this.#chunkRevision}`;
       if (this.#heightFieldKey !== fieldKey) {
         this.#heightFieldKey = fieldKey;
@@ -1331,7 +1366,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         texelsPerCell: fieldBounds.texelsPerCell,
         widthTexels: fieldBounds.widthTexels,
         heightTexels: fieldBounds.heightTexels,
-        maximumReachCells: shadowMaximumReachCells,
+        maximumReachCells: reachCells,
         maximumHeightSteps: fieldMaximumHeight,
         bias: shadowMarchBiasSteps,
         normalOffsetCells: shadowNormalOffsetCells,
@@ -1604,6 +1639,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       activeLights: activeLights.length,
       shadowCastingLights: shadowLights.length,
       shadowCasters,
+      shadowTexelsPerCell: this.#shadowFieldTexelsPerCell,
+      shadowReachCells: this.#shadowReachCells,
     };
   }
 }

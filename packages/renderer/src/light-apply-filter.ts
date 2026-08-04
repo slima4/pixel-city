@@ -9,7 +9,7 @@ export const LIGHT_KIND_DIRECTIONAL = 2;
  * GLSL ES 1.00. A diagonal ray crosses about 1.4 boundaries per texel of
  * distance, so this covers the reach cap at quarter-cell texels.
  */
-export const SHADOW_MARCH_STEPS = 192;
+export const SHADOW_MARCH_STEPS = 512;
 
 const fragment = `
 precision highp float;

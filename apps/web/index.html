@@ -103,6 +103,10 @@
           <label class="light-row"><span>Bands</span><input type="range" min="2" max="12" step="1" data-light-setting="quantizationBands" /><output data-light-output="quantizationBands">—</output></label>
         </fieldset>
         <fieldset class="light-controls">
+          <legend>Shadows</legend>
+          <label class="light-row"><span>Detail</span><input type="range" min="0" max="4" step="1" data-light-setting="shadow.detail" /><output data-light-output="shadow.detail">—</output></label>
+        </fieldset>
+        <fieldset class="light-controls">
           <legend>Debug</legend>
           <label class="light-toggle"><input type="checkbox" data-debug-overlay="lightVectors" /> Shadow vectors</label>
         </fieldset>
@@ -111,6 +115,7 @@
           <div><dt>Cursor</dt><dd data-light-value="cursor">—</dd></div>
           <div><dt>Lights</dt><dd data-light-value="lights">—</dd></div>
           <div><dt>Shadows</dt><dd data-light-value="shadows">—</dd></div>
+          <div><dt>Field</dt><dd data-light-value="field">—</dd></div>
         </dl>
       </aside>
       <details class="debug-panel">
