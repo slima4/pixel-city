@@ -141,7 +141,56 @@ let renderStats: GrayboxRenderStats = {
 };
 let interactiveLighting: GrayboxLightingState | undefined;
 let baseFixtureLights: readonly GrayboxDynamicLight[] = [];
-let interactiveLightBounds = { min: -8, max: 24 };
+interface WorldCellBounds {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
+/**
+ * Where the cursor light is allowed to go, in world cells.
+ *
+ * A fixture builds its placements outside any chunk grid, so it keeps this
+ * fixed box. A loaded world replaces it with the extent of the chunks it holds,
+ * which follows the camera as sections load and unload: the light crosses into
+ * the next section with the pointer, and stops only at the edge of ground that
+ * exists — a light out in unloaded space lights nothing and casts nothing while
+ * still reading as a live light in the panel.
+ *
+ * Undefined until a world has chunks to speak for: the first snapshot arrives
+ * before any chunk has been fetched, and holding the light to a box no loaded
+ * ground stands behind would pin it to a corner of the map for as long as the
+ * fetch takes.
+ */
+let interactiveLightBounds: WorldCellBounds | undefined = {
+  minX: -8,
+  minY: -8,
+  maxX: 24,
+  maxY: 24,
+};
+/** Whether those bounds are currently holding the light back from the pointer. */
+let interactiveLightClamped = false;
+
+function loadedChunkBounds(
+  snapshot: Readonly<VisibleChunkSnapshot>,
+  chunkSizeCells: number,
+): WorldCellBounds | undefined {
+  if (snapshot.loaded.length === 0) {
+    return undefined;
+  }
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const { descriptor } of snapshot.loaded) {
+    minX = Math.min(minX, descriptor.x * chunkSizeCells);
+    minY = Math.min(minY, descriptor.y * chunkSizeCells);
+    maxX = Math.max(maxX, (descriptor.x + 1) * chunkSizeCells);
+    maxY = Math.max(maxY, (descriptor.y + 1) * chunkSizeCells);
+  }
+  return { minX, minY, maxX, maxY };
+}
 const lightSettings = {
   sun: {
     enabled: initialSunMode !== 'night',
@@ -437,7 +486,10 @@ function updateDebugLight(): void {
     'cursor',
     cursor === undefined
       ? '—'
-      : `x ${cursor.position.x.toFixed(1)} · y ${cursor.position.y.toFixed(1)} · z ${cursor.position.z.toFixed(1)} · ${lightSettings.cursor.follow ? 'follow' : 'pinned'}`,
+      : // A light that stops short of the pointer says why: without this the
+        // bounds are invisible and read as the light having frozen. A pinned
+        // light answers to no pointer, so the note goes with the following.
+        `x ${cursor.position.x.toFixed(1)} · y ${cursor.position.y.toFixed(1)} · z ${cursor.position.z.toFixed(1)} · ${lightSettings.cursor.follow ? 'follow' : 'pinned'}${lightSettings.cursor.follow && interactiveLightClamped ? ' · held at loaded edge' : ''}`,
   );
   setLightValue(
     'lights',
@@ -1024,7 +1076,6 @@ try {
       fixtureLabel = 'pixel-art district';
       camera = { target: districtCenter, zoom: 1 };
       renderer.setCamera(camera);
-      interactiveLightBounds = { min: 56, max: 88 };
       const seed = createLightingFixtureState(0, 1, lightingTime);
       adoptLightingState({
         ...seed,
@@ -1053,6 +1104,10 @@ try {
 
     worldRuntime.subscribe((snapshot) => {
       chunkSnapshot = snapshot;
+      // Chunks the runtime dropped behind the camera take their ground with
+      // them, so the light's room to move is whatever is loaded right now —
+      // and nothing loaded means nothing to hold it against.
+      interactiveLightBounds = loadedChunkBounds(snapshot, worldChunkSize);
       const revision = ++renderRevision;
       updateStatus();
 
@@ -1137,10 +1192,13 @@ try {
     ) {
       const cursorLight = interactiveLighting.lights[0];
       if (cursorLight !== undefined) {
-        pendingInteractiveLightPosition = {
-          x: Math.max(interactiveLightBounds.min, Math.min(interactiveLightBounds.max, world.x)),
-          y: Math.max(interactiveLightBounds.min, Math.min(interactiveLightBounds.max, world.y)),
-        };
+        const bounds = interactiveLightBounds;
+        const x =
+          bounds === undefined ? world.x : Math.max(bounds.minX, Math.min(bounds.maxX, world.x));
+        const y =
+          bounds === undefined ? world.y : Math.max(bounds.minY, Math.min(bounds.maxY, world.y));
+        interactiveLightClamped = x !== world.x || y !== world.y;
+        pendingInteractiveLightPosition = { x, y };
         if (interactiveLightFrame === undefined) {
           interactiveLightFrame = requestAnimationFrame(() => {
             interactiveLightFrame = undefined;
