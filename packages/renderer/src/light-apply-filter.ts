@@ -11,7 +11,7 @@ export const LIGHT_KIND_DIRECTIONAL = 2;
  */
 export const SHADOW_MARCH_STEPS = 512;
 
-const fragment = `
+const fragmentHead = `
 precision highp float;
 
 in vec2 vTextureCoord;
@@ -36,28 +36,14 @@ uniform vec4 uFieldSize;
 uniform vec4 uShadowBias;
 
 /**
- * Walks the occluder field cell by cell from a lit surface toward the light
- * (Amanatides–Woo grid traversal) and returns how much of the light it loses.
- * Visiting every cell the ray crosses — rather than sampling at fixed
- * distances — is what keeps the edge clean: a march that steps over cells
- * decides occlusion by where its samples happen to land, which saws the edge
- * into teeth the width of a stride.
- *
- * A ray that clears every occluder outright is fully lit and one that runs
- * into geometry is fully shadowed, but a ray that only just skims a roofline
- * lands in between, by how narrowly it passed and how far away that roofline
- * was. Grazing the edge of a caster is exactly where a real shadow softens,
- * so the penumbra widens with distance and stays sharp at contact — which
- * also dissolves the field's own quantization into the gradient.
+ * Direction, climb, and reach of the ray from a lit surface toward the light,
+ * shared by every march variant. False means there is nothing to march: the
+ * surface sits directly under the light, or the light has no reach here.
  */
-float shadowFactor(vec2 world, float height) {
-  float texelsPerCell = uFieldParams.z;
+bool shadowRay(vec2 world, float height, out vec2 direction, out float slope, out float reachCells) {
   float bias = uShadowBias.y;
   float penumbraScale = uShadowBias.z;
   float fieldMaxHeight = uProjectionConfig.w;
-  vec2 direction;
-  float slope;
-  float reachCells;
   if (uLightPosition.w > 1.5) {
     // Directional: parallel rays climbing at the sun's altitude. A ray that
     // has climbed past the tallest occluder can no longer be blocked, but it
@@ -71,15 +57,46 @@ float shadowFactor(vec2 world, float height) {
     vec3 delta = vec3(uLightPosition.xy - world, uLightPosition.z - height);
     float horizontal = length(delta.xy);
     if (horizontal < 0.0001) {
-      return 0.0;
+      return false;
     }
     direction = delta.xy / horizontal;
     slope = delta.z / horizontal;
     reachCells = min(uLightParams.x, horizontal);
   }
-  if (reachCells <= 0.0) {
+  return reachCells > 0.0;
+}
+`;
+
+/**
+ * Walks the occluder field cell by cell from a lit surface toward the light
+ * (Amanatides–Woo grid traversal) and returns how much of the light it loses.
+ * Visiting every cell the ray crosses — rather than sampling at fixed
+ * distances — is what keeps the edge clean: a march that steps over cells
+ * decides occlusion by where its samples happen to land, which saws the edge
+ * into teeth the width of a stride.
+ *
+ * With the penumbra on, a ray that clears every occluder outright is fully
+ * lit and one that runs into geometry is fully shadowed, but a ray that only
+ * just skims a roofline lands in between, by how narrowly it passed and how
+ * far away that roofline was. Grazing the edge of a caster is exactly where a
+ * real shadow softens, so the penumbra widens with distance and stays sharp
+ * at contact — which also dissolves the field's own quantization into the
+ * gradient. The hard variant skips that accumulation and keeps every edge a
+ * step, whatever the softness setting says.
+ */
+function gridShadowFactor(soft: boolean): string {
+  return `
+float shadowFactor(vec2 world, float height) {
+  vec2 direction;
+  float slope;
+  float reachCells;
+  if (!shadowRay(world, height, direction, slope, reachCells)) {
     return 0.0;
   }
+  float texelsPerCell = uFieldParams.z;
+  float bias = uShadowBias.y;
+  float penumbraScale = ${soft ? 'uShadowBias.z' : '0.0'};
+  float fieldMaxHeight = uProjectionConfig.w;
 
   // Traversal runs in field-texel space, where a cell boundary is a unit step.
   vec2 position = (world - uFieldParams.xy) * texelsPerCell;
@@ -139,7 +156,138 @@ float shadowFactor(vec2 world, float height) {
   }
   return 1.0 - clamp(visibility, 0.0, 1.0);
 }
+`;
+}
 
+/**
+ * The stride-based march the grid traversal replaced, kept for side-by-side
+ * comparison in the debug menu: it samples the field at fixed one-texel
+ * intervals, so occlusion depends on where the samples happen to land and the
+ * shadow edge saws into teeth the width of a stride.
+ */
+const fixedStepShadowFactor = `
+float shadowFactor(vec2 world, float height) {
+  vec2 direction;
+  float slope;
+  float reachCells;
+  if (!shadowRay(world, height, direction, slope, reachCells)) {
+    return 0.0;
+  }
+  float texelsPerCell = uFieldParams.z;
+  float bias = uShadowBias.y;
+  float fieldMaxHeight = uProjectionConfig.w;
+  vec2 origin = (world - uFieldParams.xy) * texelsPerCell;
+  float maximumTravel = reachCells * texelsPerCell;
+  for (int index = 1; index <= ${SHADOW_MARCH_STEPS}; index += 1) {
+    float travelled = float(index);
+    if (travelled > maximumTravel) {
+      break;
+    }
+    float travelledCells = travelled / texelsPerCell;
+    float rayHeight = height + slope * travelledCells;
+    if (rayHeight + bias > fieldMaxHeight) {
+      break;
+    }
+    vec2 uv = (origin + direction * travelled) / uFieldSize.xy;
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+      break;
+    }
+    float occluder = texture(uHeightField, uv).r * uFieldParams.w;
+    if (rayHeight + bias <= occluder) {
+      return 1.0;
+    }
+  }
+  return 0.0;
+}
+`;
+
+/**
+ * Bilinear march: the field quantizes occluders to whole texels, so a
+ * silhouette read texel-by-texel staircases along any diagonal edge — the
+ * penumbra dissolves that far from the caster, but near contact the steps
+ * survive. Reading the field as a continuous surface instead — four texels
+ * blended by the ray's position between their centers — turns the silhouette
+ * into the smooth level-set of that surface, so a building's shadow edge runs
+ * straight even where it stays hard. Half-texel strides keep a one-texel wall
+ * from slipping between samples.
+ */
+const bilinearShadowFactor = `
+float sampleFieldHeight(vec2 position) {
+  vec2 clamped = clamp(position, vec2(0.5), uFieldSize.xy - 0.5);
+  vec2 base = floor(clamped - 0.5) + 0.5;
+  vec2 blend = clamped - base;
+  float h00 = texture(uHeightField, base / uFieldSize.xy).r;
+  float h10 = texture(uHeightField, (base + vec2(1.0, 0.0)) / uFieldSize.xy).r;
+  float h01 = texture(uHeightField, (base + vec2(0.0, 1.0)) / uFieldSize.xy).r;
+  float h11 = texture(uHeightField, (base + vec2(1.0, 1.0)) / uFieldSize.xy).r;
+  return mix(mix(h00, h10, blend.x), mix(h01, h11, blend.x), blend.y) * uFieldParams.w;
+}
+
+float shadowFactor(vec2 world, float height) {
+  vec2 direction;
+  float slope;
+  float reachCells;
+  if (!shadowRay(world, height, direction, slope, reachCells)) {
+    return 0.0;
+  }
+  float texelsPerCell = uFieldParams.z;
+  float bias = uShadowBias.y;
+  float penumbraScale = uShadowBias.z;
+  float fieldMaxHeight = uProjectionConfig.w;
+  vec2 origin = (world - uFieldParams.xy) * texelsPerCell;
+  float maximumTravel = reachCells * texelsPerCell;
+  float visibility = 1.0;
+  for (int index = 1; index <= ${SHADOW_MARCH_STEPS}; index += 1) {
+    float travelled = float(index) * 0.5;
+    if (travelled > maximumTravel) {
+      break;
+    }
+    float travelledCells = travelled / texelsPerCell;
+    float rayHeight = height + slope * travelledCells;
+    float headroom = rayHeight + bias - fieldMaxHeight;
+    if (headroom > 0.0 && headroom > penumbraScale * travelledCells) {
+      break;
+    }
+    vec2 position = origin + direction * travelled;
+    if (position.x < 0.0 || position.x > uFieldSize.x || position.y < 0.0 || position.y > uFieldSize.y) {
+      break;
+    }
+    float occluder = sampleFieldHeight(position);
+    float clearance = rayHeight + bias - occluder;
+    if (clearance <= 0.0) {
+      return 1.0;
+    }
+    if (penumbraScale > 0.0) {
+      visibility = min(visibility, clearance / (penumbraScale * max(travelledCells, 0.0001)));
+    }
+  }
+  return 1.0 - clamp(visibility, 0.0, 1.0);
+}
+`;
+
+/**
+ * Interchangeable implementations of shadowFactor, selectable from the debug
+ * menu. Each is a different GLSL program built around the same uniforms and
+ * ray setup, so switching swaps the whole filter rather than a parameter.
+ */
+export const SHADOW_SHADERS = {
+  'grid-soft': { label: 'Grid walk · soft penumbra', source: gridShadowFactor(true) },
+  'grid-hard': { label: 'Grid walk · hard edges', source: gridShadowFactor(false) },
+  'bilinear-soft': { label: 'Bilinear march · smooth silhouette', source: bilinearShadowFactor },
+  'fixed-step': { label: 'Fixed-stride march', source: fixedStepShadowFactor },
+  none: {
+    label: 'No cast shadows',
+    source: 'float shadowFactor(vec2 world, float height) { return 0.0; }',
+  },
+} as const;
+
+export type ShadowShaderId = keyof typeof SHADOW_SHADERS;
+
+export const SHADOW_SHADER_IDS = Object.keys(SHADOW_SHADERS) as readonly ShadowShaderId[];
+
+export const DEFAULT_SHADOW_SHADER: ShadowShaderId = 'grid-soft';
+
+const fragmentMain = `
 void main() {
   vec2 mapPixel = vTextureCoord * uInputSize.xy + uOutputFrame.xy;
   vec2 mapPosition = mapPixel / uMapSize;
@@ -218,6 +366,11 @@ void main() {
 }
 `;
 
+/** Full fragment source for one shadow-shader variant; exported for tests. */
+export function lightApplyFragment(shader: ShadowShaderId): string {
+  return fragmentHead + SHADOW_SHADERS[shader].source + fragmentMain;
+}
+
 export interface LightApplyFilter extends Filter {
   lightApplyUniforms: UniformGroup;
 }
@@ -276,6 +429,7 @@ export function createLightApplyFilter(
   heightField: TextureSource,
   heightMap: TextureSource,
   maxHeightSteps: number,
+  shader: ShadowShaderId = DEFAULT_SHADOW_SHADER,
 ): LightApplyFilter {
   const lightApplyUniforms = new UniformGroup({
     uMapSize: { value: [1, 1], type: 'vec2<f32>' },
@@ -292,7 +446,7 @@ export function createLightApplyFilter(
     uShadowBias: { value: [0.25, 0.75, 0, 0], type: 'vec4<f32>' },
   });
   const filter = Filter.from({
-    gl: { vertex: defaultFilterVert, fragment },
+    gl: { vertex: defaultFilterVert, fragment: lightApplyFragment(shader) },
     resources: { lightApplyUniforms, uHeightField: heightField, uHeightMap: heightMap },
     resolution: 'inherit',
     antialias: 'off',

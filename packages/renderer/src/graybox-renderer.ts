@@ -51,11 +51,14 @@ import { heightFieldBounds } from './height-field.js';
 import { type GrayboxPlacementInspection, placementLightInfluences } from './inspection.js';
 import {
   createLightApplyFilter,
+  DEFAULT_SHADOW_SHADER,
   LIGHT_KIND_DIRECTIONAL,
   LIGHT_KIND_POINT,
   LIGHT_KIND_SPOT,
   type LightApplyFilter,
   SHADOW_MARCH_STEPS,
+  SHADOW_SHADERS,
+  type ShadowShaderId,
   setLightApplyField,
   setLightApplyLight,
   setLightApplyMapSize,
@@ -104,6 +107,7 @@ export interface GrayboxRenderer {
   setLighting(lighting: Readonly<GrayboxLightingState>): void;
   setSelectedPlacement(id: string | undefined): void;
   setShadowQuality(quality: Readonly<GrayboxShadowQuality>): void;
+  setShadowShader(shader: ShadowShaderId): void;
   synchronizeTextureBundles(bundles: readonly GrayboxTextureBundle[]): Promise<boolean>;
 }
 
@@ -460,7 +464,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #lightQuad = new Sprite(Texture.WHITE);
 
   readonly #compositeFilter: LightingCompositeFilter;
-  readonly #lightApplyFilter: LightApplyFilter;
+  #lightApplyFilter: LightApplyFilter;
+  #shadowShader: ShadowShaderId = DEFAULT_SHADOW_SHADER;
   readonly #debug = new Graphics();
   readonly #lightDebug = new Graphics();
   readonly #selection = new Graphics();
@@ -663,6 +668,29 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#shadowTexelsPerCell = texelsPerCell;
     this.#shadowSoftness = softness;
     this.#heightFieldKey = undefined;
+    this.#redraw();
+  }
+
+  setShadowShader(shader: ShadowShaderId): void {
+    if (!(shader in SHADOW_SHADERS)) {
+      throw new RangeError(`Unknown shadow shader "${shader}".`);
+    }
+    if (shader === this.#shadowShader) {
+      return;
+    }
+    // A variant is a different GLSL program, not a uniform — the march's loop
+    // structure is fixed at compile time — so switching builds a fresh filter.
+    // Every uniform is repopulated during redraw, so nothing else carries over.
+    this.#shadowShader = shader;
+    const previous = this.#lightApplyFilter;
+    this.#lightApplyFilter = createLightApplyFilter(
+      this.#heightFieldTexture.source,
+      this.#heightMapTexture.source,
+      MAX_LIGHTING_HEIGHT_STEPS,
+      shader,
+    );
+    this.#lightQuad.filters = [this.#lightApplyFilter];
+    previous.destroy();
     this.#redraw();
   }
 

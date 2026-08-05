@@ -26,6 +26,7 @@ import {
   createLightingGrayboxFixture,
   createOcclusionGrayboxFixture,
   DEFAULT_GRAYBOX_DEBUG_OVERLAYS,
+  DEFAULT_SHADOW_SHADER,
   footprintBounds,
   type GrayboxDebugOverlays,
   type GrayboxDynamicLight,
@@ -33,6 +34,9 @@ import {
   type GrayboxPlacementInspection,
   type GrayboxRenderStats,
   type LightingFixtureTime,
+  SHADOW_SHADER_IDS,
+  SHADOW_SHADERS,
+  type ShadowShaderId,
   sampleDayCycle,
 } from '@pixel-city/renderer';
 import { VisibleChunkRuntime, type VisibleChunkSnapshot } from '@pixel-city/world';
@@ -67,6 +71,7 @@ const inspectorPanel = requireElement<HTMLElement>('#inspector-panel');
 const inspectorBody = requireElement<HTMLElement>('#inspector-body');
 const inspectorClose = requireElement<HTMLButtonElement>('#inspector-close');
 const cycleToggle = requireElement<HTMLButtonElement>('#cycle-toggle');
+const shadowShaderSelect = requireElement<HTMLSelectElement>('[data-shadow-shader]');
 const cycleTimeInput = requireElement<HTMLInputElement>('[data-cycle-time]');
 const cycleDaySecondsInput = requireElement<HTMLInputElement>('[data-cycle-day-seconds]');
 const projection = createIsometricProjection(WORLD_PROJECTION_CONFIG);
@@ -213,7 +218,7 @@ const lightSettings = {
   ambient: { color: '#263451', intensity: 0.22 },
   quantizationBands: 6,
   // Occluder-field resolution as a power of two: 2 means 4 texels per cell.
-  shadow: { detail: 2, softness: 0.12 },
+  shadow: { detail: 2, softness: 0.12, shader: DEFAULT_SHADOW_SHADER as ShadowShaderId },
 };
 let cycleRunning = false;
 let cycleTimeHours = 12;
@@ -500,6 +505,7 @@ function updateDebugLight(): void {
     'field',
     `${renderStats.shadowTexelsPerCell}/cell · reach ${renderStats.shadowReachCells} cells`,
   );
+  setLightValue('shader', SHADOW_SHADERS[lightSettings.shadow.shader].label);
   debugLightStatus.textContent = `${renderStats.activeLights} lights · ${renderStats.shadowCasters} shadow casters`;
 }
 
@@ -1331,6 +1337,19 @@ try {
         applyLightInput(input);
       });
     }
+    for (const id of SHADOW_SHADER_IDS) {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = SHADOW_SHADERS[id].label;
+      shadowShaderSelect.append(option);
+    }
+    shadowShaderSelect.value = lightSettings.shadow.shader;
+    shadowShaderSelect.addEventListener('change', () => {
+      const shader = shadowShaderSelect.value as ShadowShaderId;
+      lightSettings.shadow.shader = shader;
+      renderer.setShadowShader(shader);
+      updateDebugLight();
+    });
     cycleToggle.addEventListener('click', toggleCycle);
     cycleTimeInput.addEventListener('input', () => {
       cycleTimeHours = Number.parseFloat(cycleTimeInput.value);

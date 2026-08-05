@@ -104,6 +104,7 @@
         </fieldset>
         <fieldset class="light-controls">
           <legend>Shadows</legend>
+          <label class="light-row"><span>Shader</span><select data-shadow-shader></select></label>
           <label class="light-row"><span>Detail</span><input type="range" min="0" max="4" step="1" data-light-setting="shadow.detail" /><output data-light-output="shadow.detail">—</output></label>
           <label class="light-row"><span>Softness</span><input type="range" min="0" max="0.5" step="0.02" data-light-setting="shadow.softness" /><output data-light-output="shadow.softness">—</output></label>
         </fieldset>
@@ -117,6 +118,7 @@
           <div><dt>Lights</dt><dd data-light-value="lights">—</dd></div>
           <div><dt>Shadows</dt><dd data-light-value="shadows">—</dd></div>
           <div><dt>Field</dt><dd data-light-value="field">—</dd></div>
+          <div><dt>Shader</dt><dd data-light-value="shader">—</dd></div>
         </dl>
       </aside>
       <aside id="inspector-panel" class="inspector-panel" aria-label="Placement inspector" hidden>

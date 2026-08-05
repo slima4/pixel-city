@@ -43,6 +43,12 @@ export {
   type GrayboxPlacementInspection,
   placementLightInfluences,
 } from './inspection.js';
+export {
+  DEFAULT_SHADOW_SHADER,
+  SHADOW_SHADER_IDS,
+  SHADOW_SHADERS,
+  type ShadowShaderId,
+} from './light-apply-filter.js';
 export { emitterLights, withinLightBudget } from './light-emitters.js';
 export {
   emissiveDayNightFactor,

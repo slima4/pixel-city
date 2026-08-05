@@ -18,6 +18,10 @@ import {
 } from '../packages/renderer/src/graybox-contracts.js';
 import { heightFieldBounds } from '../packages/renderer/src/height-field.js';
 import { placementLightInfluences } from '../packages/renderer/src/inspection.js';
+import {
+  lightApplyFragment,
+  SHADOW_SHADER_IDS,
+} from '../packages/renderer/src/light-apply-filter.js';
 import { emitterLights, withinLightBudget } from '../packages/renderer/src/light-emitters.js';
 import {
   emissiveDayNightFactor,
@@ -292,6 +296,21 @@ describe('renderer runtime rules', () => {
     expect(encodeSurfaceColor(MAX_LIGHTING_HEIGHT_STEPS, 'flat')).toBe(0xff0000);
     expect(encodeSurfaceColor(MAX_LIGHTING_HEIGHT_STEPS, 'wallX')).toBe(0xff0080);
     expect(encodeSurfaceColor(0, 'wallY')).toBe(0x0000ff);
+  });
+
+  it('builds a complete, distinct light-apply program for every shadow shader', () => {
+    const fragments = SHADOW_SHADER_IDS.map((id) => lightApplyFragment(id));
+    for (const source of fragments) {
+      expect(source).toContain('float shadowFactor(vec2 world, float height)');
+      expect(source).toContain('void main(');
+    }
+    expect(new Set(fragments).size).toBe(SHADOW_SHADER_IDS.length);
+    // The variant is baked into the program, not carried by a uniform: the
+    // hard grid walk folds the penumbra to a constant zero, and the disabled
+    // variant never reads the occluder field at all.
+    expect(lightApplyFragment('grid-soft')).toContain('float penumbraScale = uShadowBias.z;');
+    expect(lightApplyFragment('grid-hard')).toContain('float penumbraScale = 0.0;');
+    expect(lightApplyFragment('none')).not.toContain('texture(uHeightField');
   });
 
   it('fits the occluder field around the view with shadow-reach padding', () => {

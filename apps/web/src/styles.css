@@ -236,6 +236,18 @@ h1 {
   background: #0e171d;
 }
 
+.light-row select {
+  grid-column: span 2;
+  width: 100%;
+  min-width: 0;
+  padding: 0.1rem 0.2rem;
+  border: 1px solid #49636d;
+  border-radius: 0.15rem;
+  background: #0e171d;
+  color: #edf5f2;
+  font: inherit;
+}
+
 .light-row output {
   color: #edf5f2;
   text-align: right;
