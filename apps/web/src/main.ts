@@ -41,6 +41,7 @@ import {
 } from '@pixel-city/renderer';
 import { VisibleChunkRuntime, type VisibleChunkSnapshot } from '@pixel-city/world';
 
+import { createManifestSession, type ManifestSession } from './manifest-session.js';
 import { createGrayboxChunks, createGrayboxTextureBundles } from './render-view-model.js';
 import { runLightingRendererBenchmark, runRendererBenchmark } from './renderer-benchmark.js';
 import './styles.css';
@@ -162,6 +163,8 @@ const debugLightPanel = requireElement<HTMLElement>('#debug-light-panel');
 const debugLightStatus = requireElement<HTMLElement>('#debug-light-status');
 const inspectorPanel = requireElement<HTMLElement>('#inspector-panel');
 const inspectorBody = requireElement<HTMLElement>('#inspector-body');
+/** Holds the per-frame readouts, so refreshing them cannot disturb the editor. */
+const inspectorReadouts = document.createElement('div');
 const inspectorClose = requireElement<HTMLButtonElement>('#inspector-close');
 const cycleToggle = requireElement<HTMLButtonElement>('#cycle-toggle');
 const shadowShaderSelect = requireElement<HTMLSelectElement>('[data-shadow-shader]');
@@ -328,9 +331,6 @@ function formatCycleClock(timeHours: number): string {
 let pendingInteractiveLightPosition: { x: number; y: number } | undefined;
 let interactiveLightFrame: number | undefined;
 let inspectedPlacementId: string | undefined;
-// Manifests come from whichever asset registry the scene builds; scenes
-// without one (the occlusion fixture) inspect placements with no manifest.
-let manifestForAsset: (assetId: string) => AssetManifest | undefined = () => undefined;
 // Rebound once the renderer exists; updateStatus keeps the panel live.
 let refreshInspector: () => void = () => undefined;
 
@@ -499,26 +499,56 @@ function inspectorLightSection(inspection: Readonly<GrayboxPlacementInspection>)
   return section;
 }
 
-// The manifest never changes while the same asset stays selected; caching the
-// section keeps live refreshes from re-serializing it every redraw.
+/**
+ * The manifest section is a live editor, so it is built once per asset and left
+ * alone: rebuilding it on the inspector's per-frame refresh would take the
+ * controls out from under the pointer holding one.
+ */
 let manifestSectionAssetId: string | undefined;
 let manifestSectionElement: HTMLElement | undefined;
+let manifestSession: ManifestSession | undefined;
+
+function buildFixtureManifestSection(assetId: string): HTMLElement {
+  const section = document.createElement('section');
+  section.className = 'inspector-section';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Manifest';
+  const note = document.createElement('p');
+  note.className = 'inspector-muted';
+  note.textContent = `No manifest — ${assetId} is built by a fixture.`;
+  section.append(heading, note);
+  return section;
+}
+
+/**
+ * A fixture's placements are built in code rather than loaded from chunks, so
+ * editing the manifest they name would change nothing on screen. Those scenes
+ * read the document instead of editing it.
+ */
+function buildReadOnlyManifestSection(manifest: Readonly<AssetManifest>): HTMLElement {
+  const section = document.createElement('section');
+  section.className = 'inspector-section';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Manifest · read only';
+  const pre = document.createElement('pre');
+  pre.textContent = JSON.stringify(manifest, undefined, 2);
+  section.append(heading, pre);
+  return section;
+}
+
+/**
+ * Rebound once a scene has an asset registry: to the editor for the world,
+ * which is the only scene whose placements a manifest edit can redraw, and to a
+ * readout for the fixtures that load one. The occlusion fixture has no registry
+ * at all and keeps the note this starts as.
+ */
+let buildManifestSection: (assetId: string) => HTMLElement = buildFixtureManifestSection;
 
 function inspectorManifestSection(assetId: string): HTMLElement {
   if (manifestSectionElement !== undefined && manifestSectionAssetId === assetId) {
     return manifestSectionElement;
   }
-  const section = document.createElement('section');
-  section.className = 'inspector-section';
-  const heading = document.createElement('h3');
-  heading.textContent = 'Manifest';
-  const pre = document.createElement('pre');
-  const manifest = manifestForAsset(assetId);
-  pre.textContent =
-    manifest === undefined
-      ? 'No manifest — fixture-built placement.'
-      : JSON.stringify(manifest, undefined, 2);
-  section.append(heading, pre);
+  const section = buildManifestSection(assetId);
   manifestSectionAssetId = assetId;
   manifestSectionElement = section;
   return section;
@@ -790,12 +820,19 @@ try {
       return;
     }
     inspectorPanel.hidden = false;
-    inspectorBody.replaceChildren(
+    // The readouts are rebuilt every frame; the manifest editor is not, and is
+    // not re-attached either. Taking a live control out of the document and
+    // putting it back releases the pointer holding it, which ends a slider drag
+    // a frame after it starts.
+    inspectorReadouts.replaceChildren(
       inspectorPlacementSection(inspection),
       inspectorShadowSection(inspection),
       inspectorLightSection(inspection),
-      inspectorManifestSection(inspection.placement.assetId),
     );
+    const manifestSection = inspectorManifestSection(inspection.placement.assetId);
+    if (manifestSection.parentElement !== inspectorBody) {
+      inspectorBody.replaceChildren(inspectorReadouts, manifestSection);
+    }
   };
   refreshInspector = (): void => {
     if (inspectedPlacementId !== undefined) {
@@ -1160,7 +1197,12 @@ try {
         createGrayboxTextureBundles(bundleIds, assetRegistry),
       );
       loadedBundleCount = assetRegistry.loadedBundleIds.length;
-      manifestForAsset = (assetId) => assetRegistry.getAsset(assetId);
+      buildManifestSection = (assetId) => {
+        const manifest = assetRegistry.getAsset(assetId);
+        return manifest === undefined
+          ? buildFixtureManifestSection(assetId)
+          : buildReadOnlyManifestSection(manifest);
+      };
     }
     fixtureLabel = fixtureName ?? 'fixture';
     fixtureChunkCount = fixture.length;
@@ -1211,7 +1253,62 @@ try {
       new HttpAssetRepository(),
       new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
     );
-    manifestForAsset = (assetId) => assetRegistry.getAsset(assetId);
+    /**
+     * What the scene draws an asset from: the registry's document until the
+     * inspector edits one. Chunks are rebuilt from the manifest rather than
+     * patched, because a manifest decides a placement's footprint, sort order
+     * and masses together — there is no smaller unit to update.
+     */
+    const editedManifests = new Map<string, AssetManifest>();
+    const sceneAssets = {
+      getAsset: (assetId: string): AssetManifest | undefined =>
+        editedManifests.get(assetId) ?? assetRegistry.getAsset(assetId),
+    };
+    /**
+     * Rebuilding the scene costs about a frame: every loaded placement is
+     * rebuilt and the occluder field re-rendered, because a manifest edit can
+     * move any of them. A dragged slider fires input events faster than that,
+     * so rebuilding per event queues work the main thread never finishes — the
+     * page stops answering and the browser kills the tab.
+     *
+     * One rebuild per animation frame instead, drawing whatever the manifest
+     * says when the frame arrives. Intermediate values of a drag are worth
+     * nothing on their own; the one being looked at is the one that lands.
+     */
+    let manifestRebuildFrame: number | undefined;
+    manifestSession = createManifestSession({
+      readManifest: (assetId) => assetRegistry.getAsset(assetId),
+      applyManifest: (assetId, manifest) => {
+        if (manifest === undefined) {
+          editedManifests.delete(assetId);
+        } else {
+          editedManifests.set(assetId, manifest);
+        }
+        if (manifestRebuildFrame !== undefined) {
+          return;
+        }
+        manifestRebuildFrame = requestAnimationFrame(() => {
+          manifestRebuildFrame = undefined;
+          // A manifest is validated on its own, and chunks are what put it
+          // together with everything else: an orientation dropped here is one
+          // some placement elsewhere still asks for, and a chunk that arrived
+          // this frame may not have its bundle yet. Both throw from
+          // createGrayboxChunks, and a throw inside an animation frame reaches
+          // no caller — the scene would simply stop following the panel with
+          // nothing said. The last good scene stays up and the panel reports.
+          try {
+            renderer.setChunks(createGrayboxChunks(chunkSnapshot, sceneAssets));
+            assetLoadFailure = undefined;
+          } catch (error: unknown) {
+            assetLoadFailure = normalizeError(error);
+            console.error('Unable to draw the edited manifest.', assetLoadFailure);
+          }
+          updateStatus();
+        });
+      },
+    });
+    buildManifestSection = (assetId) =>
+      manifestSession?.buildSection(assetId) ?? buildFixtureManifestSection(assetId);
     const worldRuntime = new VisibleChunkRuntime(worldRepository, loadedWorld);
     let renderRevision = 0;
 
@@ -1246,7 +1343,7 @@ try {
           if (!texturesAreCurrent || revision !== renderRevision) {
             return;
           }
-          renderer.setChunks(createGrayboxChunks(snapshot, assetRegistry));
+          renderer.setChunks(createGrayboxChunks(snapshot, sceneAssets));
           loadedBundleCount = assetRegistry.loadedBundleIds.length;
           assetLoadFailure = undefined;
           markSceneReady();

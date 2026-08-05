@@ -530,7 +530,7 @@ body:has(#debug-scene-panel:not([open])) .selection-status {
   color: #edf5f2;
 }
 
-.inspector-section dd.inspector-muted {
+.inspector-section .inspector-muted {
   color: #8fa7a5;
 }
 
@@ -545,6 +545,160 @@ body:has(#debug-scene-panel:not([open])) .selection-status {
   color: #b9d8d2;
   font-size: 0.66rem;
   line-height: 1.4;
+}
+
+/**
+ * The manifest editor. Its rows carry the same three-column shape as the light
+ * panel's — label, control, value — because they are the same kind of thing:
+ * a number with a range, being dragged while looking at the scene.
+ */
+.manifest-group {
+  border-top: 1px solid #213d43;
+  padding: 0.4rem 0;
+}
+
+.manifest-group > summary {
+  cursor: pointer;
+  color: #8fa7a5;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.manifest-block {
+  margin: 0.35rem 0 0.35rem 0.5rem;
+  padding: 0.3rem 0 0.3rem 0.5rem;
+  border-left: 1px solid #213d43;
+}
+
+.manifest-block h4 {
+  margin: 0 0 0.25rem;
+  color: #b9d8d2;
+  font-size: 0.66rem;
+  font-weight: 400;
+}
+
+.manifest-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 5.4rem 1fr 2.6rem;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+  color: #8fa7a5;
+}
+
+.manifest-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: #51d6c2;
+}
+
+.manifest-row input[type="number"],
+.manifest-row input[type="text"],
+.manifest-row select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid #49636d;
+  border-radius: 0.15rem;
+  color: #edf5f2;
+  background: #0e171d;
+  font: inherit;
+}
+
+.manifest-row input[type="color"] {
+  width: 2.6rem;
+  height: 1.2rem;
+  padding: 0;
+  border: 1px solid #49636d;
+  border-radius: 0.15rem;
+  background: #0e171d;
+}
+
+.manifest-row output {
+  color: #edf5f2;
+  text-align: right;
+}
+
+.manifest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  grid-column: span 2;
+}
+
+.manifest-chip {
+  border: 1px solid #49636d;
+  border-radius: 0.15rem;
+  padding: 0 0.3rem;
+  color: #8fa7a5;
+  background: #0e171d;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* A flag that is on reads as set rather than as another thing to press. */
+.manifest-chip[data-selected="true"] {
+  border-color: #51d6c2;
+  color: #edf5f2;
+}
+
+.manifest-chip-entry {
+  width: 4rem;
+  padding: 0 0.3rem;
+  border: 1px dashed #49636d;
+  border-radius: 0.15rem;
+  color: #edf5f2;
+  background: transparent;
+  font: inherit;
+}
+
+.manifest-buttons,
+.manifest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.manifest-buttons button,
+.manifest-actions button {
+  border: 1px solid #49636d;
+  border-radius: 0.15rem;
+  padding: 0.1rem 0.35rem;
+  color: #edf5f2;
+  background: #0e171d;
+  cursor: pointer;
+  font: inherit;
+}
+
+.manifest-buttons button:hover,
+.manifest-actions button:hover:not(:disabled) {
+  border-color: #51d6c2;
+}
+
+.manifest-actions button:disabled {
+  color: #5f7a80;
+  cursor: default;
+}
+
+.manifest-status {
+  margin: 0.4rem 0 0;
+  color: #8fa7a5;
+  line-height: 1.35;
+}
+
+.manifest-status[data-state="edited"] {
+  color: #f6d98d;
+}
+
+.manifest-status[data-state="invalid"] {
+  color: #f0a893;
+}
+
+.manifest-status[data-state="saved"] {
+  color: #9fe8dc;
 }
 
 .debug-panel {
