@@ -1519,14 +1519,17 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       });
 
       // Screen-space height map, in paint order so the nearest surface wins
-      // per pixel — the receiver term of the shadow height test. Placements
-      // with an authored heightFrame draw it as a sprite (owner tag applied
-      // via tint); the rest fall back to flat per-step cuboid wall slabs (a
-      // canvas gradient would dither and stripe the shadow test). Light
-      // changes leave it untouched; camera, chunk, texture, or resize
-      // changes invalidate.
+      // per pixel. The apply filter reads it for every light, not only the
+      // shadow-casting ones: unprojecting a pixel to the world point actually
+      // drawn there and shading its wall face both start from the surface
+      // under the pixel, so any light at all needs the map current.
+      // Placements with an authored heightFrame draw it as a sprite (owner
+      // tag applied via tint); the rest fall back to flat per-step cuboid
+      // wall slabs (a canvas gradient would dither and stripe the shadow
+      // test). Light changes leave it untouched; camera, chunk, texture, or
+      // resize changes invalidate.
       const heightMapKey = `${this.#sceneKey}:${lightMapWidth}:${lightMapHeight}`;
-      if (shadowLights.length > 0 && this.#heightMapKey !== heightMapKey) {
+      if (activeLights.length > 0 && this.#heightMapKey !== heightMapKey) {
         this.#heightMapKey = heightMapKey;
         this.#heightMapRoot.removeChildren();
         const usedHeightIds = new Set<string>();
