@@ -17,6 +17,7 @@ import {
   type GrayboxShadowMass,
 } from '../packages/renderer/src/graybox-contracts.js';
 import { heightFieldBounds } from '../packages/renderer/src/height-field.js';
+import { placementLightInfluences } from '../packages/renderer/src/inspection.js';
 import { emitterLights, withinLightBudget } from '../packages/renderer/src/light-emitters.js';
 import {
   emissiveDayNightFactor,
@@ -487,6 +488,47 @@ describe('renderer runtime rules', () => {
     expect(stampIntersectsBounds(inside, bounds)).toBe(true);
     expect(stampIntersectsBounds(straddling, bounds)).toBe(true);
     expect(stampIntersectsBounds(outside, bounds)).toBe(false);
+  });
+
+  it('relates active lights to a placement, nearest first, with reach and cone', () => {
+    const target = placement('shop', { position: { x: 10, y: 10, z: 0 } });
+    const sun = {
+      id: 'sun',
+      kind: 'directional' as const,
+      position: { x: 0, y: 0, z: 0 },
+      direction: { x: 1, y: 1 },
+      color: '#ffd27a',
+      intensity: 0.4,
+      radiusCells: 64,
+      castsShadows: true,
+    };
+    const near = {
+      id: 'near',
+      kind: 'point' as const,
+      position: { x: 12.5, y: 10.5, z: 3 },
+      color: '#ffd9a0',
+      intensity: 0.7,
+      radiusCells: 5,
+      castsShadows: true,
+    };
+    const far = { ...near, id: 'far', position: { x: 30, y: 10.5, z: 3 } };
+    const aimedAway = {
+      ...near,
+      id: 'aimed-away',
+      kind: 'spot' as const,
+      direction: { x: 1, y: 0 },
+      coneAngleDegrees: 60,
+      position: { x: 13.5, y: 10.5, z: 3 },
+    };
+
+    const influences = placementLightInfluences(target, [far, near, aimedAway, sun]);
+    expect(influences.map(({ light }) => light.id)).toEqual(['sun', 'near', 'aimed-away', 'far']);
+    expect(influences[0]?.reaches).toBe(true);
+    expect(influences[1]?.reaches).toBe(true);
+    // The spot stands close enough but points east, away from the centroid.
+    expect(influences[2]?.withinCone).toBe(false);
+    expect(influences[2]?.reaches).toBe(false);
+    expect(influences[3]?.reaches).toBe(false);
   });
 
   it('resolves asset emitters into world lights, and only after dark', () => {

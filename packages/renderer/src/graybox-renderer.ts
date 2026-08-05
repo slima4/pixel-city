@@ -34,6 +34,7 @@ import type {
   GrayboxAssetKind,
   GrayboxChunk,
   GrayboxDebugOverlays,
+  GrayboxDynamicLight,
   GrayboxHitTarget,
   GrayboxLightingState,
   GrayboxPlacement,
@@ -47,6 +48,7 @@ import type {
 } from './graybox-contracts.js';
 import { DEFAULT_GRAYBOX_DEBUG_OVERLAYS, DEFAULT_GRAYBOX_LIGHTING } from './graybox-contracts.js';
 import { heightFieldBounds } from './height-field.js';
+import { type GrayboxPlacementInspection, placementLightInfluences } from './inspection.js';
 import {
   createLightApplyFilter,
   LIGHT_KIND_DIRECTIONAL,
@@ -87,6 +89,12 @@ export interface GrayboxRenderer {
   readonly stats: GrayboxRenderStats;
   readonly viewport: ViewportSize;
   clientToViewport(clientX: number, clientY: number): Point2D;
+  /**
+   * The full lighting story of one placement for debug inspection: the
+   * placement data, its occluder stamps, and how the current frame's active
+   * lights relate to it. Undefined when no loaded chunk carries the ID.
+   */
+  inspectPlacement(id: string): GrayboxPlacementInspection | undefined;
   onViewportResize(listener: (viewport: Readonly<ViewportSize>) => void): () => void;
   onStatsChange(listener: (stats: Readonly<GrayboxRenderStats>) => void): () => void;
   pick(point: Readonly<Point2D>): PickResult | undefined;
@@ -440,6 +448,9 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   #heightFieldMaximum = 0;
   #shadowCasterCount = 0;
   #occluderStamps: readonly OccluderStamp[] = [];
+  // The most recent lighting pass, kept for placement inspection.
+  #lastActiveLights: readonly GrayboxDynamicLight[] = [];
+  #lastFieldRect: ViewBounds | undefined;
   #shadowTexelsPerCell = defaultShadowTexelsPerCell;
   #shadowSoftness = defaultShadowSoftness;
   // Resolution actually granted after the texture cap, and the reach it buys.
@@ -561,6 +572,34 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#statsListeners.add(listener);
     listener(this.#stats);
     return () => this.#statsListeners.delete(listener);
+  }
+
+  inspectPlacement(id: string): GrayboxPlacementInspection | undefined {
+    let placement: GrayboxPlacement | undefined;
+    for (const chunk of this.#chunks) {
+      placement = chunk.placements.find((candidate) => candidate.id === id);
+      if (placement !== undefined) {
+        break;
+      }
+    }
+    if (placement === undefined) {
+      return undefined;
+    }
+    const stamps = placementOccluderStamps(placement);
+    const fieldRect = this.#lastFieldRect;
+    return {
+      placement,
+      visibleOnScreen:
+        this.#sceneFrame?.placements.some((geometry) => geometry.placement.id === id) ?? false,
+      occluderStamps: stamps,
+      stampsInField:
+        fieldRect === undefined
+          ? 0
+          : stamps.filter((stamp) => stampIntersectsBounds(stamp, fieldRect)).length,
+      ambient: { ...this.#lighting.ambient },
+      emissiveFactor: emissiveDayNightFactor(this.#lighting.ambient.intensity),
+      lights: placementLightInfluences(placement, this.#lastActiveLights),
+    };
   }
 
   pick(point: Readonly<Point2D>): PickResult | undefined {
@@ -1318,6 +1357,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           polygon === undefined || polygonIntersectsBounds(polygon, view, cullingPaddingPixels),
       );
     const shadowLights = activeLights.filter(({ light }) => light.castsShadows);
+    this.#lastActiveLights = activeLights.map(({ light }) => light);
     const lightingActive =
       this.#lighting.ambient.intensity < 1 ||
       activeLights.length > 0 ||
@@ -1391,6 +1431,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         maxX: fieldBounds.originX + fieldBounds.widthCells,
         maxY: fieldBounds.originY + fieldBounds.heightCells,
       };
+      this.#lastFieldRect = fieldRect;
       const fieldKey = `${fieldBounds.originX}:${fieldBounds.originY}:${fieldBounds.widthTexels}:${fieldBounds.heightTexels}:${fieldBounds.texelsPerCell}:${this.#chunkRevision}`;
       if (this.#heightFieldKey !== fieldKey) {
         this.#heightFieldKey = fieldKey;
@@ -1675,6 +1716,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       this.#scene.filters = [this.#compositeFilter];
     } else {
       this.#scene.filters = [];
+      this.#lastFieldRect = undefined;
     }
 
     // The occluder field is the one input to the shadow march with no pixels

@@ -38,6 +38,11 @@ export {
   createGrayboxRenderer,
   type GrayboxRenderer,
 } from './graybox-renderer.js';
+export {
+  type GrayboxLightInfluence,
+  type GrayboxPlacementInspection,
+  placementLightInfluences,
+} from './inspection.js';
 export { emitterLights, withinLightBudget } from './light-emitters.js';
 export {
   emissiveDayNightFactor,

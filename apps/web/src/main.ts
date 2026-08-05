@@ -1,4 +1,5 @@
 import {
+  type AssetManifest,
   AssetRegistry,
   HttpAssetRepository,
   HttpWorldRepository,
@@ -25,9 +26,11 @@ import {
   createLightingGrayboxFixture,
   createOcclusionGrayboxFixture,
   DEFAULT_GRAYBOX_DEBUG_OVERLAYS,
+  footprintBounds,
   type GrayboxDebugOverlays,
   type GrayboxDynamicLight,
   type GrayboxLightingState,
+  type GrayboxPlacementInspection,
   type GrayboxRenderStats,
   type LightingFixtureTime,
   sampleDayCycle,
@@ -60,6 +63,9 @@ const debugScenePanel = requireElement<HTMLElement>('#debug-scene-panel');
 const debugSceneStatus = requireElement<HTMLElement>('#debug-scene-status');
 const debugLightPanel = requireElement<HTMLElement>('#debug-light-panel');
 const debugLightStatus = requireElement<HTMLElement>('#debug-light-status');
+const inspectorPanel = requireElement<HTMLElement>('#inspector-panel');
+const inspectorBody = requireElement<HTMLElement>('#inspector-body');
+const inspectorClose = requireElement<HTMLButtonElement>('#inspector-close');
 const cycleToggle = requireElement<HTMLButtonElement>('#cycle-toggle');
 const cycleTimeInput = requireElement<HTMLInputElement>('[data-cycle-time]');
 const cycleDaySecondsInput = requireElement<HTMLInputElement>('[data-cycle-day-seconds]');
@@ -164,6 +170,202 @@ function formatCycleClock(timeHours: number): string {
 }
 let pendingInteractiveLightPosition: { x: number; y: number } | undefined;
 let interactiveLightFrame: number | undefined;
+let inspectedPlacementId: string | undefined;
+// Manifests come from whichever asset registry the scene builds; scenes
+// without one (the occlusion fixture) inspect placements with no manifest.
+let manifestForAsset: (assetId: string) => AssetManifest | undefined = () => undefined;
+// Rebound once the renderer exists; updateStatus keeps the panel live.
+let refreshInspector: () => void = () => undefined;
+
+function formatWorldNumber(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
+function formatWorldPoint(point: Readonly<{ x: number; y: number; z: number }>): string {
+  return `${formatWorldNumber(point.x)}, ${formatWorldNumber(point.y)}, ${formatWorldNumber(point.z)}`;
+}
+
+function inspectorSection(title: string): { section: HTMLElement; list: HTMLElement } {
+  const section = document.createElement('section');
+  section.className = 'inspector-section';
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  const list = document.createElement('dl');
+  section.append(heading, list);
+  return { section, list };
+}
+
+function inspectorRow(list: HTMLElement, label: string, value: string, muted = false): void {
+  const row = document.createElement('div');
+  const term = document.createElement('dt');
+  term.textContent = label;
+  const detail = document.createElement('dd');
+  detail.textContent = value;
+  if (muted) {
+    detail.className = 'inspector-muted';
+  }
+  row.append(term, detail);
+  list.append(row);
+}
+
+function inspectorPlacementSection(inspection: Readonly<GrayboxPlacementInspection>): HTMLElement {
+  const { placement } = inspection;
+  const { section, list } = inspectorSection('Placement');
+  inspectorRow(list, 'ID', placement.id);
+  inspectorRow(list, 'Asset', placement.assetId);
+  inspectorRow(
+    list,
+    'Kind',
+    placement.tags !== undefined && placement.tags.length > 0
+      ? `${placement.kind} · ${placement.tags.join(', ')}`
+      : placement.kind,
+  );
+  inspectorRow(list, 'Layer', `${placement.renderLayer} · bias ${placement.sortBias}`);
+  inspectorRow(list, 'Position', formatWorldPoint(placement.position));
+  const bounds = footprintBounds(placement.footprint);
+  inspectorRow(
+    list,
+    'Footprint',
+    `${placement.footprint.length} cells · ${bounds.widthCells}×${bounds.heightCells} block`,
+  );
+  inspectorRow(
+    list,
+    'Art',
+    `${placement.logicalSize.width}×${placement.logicalSize.height} px · anchor ${placement.anchor.x}, ${placement.anchor.y}`,
+  );
+  inspectorRow(
+    list,
+    'Frame',
+    placement.frame === undefined
+      ? 'none — fallback cuboid'
+      : `${placement.frame.atlasId} : ${placement.frame.regionId}`,
+    placement.frame === undefined,
+  );
+  if (placement.heightFrame !== undefined) {
+    inspectorRow(
+      list,
+      'Height map',
+      `${placement.heightFrame.atlasId} : ${placement.heightFrame.regionId}`,
+    );
+  }
+  if (placement.emissiveFrame !== undefined) {
+    inspectorRow(
+      list,
+      'Emissive map',
+      `${placement.emissiveFrame.atlasId} : ${placement.emissiveFrame.regionId}`,
+    );
+  }
+  if (placement.tint !== undefined) {
+    inspectorRow(list, 'Tint', placement.tint);
+  }
+  for (const part of placement.renderParts ?? []) {
+    inspectorRow(
+      list,
+      `Part ${part.partId}`,
+      `${part.renderLayer ?? placement.renderLayer} · bias ${part.sortBias ?? 0} · offset ${formatWorldPoint(part.sortOffset)}`,
+    );
+  }
+  inspectorRow(
+    list,
+    'On screen',
+    inspection.visibleOnScreen ? 'yes' : 'culled',
+    !inspection.visibleOnScreen,
+  );
+  return section;
+}
+
+function inspectorShadowSection(inspection: Readonly<GrayboxPlacementInspection>): HTMLElement {
+  const { section, list } = inspectorSection('Shadows');
+  const lighting = inspection.placement.lighting;
+  const casts = lighting?.castsShadow === true;
+  inspectorRow(list, 'Casts shadow', casts ? 'yes' : 'no', !casts);
+  if (lighting?.shadowMasses !== undefined) {
+    lighting.shadowMasses.forEach((mass, index) => {
+      inspectorRow(
+        list,
+        `Mass ${index}`,
+        `${mass.widthCells}×${mass.heightCells} cells at ${mass.minX}, ${mass.minY} · base ${mass.baseSteps} · height ${mass.heightSteps}${mass.occludes === false ? ' · lets light through' : ''}`,
+      );
+    });
+  } else if (lighting?.shadowHeightSteps !== undefined) {
+    inspectorRow(list, 'Flat height', `${lighting.shadowHeightSteps} steps over footprint`);
+  }
+  if (casts) {
+    inspectorRow(
+      list,
+      'Field stamps',
+      `${inspection.occluderStamps.length} stamped · ${inspection.stampsInField} in current field`,
+    );
+  }
+  return section;
+}
+
+function inspectorLightSection(inspection: Readonly<GrayboxPlacementInspection>): HTMLElement {
+  const { section, list } = inspectorSection('Lights');
+  const { placement } = inspection;
+  inspectorRow(
+    list,
+    'Ambient',
+    `${inspection.ambient.color} · ${inspection.ambient.intensity.toFixed(2)}`,
+  );
+  const emissive = placement.lighting?.emissive;
+  inspectorRow(
+    list,
+    'Emissive',
+    emissive === undefined
+      ? 'none'
+      : `${emissive.color} · ${emissive.intensity.toFixed(2)} · burning ×${inspection.emissiveFactor.toFixed(2)}`,
+    emissive === undefined,
+  );
+  for (const emitter of placement.lighting?.emitters ?? []) {
+    inspectorRow(
+      list,
+      `Emitter ${emitter.id}`,
+      `${emitter.kind} · ${emitter.color} · i ${emitter.intensity.toFixed(2)} · r ${emitter.radiusCells}${emitter.castsShadows === true ? ' · casts' : ''}${emitter.activeBelowAmbient === undefined ? '' : ` · below ambient ${emitter.activeBelowAmbient}`}`,
+    );
+  }
+  const reaching = inspection.lights.filter(({ reaches }) => reaches);
+  inspectorRow(
+    list,
+    'Reached by',
+    `${reaching.length} of ${inspection.lights.length} active lights`,
+    reaching.length === 0,
+  );
+  for (const influence of reaching) {
+    const { light } = influence;
+    inspectorRow(
+      list,
+      light.id,
+      `${light.kind} · ${light.color} · i ${light.intensity.toFixed(2)}${influence.distanceCells === undefined ? '' : ` · d ${influence.distanceCells.toFixed(1)}`}${light.castsShadows ? ' · shadows' : ''}`,
+    );
+  }
+  return section;
+}
+
+// The manifest never changes while the same asset stays selected; caching the
+// section keeps live refreshes from re-serializing it every redraw.
+let manifestSectionAssetId: string | undefined;
+let manifestSectionElement: HTMLElement | undefined;
+
+function inspectorManifestSection(assetId: string): HTMLElement {
+  if (manifestSectionElement !== undefined && manifestSectionAssetId === assetId) {
+    return manifestSectionElement;
+  }
+  const section = document.createElement('section');
+  section.className = 'inspector-section';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Manifest';
+  const pre = document.createElement('pre');
+  const manifest = manifestForAsset(assetId);
+  pre.textContent =
+    manifest === undefined
+      ? 'No manifest — fixture-built placement.'
+      : JSON.stringify(manifest, undefined, 2);
+  section.append(heading, pre);
+  manifestSectionAssetId = assetId;
+  manifestSectionElement = section;
+  return section;
+}
 
 function setDebugValue(key: string, value: string): void {
   const element = document.querySelector<HTMLElement>(`[data-debug-value="${key}"]`);
@@ -292,6 +494,7 @@ function updateDebugScene(): void {
 function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void {
   updateDebugScene();
   updateDebugLight();
+  refreshInspector();
   if (denseObjectCount !== undefined) {
     const textureKiB = renderStats.estimatedTextureBytes / 1024;
     const lightingStatus =
@@ -403,6 +606,37 @@ try {
     updateDebugScene();
     updateDebugLight();
   };
+  const renderInspector = (): void => {
+    if (inspectedPlacementId === undefined) {
+      inspectorPanel.hidden = true;
+      return;
+    }
+    const inspection = renderer.inspectPlacement(inspectedPlacementId);
+    if (inspection === undefined) {
+      // The placement's chunk unloaded from under the selection.
+      inspectorPanel.hidden = true;
+      return;
+    }
+    inspectorPanel.hidden = false;
+    inspectorBody.replaceChildren(
+      inspectorPlacementSection(inspection),
+      inspectorShadowSection(inspection),
+      inspectorLightSection(inspection),
+      inspectorManifestSection(inspection.placement.assetId),
+    );
+  };
+  refreshInspector = (): void => {
+    if (inspectedPlacementId !== undefined) {
+      renderInspector();
+    }
+  };
+  inspectorClose.addEventListener('click', () => {
+    inspectedPlacementId = undefined;
+    renderer.setSelectedPlacement(undefined);
+    selectionStatus.textContent = 'Nothing selected';
+    renderInspector();
+    updateDebugScene();
+  });
   const syncLightInputs = (): void => {
     for (const input of debugLightPanel.querySelectorAll<HTMLInputElement>(
       '[data-light-setting]',
@@ -747,6 +981,7 @@ try {
         createGrayboxTextureBundles(bundleIds, assetRegistry),
       );
       loadedBundleCount = assetRegistry.loadedBundleIds.length;
+      manifestForAsset = (assetId) => assetRegistry.getAsset(assetId);
     }
     fixtureLabel = fixtureName ?? 'fixture';
     fixtureChunkCount = fixture.length;
@@ -798,6 +1033,7 @@ try {
       new HttpAssetRepository(),
       new URL(loadedWorld.index.assetCatalogSource, loadedWorld.url),
     );
+    manifestForAsset = (assetId) => assetRegistry.getAsset(assetId);
     const worldRuntime = new VisibleChunkRuntime(worldRepository, loadedWorld);
     let renderRevision = 0;
 
@@ -961,6 +1197,8 @@ try {
         picked === undefined
           ? 'Nothing selected'
           : `Selected ${picked.kind}: ${picked.id} at ${picked.position.x}, ${picked.position.y}, ${picked.position.z} · ${picked.renderLayer} · bias ${picked.sortBias}`;
+      inspectedPlacementId = picked?.id;
+      renderInspector();
       updateDebugScene();
     }
     clearPointerInteraction();
