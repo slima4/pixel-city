@@ -94,6 +94,21 @@ export function chunkIntersectsBounds(
   );
 }
 
+/**
+ * Exact circle-against-bounds test. An inscribed polygon undershoots its
+ * circle, which culls a light whose rim just crosses a corner of the window;
+ * clamping the centre into the bounds measures the true distance instead.
+ */
+export function circleIntersectsBounds(
+  center: Readonly<Point2D>,
+  radius: number,
+  bounds: Readonly<ViewBounds>,
+): boolean {
+  const nearestX = Math.min(Math.max(center.x, bounds.minX), bounds.maxX);
+  const nearestY = Math.min(Math.max(center.y, bounds.minY), bounds.maxY);
+  return Math.hypot(center.x - nearestX, center.y - nearestY) <= radius;
+}
+
 export function polygonIntersectsBounds(
   polygon: readonly Readonly<Point2D>[],
   bounds: Readonly<ViewBounds>,

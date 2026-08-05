@@ -1,6 +1,8 @@
 import type { WorldPoint } from '@pixel-city/domain';
 
-import type { GrayboxShadowMass } from './graybox-contracts.js';
+import type { ViewBounds } from './culling.js';
+import { footprintBounds } from './footprint.js';
+import type { GrayboxPlacement, GrayboxShadowMass } from './graybox-contracts.js';
 
 /** One axis-aligned patch of the occluder field, in world cells. */
 export interface OccluderStamp {
@@ -59,6 +61,55 @@ export function occluderStamps(
     });
   }
   return stamps.sort((left, right) => left.heightSteps - right.heightSteps);
+}
+
+/**
+ * The occluder patches one placement stamps into the field: its authored
+ * masses when it has them, one flat box per footprint cell otherwise. Empty
+ * for a placement that casts nothing.
+ */
+export function placementOccluderStamps(
+  placement: Readonly<GrayboxPlacement>,
+): readonly OccluderStamp[] {
+  const lighting = placement.lighting;
+  if (lighting?.castsShadow !== true) {
+    return [];
+  }
+  if (lighting.shadowMasses !== undefined) {
+    const bounds = footprintBounds(placement.footprint);
+    return occluderStamps(
+      {
+        x: placement.position.x + bounds.minX,
+        y: placement.position.y + bounds.minY,
+        z: placement.position.z,
+      },
+      lighting.shadowMasses,
+    );
+  }
+  if (lighting.shadowHeightSteps === undefined) {
+    return [];
+  }
+  const heightSteps = placement.position.z + lighting.shadowHeightSteps;
+  return placement.footprint.map((cell) => ({
+    x: placement.position.x + cell.x,
+    y: placement.position.y + cell.y,
+    widthCells: 1,
+    heightCells: 1,
+    heightSteps,
+  }));
+}
+
+/** Whether a stamp overlaps an axis-aligned rect of world cells. */
+export function stampIntersectsBounds(
+  stamp: Readonly<OccluderStamp>,
+  bounds: Readonly<ViewBounds>,
+): boolean {
+  return (
+    stamp.x < bounds.maxX &&
+    stamp.x + stamp.widthCells > bounds.minX &&
+    stamp.y < bounds.maxY &&
+    stamp.y + stamp.heightCells > bounds.minY
+  );
 }
 
 /** Where a stamp lands in the occluder field, in texels. */

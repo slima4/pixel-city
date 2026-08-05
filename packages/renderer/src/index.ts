@@ -7,6 +7,7 @@ export {
   sampleDayCycle,
 } from './day-cycle.js';
 export { createDenseGrayboxFixture, type DenseFixtureOptions } from './dense-fixture.js';
+export { type FootprintBounds, footprintBounds, footprintCentroid } from './footprint.js';
 export type {
   GrayboxAmbientLight,
   GrayboxAssetKind,
@@ -58,4 +59,9 @@ export {
 export { createOcclusionGrayboxFixture } from './occlusion-fixture.js';
 export { cuboidSilhouette, pointInPolygon } from './picking.js';
 export { compareRenderOrder } from './render-order.js';
-export { type OccluderStamp, occluderStamps } from './shadow-masses.js';
+export {
+  type OccluderStamp,
+  occluderStamps,
+  placementOccluderStamps,
+  stampIntersectsBounds,
+} from './shadow-masses.js';

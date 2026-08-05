@@ -24,15 +24,16 @@ import {
   type ArtExtent,
   artExtent,
   chunkIntersectsBounds,
+  circleIntersectsBounds,
   EMPTY_ART_EXTENT,
   polygonIntersectsBounds,
   type ViewBounds,
 } from './culling.js';
+import { type FootprintBounds, footprintBounds, footprintCentroid } from './footprint.js';
 import type {
   GrayboxAssetKind,
   GrayboxChunk,
   GrayboxDebugOverlays,
-  GrayboxFootprintCell,
   GrayboxHitTarget,
   GrayboxLightingState,
   GrayboxPlacement,
@@ -74,7 +75,12 @@ import {
 } from './lighting-composite-filter.js';
 import { cuboidSilhouette, pointInPolygon } from './picking.js';
 import { compareRenderOrder, type GrayboxRenderOrderItem } from './render-order.js';
-import { type OccluderStamp, occluderStamps, occluderTexelRect } from './shadow-masses.js';
+import {
+  type OccluderStamp,
+  occluderTexelRect,
+  placementOccluderStamps,
+  stampIntersectsBounds,
+} from './shadow-masses.js';
 
 export interface GrayboxRenderer {
   readonly canvas: HTMLCanvasElement;
@@ -226,20 +232,6 @@ function hexColorToRgb(color: string): readonly [number, number, number] {
   ];
 }
 
-function footprintCentroid(placement: Readonly<GrayboxPlacement>): Point2D {
-  if (placement.footprint.length === 0) {
-    return { x: placement.position.x + 0.5, y: placement.position.y + 0.5 };
-  }
-  const total = placement.footprint.reduce(
-    (sum, cell) => ({ x: sum.x + cell.x + 0.5, y: sum.y + cell.y + 0.5 }),
-    { x: 0, y: 0 },
-  );
-  return {
-    x: placement.position.x + total.x / placement.footprint.length,
-    y: placement.position.y + total.y / placement.footprint.length,
-  };
-}
-
 function blockCorners(
   origin: Readonly<WorldPoint>,
   widthCells: number,
@@ -255,30 +247,6 @@ function blockCorners(
 
 function cellCorners(origin: Readonly<WorldPoint>): CellCorners {
   return blockCorners(origin, 1, 1);
-}
-
-interface FootprintBounds {
-  readonly minX: number;
-  readonly minY: number;
-  readonly widthCells: number;
-  readonly heightCells: number;
-}
-
-function footprintBounds(footprint: readonly GrayboxFootprintCell[]): FootprintBounds {
-  if (footprint.length === 0) {
-    return { minX: 0, minY: 0, widthCells: 1, heightCells: 1 };
-  }
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-  for (const cell of footprint) {
-    minX = Math.min(minX, cell.x);
-    minY = Math.min(minY, cell.y);
-    maxX = Math.max(maxX, cell.x);
-    maxY = Math.max(maxY, cell.y);
-  }
-  return { minX, minY, widthCells: maxX - minX + 1, heightCells: maxY - minY + 1 };
 }
 
 function groundCirclePolygon(
@@ -470,6 +438,7 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
   readonly #heightFieldOccluders = new Graphics();
   #heightFieldKey: string | undefined;
   #heightFieldMaximum = 0;
+  #shadowCasterCount = 0;
   #occluderStamps: readonly OccluderStamp[] = [];
   #shadowTexelsPerCell = defaultShadowTexelsPerCell;
   #shadowSoftness = defaultShadowSoftness;
@@ -1277,15 +1246,63 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
     this.#lightMapAdditive.clear();
     this.#lightDebug.clear();
 
-    // Lights the visible assets carry, fitted around the snapshot's own.
-    // Resolved per frame from the culled placement list, so panning is what
-    // decides which lamps are in play rather than anything holding state.
+    // The ground the viewport stands over, for choosing lighting inputs in
+    // world space. Screen culling is the wrong sieve for those: a lamp or a
+    // tower just past the screen edge still lights and shadows what is on it.
+    const groundCorners = [
+      { x: 0, y: 0 },
+      { x: viewport.width, y: 0 },
+      { x: viewport.width, y: viewport.height },
+      { x: 0, y: viewport.height },
+    ].map((corner) => viewportToWorld(corner, 0, this.#camera, viewport, projection));
+    let worldMinX = Number.POSITIVE_INFINITY;
+    let worldMinY = Number.POSITIVE_INFINITY;
+    let worldMaxX = Number.NEGATIVE_INFINITY;
+    let worldMaxY = Number.NEGATIVE_INFINITY;
+    for (const corner of groundCorners) {
+      worldMinX = Math.min(worldMinX, corner.x);
+      worldMinY = Math.min(worldMinY, corner.y);
+      worldMaxX = Math.max(worldMaxX, corner.x);
+      worldMaxY = Math.max(worldMaxY, corner.y);
+    }
+    const worldView: ViewBounds = {
+      minX: worldMinX,
+      minY: worldMinY,
+      maxX: worldMaxX,
+      maxY: worldMaxY,
+    };
+
+    // Lights the loaded assets carry, fitted around the snapshot's own.
+    // Gathered from every loaded placement rather than the culled scene: a
+    // lamp's placement can leave the screen while its glow still reaches it.
+    // On-screen placements keep theirs regardless — a wall high on a tower is
+    // visible above the ground rect its own lamp stands in.
+    const visiblePlacementIds = new Set(placements.map(({ placement }) => placement.id));
+    const loadedPlacements = this.#chunks.flatMap(
+      ({ placements: chunkPlacements }) => chunkPlacements,
+    );
+    const emitterPlacements = loadedPlacements.filter((placement) => {
+      const emitters = placement.lighting?.emitters;
+      if (emitters === undefined || emitters.length === 0) {
+        return false;
+      }
+      return (
+        visiblePlacementIds.has(placement.id) ||
+        emitters.some((emitter) =>
+          circleIntersectsBounds(
+            {
+              x: placement.position.x + emitter.offset.x,
+              y: placement.position.y + emitter.offset.y,
+            },
+            emitter.radiusCells,
+            worldView,
+          ),
+        )
+      );
+    });
     const sceneLights = withinLightBudget(
       this.#lighting.lights,
-      emitterLights(
-        placements.map(({ placement }) => placement),
-        this.#lighting.ambient.intensity,
-      ),
+      emitterLights(emitterPlacements, this.#lighting.ambient.intensity),
       this.#camera.target,
     );
     const activeLights = sceneLights
@@ -1362,17 +1379,18 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
       );
       this.#shadowReachCells = reachCells;
       const fieldBounds = heightFieldBounds(
-        [
-          { x: 0, y: 0 },
-          { x: viewport.width, y: 0 },
-          { x: viewport.width, y: viewport.height },
-          { x: 0, y: viewport.height },
-        ].map((corner) => viewportToWorld(corner, 0, this.#camera, viewport, projection)),
+        groundCorners,
         reachCells + 4,
         this.#shadowTexelsPerCell,
         heightFieldMaximumTexels,
       );
       this.#shadowFieldTexelsPerCell = fieldBounds.texelsPerCell;
+      const fieldRect: ViewBounds = {
+        minX: fieldBounds.originX,
+        minY: fieldBounds.originY,
+        maxX: fieldBounds.originX + fieldBounds.widthCells,
+        maxY: fieldBounds.originY + fieldBounds.heightCells,
+      };
       const fieldKey = `${fieldBounds.originX}:${fieldBounds.originY}:${fieldBounds.widthTexels}:${fieldBounds.heightTexels}:${fieldBounds.texelsPerCell}:${this.#chunkRevision}`;
       if (this.#heightFieldKey !== fieldKey) {
         this.#heightFieldKey = fieldKey;
@@ -1382,33 +1400,23 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
         ) {
           this.#heightFieldTexture.resize(fieldBounds.widthTexels, fieldBounds.heightTexels);
         }
-        const casters = placements.filter(
-          ({ placement }) =>
-            placement.lighting?.castsShadow === true &&
-            (placement.lighting.shadowMasses !== undefined ||
-              placement.lighting.shadowHeightSteps !== undefined),
-        );
-        shadowCasters = casters.length;
-        // A caster with authored masses contributes one patch per part; the
-        // rest stamp one flat box over every footprint cell.
+        // Casters come from every loaded placement, not the culled scene: the
+        // field is padded by the reach of a shadow precisely so a tower past
+        // the screen edge can still throw one across it. Stamps that miss the
+        // padded field entirely are dropped rather than drawn off its texture.
+        shadowCasters = 0;
         const stamps: OccluderStamp[] = [];
-        for (const { placement, blockOrigin } of casters) {
-          const masses = placement.lighting?.shadowMasses;
-          if (masses !== undefined) {
-            stamps.push(...occluderStamps(blockOrigin, masses));
+        for (const placement of loadedPlacements) {
+          const inField = placementOccluderStamps(placement).filter((stamp) =>
+            stampIntersectsBounds(stamp, fieldRect),
+          );
+          if (inField.length === 0) {
             continue;
           }
-          const heightSteps = placement.position.z + (placement.lighting?.shadowHeightSteps ?? 0);
-          for (const cell of placement.footprint) {
-            stamps.push({
-              x: placement.position.x + cell.x,
-              y: placement.position.y + cell.y,
-              widthCells: 1,
-              heightCells: 1,
-              heightSteps,
-            });
-          }
+          shadowCasters += 1;
+          stamps.push(...inField);
         }
+        this.#shadowCasterCount = shadowCasters;
         // Taller patches last: overlapping stamps keep the highest, which is
         // what a heightfield means.
         stamps.sort((left, right) => left.heightSteps - right.heightSteps);
@@ -1432,9 +1440,8 @@ class PixiGrayboxRenderer implements GrayboxRenderer {
           clear: true,
         });
       } else {
-        shadowCasters = placements.filter(
-          ({ placement }) => placement.lighting?.castsShadow === true,
-        ).length;
+        // The field did not rebuild, so the casters stamped into it stand.
+        shadowCasters = this.#shadowCasterCount;
       }
       const fieldMaximumHeight = Math.max(1, this.#heightFieldMaximum);
       setLightApplyField(this.#lightApplyFilter, {

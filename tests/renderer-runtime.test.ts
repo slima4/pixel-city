@@ -7,6 +7,7 @@ import { artHeightSteps } from '../packages/renderer/src/art-geometry.js';
 import {
   artExtent,
   chunkIntersectsViewport,
+  circleIntersectsBounds,
   polygonIntersectsViewport,
 } from '../packages/renderer/src/culling.js';
 import { createDenseGrayboxFixture } from '../packages/renderer/src/dense-fixture.js';
@@ -34,7 +35,12 @@ import {
 import { createOcclusionGrayboxFixture } from '../packages/renderer/src/occlusion-fixture.js';
 import { cuboidSilhouette, pointInPolygon } from '../packages/renderer/src/picking.js';
 import { compareRenderOrder } from '../packages/renderer/src/render-order.js';
-import { occluderStamps, occluderTexelRect } from '../packages/renderer/src/shadow-masses.js';
+import {
+  occluderStamps,
+  occluderTexelRect,
+  placementOccluderStamps,
+  stampIntersectsBounds,
+} from '../packages/renderer/src/shadow-masses.js';
 
 function placement(id: string, overrides: Partial<GrayboxPlacement> = {}): GrayboxPlacement {
   return {
@@ -166,6 +172,19 @@ describe('renderer runtime rules', () => {
         16,
       ),
     ).toBe(true);
+  });
+
+  it('keeps a circle whose rim just crosses a corner an inscribed polygon misses', () => {
+    const bounds = { minX: 0, minY: 0, maxX: 100, maxY: 80 };
+
+    expect(circleIntersectsBounds({ x: 50, y: 40 }, 1, bounds)).toBe(true);
+    expect(circleIntersectsBounds({ x: 110, y: 40 }, 10, bounds)).toBe(true);
+    expect(circleIntersectsBounds({ x: 111, y: 40 }, 10, bounds)).toBe(false);
+    // Corner: centre 7,7 past the corner needs radius √98 ≈ 9.9; a 16-gon
+    // inscribed in radius 10 falls short of the corner, the true circle does
+    // not.
+    expect(circleIntersectsBounds({ x: 107, y: 87 }, 10, bounds)).toBe(true);
+    expect(circleIntersectsBounds({ x: 108, y: 88 }, 10, bounds)).toBe(false);
   });
 
   it('derives structure height from the anchor without the top half diamond', () => {
@@ -425,6 +444,49 @@ describe('renderer runtime rules', () => {
     // Anything the field can already resolve is left exactly where it is.
     const wall = { x: 8, y: 8, widthCells: 2, heightCells: 1.5, heightSteps: 9 };
     expect(occluderTexelRect(wall, 4, 4, 4)).toEqual({ x: 16, y: 16, width: 8, height: 6 });
+  });
+
+  it('stamps a placement from its masses at the block origin, or per footprint cell', () => {
+    const authored = placement('tower', {
+      position: { x: 10, y: 20, z: 0 },
+      footprint: [
+        { x: 1, y: 1, occupancy: 'solid' },
+        { x: 2, y: 1, occupancy: 'solid' },
+      ],
+      lighting: {
+        castsShadow: true,
+        shadowMasses: [
+          { minX: 0, minY: 0, widthCells: 2, heightCells: 1, baseSteps: 0, heightSteps: 6 },
+        ],
+      },
+    });
+    const [stamp] = placementOccluderStamps(authored);
+    // The mass is relative to the footprint's bounding block, not the origin.
+    expect(stamp).toEqual({ x: 11, y: 21, widthCells: 2, heightCells: 1, heightSteps: 6 });
+
+    const flat = placement('shed', {
+      position: { x: 5, y: 5, z: 1 },
+      lighting: { castsShadow: true, shadowHeightSteps: 3 },
+    });
+    expect(placementOccluderStamps(flat)).toEqual([
+      { x: 5, y: 5, widthCells: 1, heightCells: 1, heightSteps: 4 },
+    ]);
+
+    expect(placementOccluderStamps(placement('paving'))).toEqual([]);
+    expect(
+      placementOccluderStamps(placement('undeclared', { lighting: { castsShadow: true } })),
+    ).toEqual([]);
+  });
+
+  it('intersects stamps with a world rect on their true extent', () => {
+    const bounds = { minX: 0, minY: 0, maxX: 10, maxY: 10 };
+    const inside = { x: 4, y: 4, widthCells: 1, heightCells: 1, heightSteps: 2 };
+    const straddling = { x: 9.5, y: 4, widthCells: 2, heightCells: 1, heightSteps: 2 };
+    const outside = { x: 10, y: 4, widthCells: 1, heightCells: 1, heightSteps: 2 };
+
+    expect(stampIntersectsBounds(inside, bounds)).toBe(true);
+    expect(stampIntersectsBounds(straddling, bounds)).toBe(true);
+    expect(stampIntersectsBounds(outside, bounds)).toBe(false);
   });
 
   it('resolves asset emitters into world lights, and only after dark', () => {
