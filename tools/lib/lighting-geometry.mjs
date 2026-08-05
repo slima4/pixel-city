@@ -40,6 +40,11 @@ export const BAKED_BUILDINGS = [
     label: 'streetlamp',
   },
   { assetId: 'prototype.person.v1', atlasId: 'prototype.pixelart.person.v1', label: 'person' },
+  {
+    assetId: 'prototype.shophouse.v1',
+    atlasId: 'prototype.pixelart.shophouse.v1',
+    label: 'shophouse',
+  },
 ];
 
 export async function loadBakedManifest(assetId) {

@@ -76,8 +76,14 @@ const requestedFixtureName = searchParameters.get('fixture');
 // The pixel-art district is authored content: it loads from the world like any
 // other chunk, so the only thing set up for it here is the camera and the light
 // rig. `?scene=debug` alone opens it, because that is the scene worth looking at.
+// The scale district is the same kind of scene as the lighting one — authored
+// content loaded from the world — so it takes the same path and differs only in
+// where the camera starts.
+const scaleScene = searchParameters.get('scene') === 'scale';
 const districtScene =
-  requestedFixtureName === 'pixelart' || (debugScene && requestedFixtureName === null);
+  scaleScene ||
+  requestedFixtureName === 'pixelart' ||
+  (debugScene && requestedFixtureName === null);
 const fixtureName = districtScene ? undefined : requestedFixtureName;
 const fixtureMode =
   fixtureName === 'dense' || fixtureName === 'occlusion' || fixtureName === 'lighting';
@@ -90,8 +96,12 @@ const lightingTime: LightingFixtureTime =
   requestedLightingTime === 'day' || requestedLightingTime === 'sunset'
     ? requestedLightingTime
     : 'night';
-/** The district's foreground pair, in chunk 2,2 of the prototype world. */
-const districtCenter = { x: 71, y: 75, z: 0 };
+/**
+ * Where each authored scene opens: the lighting district's foreground pair in
+ * chunk 2,2, or the scale district's frontage in chunk 3,2 — centred on the
+ * true-scale shophouse, with the scale-model buildings to its east.
+ */
+const districtCenter = scaleScene ? { x: 106, y: 70, z: 0 } : { x: 71, y: 75, z: 0 };
 type SunMode = 'east' | 'west' | 'night';
 const requestedSunMode = searchParameters.get('sun');
 const initialSunMode: SunMode =

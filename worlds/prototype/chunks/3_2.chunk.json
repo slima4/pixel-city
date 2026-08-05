@@ -1,0 +1,6393 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pixme.prototype",
+  "chunk": {
+    "x": 3,
+    "y": 2
+  },
+  "placements": [
+    {
+      "id": "scale.ground.98.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.64",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.65",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.66",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.67",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.68",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.69",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.70",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.71",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.72",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 98,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 99,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 100,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 101,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 102,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 103,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 104,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 105,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 106,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 107,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 108,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 109,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 110,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 111,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 112,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 113,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 114,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 115,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 116,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 117,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 118,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 119,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 120,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 121,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 122,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.73",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 123,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 98,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 99,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 100,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 101,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 102,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 103,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 104,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 105,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 106,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 107,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 108,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 109,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 110,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 111,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 112,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 113,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 114,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 115,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 116,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 117,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 118,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 119,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 120,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 121,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 122,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.74",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 123,
+        "y": 74,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 98,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 99,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 100,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 101,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 102,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 103,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 104,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 105,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 106,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 107,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 108,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 109,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 110,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 111,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 112,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 113,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 114,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 115,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 116,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 117,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 118,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 119,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 120,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 121,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 122,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.75",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 123,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 98,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 99,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 100,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 101,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 102,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 103,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 104,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 105,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 106,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 107,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 108,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 109,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 110,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 111,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 112,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 113,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 114,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 115,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 116,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 117,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 118,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 119,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 120,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 121,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 122,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.76",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 123,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 98,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 99,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 100,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 101,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 102,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 103,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 104,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 105,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 106,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 107,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 108,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 109,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 110,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 111,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 112,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 113,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 114,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 115,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 116,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 117,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 118,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 119,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 120,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 121,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 122,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.77",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 123,
+        "y": 77,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 98,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 99,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 100,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 101,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 102,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 103,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 104,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 105,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 106,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 107,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 108,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 109,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 110,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 111,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 112,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 113,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 114,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 115,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 116,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 117,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 118,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 119,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 120,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 121,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 122,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.78",
+      "assetId": "prototype.road.v1",
+      "position": {
+        "x": 123,
+        "y": 78,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.79",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.80",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 80,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.81",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.82",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.83",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.84",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.85",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.86",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.98.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 98,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.99.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 99,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.100.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 100,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.101.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 101,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.102.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 102,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.103.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 103,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.104.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 104,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.105.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 105,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.106.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 106,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.107.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 107,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.108.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 108,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.109.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 109,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.110.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 110,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.111.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 111,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.112.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 112,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.113.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 113,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.114.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 114,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.115.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 115,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.116.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 116,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.117.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 117,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.118.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 118,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.119.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 119,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.120.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 120,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.121.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 121,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.122.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 122,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.ground.123.87",
+      "assetId": "prototype.pavement.v1",
+      "position": {
+        "x": 123,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne"
+    },
+    {
+      "id": "scale.shophouse",
+      "assetId": "prototype.shophouse.v1",
+      "position": {
+        "x": 100,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    },
+    {
+      "id": "scale.person.shophouse",
+      "assetId": "prototype.person.v1",
+      "position": {
+        "x": 107,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "se",
+      "tags": ["scale-scene", "scale-reference"]
+    },
+    {
+      "id": "scale.corner-store",
+      "assetId": "prototype.corner-store.v1",
+      "position": {
+        "x": 111,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    },
+    {
+      "id": "scale.person.corner-store",
+      "assetId": "prototype.person.v1",
+      "position": {
+        "x": 113,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "se",
+      "tags": ["scale-scene", "scale-reference"]
+    },
+    {
+      "id": "scale.apartment-tower",
+      "assetId": "prototype.apartment-tower.v1",
+      "position": {
+        "x": 116,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    },
+    {
+      "id": "scale.person.apartment-tower",
+      "assetId": "prototype.person.v1",
+      "position": {
+        "x": 118,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "se",
+      "tags": ["scale-scene", "scale-reference"]
+    },
+    {
+      "id": "scale.awning-shop",
+      "assetId": "prototype.awning-shop.v1",
+      "position": {
+        "x": 121,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    },
+    {
+      "id": "scale.person.awning-shop",
+      "assetId": "prototype.person.v1",
+      "position": {
+        "x": 123,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "se",
+      "tags": ["scale-scene", "scale-reference"]
+    },
+    {
+      "id": "scale.streetlamp.0",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 99,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    },
+    {
+      "id": "scale.streetlamp.1",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 103,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    },
+    {
+      "id": "scale.streetlamp.2",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 110,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    },
+    {
+      "id": "scale.streetlamp.3",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 115,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    },
+    {
+      "id": "scale.streetlamp.4",
+      "assetId": "prototype.streetlamp.v1",
+      "position": {
+        "x": 120,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene"]
+    }
+  ]
+}
