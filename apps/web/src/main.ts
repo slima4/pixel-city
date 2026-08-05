@@ -59,6 +59,99 @@ function normalizeError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
+/**
+ * Which panels and rails are folded is a working posture, not scene state: a
+ * reload while chasing one bug should not hand back the panel that was in the
+ * way. Storage is best-effort — a private window that refuses it just opens
+ * every panel, which is the default anyway.
+ */
+const LAYOUT_STORAGE_KEY = 'pixel-city.debug-layout';
+
+function readStoredLayout(): Record<string, boolean> {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(LAYOUT_STORAGE_KEY) ?? '{}');
+    if (stored === null || typeof stored !== 'object') {
+      return {};
+    }
+    return Object.fromEntries(
+      Object.entries(stored as Record<string, unknown>).filter(
+        (entry): entry is [string, boolean] => typeof entry[1] === 'boolean',
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredLayout(layout: Readonly<Record<string, boolean>>): void {
+  try {
+    window.localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
+  } catch {
+    // A full or blocked store costs the memory of the fold, nothing more.
+  }
+}
+
+function setUpCollapsibleLayout(): void {
+  const layout = readStoredLayout();
+  const remember = (key: string, open: boolean): void => {
+    layout[key] = open;
+    writeStoredLayout(layout);
+  };
+
+  for (const panel of document.querySelectorAll<HTMLDetailsElement>('[data-collapsible]')) {
+    const key = panel.dataset.collapsible;
+    if (key === undefined) {
+      continue;
+    }
+    const stored = layout[key];
+    if (stored !== undefined) {
+      panel.open = stored;
+    }
+    panel.addEventListener('toggle', () => remember(key, panel.open));
+  }
+
+  const railToggles = new Map<string, HTMLButtonElement>();
+  for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-rail-toggle]')) {
+    const side = toggle.dataset.railToggle;
+    const rail = document.querySelector<HTMLElement>(`[data-rail="${side}"]`);
+    if (side === undefined || rail === null) {
+      continue;
+    }
+    const key = `rail.${side}`;
+    const applyRail = (expanded: boolean): void => {
+      rail.dataset.collapsed = expanded ? 'false' : 'true';
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.title = expanded ? `Collapse the ${side} panels` : `Expand the ${side} panels`;
+    };
+    applyRail(layout[key] ?? true);
+    toggle.addEventListener('click', () => {
+      const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+      applyRail(expanded);
+      remember(key, expanded);
+    });
+    railToggles.set(side, toggle);
+  }
+
+  window.addEventListener('keydown', (event) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      (target instanceof HTMLElement && target.isContentEditable)
+    ) {
+      return;
+    }
+    const side = event.key === '[' ? 'left' : event.key === ']' ? 'right' : undefined;
+    const toggle = side === undefined ? undefined : railToggles.get(side);
+    if (toggle === undefined) {
+      return;
+    }
+    toggle.click();
+    event.preventDefault();
+  });
+}
+
 const viewportElement = requireElement<HTMLElement>('#city-viewport');
 const status = requireElement<HTMLElement>('#renderer-status');
 const selectionStatus = requireElement<HTMLElement>('#selection-status');
@@ -534,9 +627,11 @@ function updateDebugScene(): void {
     'camera',
     `x ${camera.target.x.toFixed(2)} · y ${camera.target.y.toFixed(2)} · z ${camera.target.z.toFixed(2)} · ${camera.zoom}×`,
   );
+  // The drawn area, not the window: the rails take their width out of the
+  // canvas, so the two stopped being the same number.
   setDebugValue(
     'viewport',
-    `${window.innerWidth}×${window.innerHeight} · DPR ${window.devicePixelRatio.toFixed(2)}`,
+    `${viewportElement.clientWidth}×${viewportElement.clientHeight} · DPR ${window.devicePixelRatio.toFixed(2)}`,
   );
   setDebugValue('chunks', chunkState);
   setDebugValue('placements', `${renderStats.sourcePlacements.toLocaleString()} source`);
@@ -563,6 +658,15 @@ function updateStatus(worldX = camera.target.x, worldY = camera.target.y): void 
   updateDebugScene();
   updateDebugLight();
   refreshInspector();
+  // Every count in the long status line is already a row in the debug scene
+  // table, so the header drops to the camera reading the table does not carry.
+  if (!debugScenePanel.hidden) {
+    const failures =
+      chunkSnapshot.failures.length > 0 ? ` · ${chunkSnapshot.failures.length} chunk failed` : '';
+    const assetFailure = assetLoadFailure === undefined ? '' : ' · asset metadata failed';
+    status.textContent = `x ${worldX.toFixed(2)} · y ${worldY.toFixed(2)} · zoom ${camera.zoom}× · ${renderStats.redrawDurationMs.toFixed(1)} ms${failures}${assetFailure}`;
+    return;
+  }
   if (denseObjectCount !== undefined) {
     const textureKiB = renderStats.estimatedTextureBytes / 1024;
     const lightingStatus =
@@ -698,7 +802,10 @@ try {
       renderInspector();
     }
   };
-  inspectorClose.addEventListener('click', () => {
+  inspectorClose.addEventListener('click', (event) => {
+    // The close button lives in the panel's summary, where a click would
+    // otherwise fold the panel on its way to closing it.
+    event.preventDefault();
     inspectedPlacementId = undefined;
     renderer.setSelectedPlacement(undefined);
     selectionStatus.textContent = 'Nothing selected';
@@ -965,6 +1072,10 @@ try {
         };
   debugScenePanel.hidden = !debugScene;
   debugLightPanel.hidden = !lightPanelActive;
+  setUpCollapsibleLayout();
+  if (debugScene) {
+    document.body.dataset.debugScene = 'true';
+  }
   if (lightPanelActive) {
     document.body.dataset.lightPanel = 'true';
     updateCycleOutputs();
@@ -1425,6 +1536,7 @@ try {
   updateStatus();
 
   if (benchmarkRequested) {
+    document.body.dataset.benchmark = 'true';
     benchmarkStatus.hidden = false;
     benchmarkStatus.textContent =
       fixtureName === 'lighting'

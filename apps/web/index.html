@@ -18,31 +18,37 @@
         </div>
         <p id="renderer-status" class="status">Starting renderer…</p>
       </header>
-      <section
-        id="city-viewport"
-        class="city-viewport"
-        aria-label="Pixel City coordinate prototype"
-        aria-describedby="viewport-help"
-      ></section>
-      <nav class="viewport-controls" aria-label="Camera controls">
-        <button type="button" data-camera-action="up" aria-label="Pan up">↑</button>
-        <button type="button" data-camera-action="left" aria-label="Pan left">←</button>
-        <button type="button" data-camera-action="down" aria-label="Pan down">↓</button>
-        <button type="button" data-camera-action="right" aria-label="Pan right">→</button>
-        <button type="button" data-camera-action="zoom-out" aria-label="Zoom out">−</button>
-        <button type="button" data-camera-action="zoom-in" aria-label="Zoom in">+</button>
-      </nav>
-      <p id="viewport-help" class="viewport-help">
-        Click an object to inspect it. Drag to pan and use the mouse wheel to zoom. Keyboard users
-        can use the camera controls.
-      </p>
-      <p id="selection-status" class="selection-status" role="status">Nothing selected</p>
-      <aside id="debug-scene-panel" class="debug-scene-panel" aria-label="Debug scene diagnostics" hidden>
-        <header>
+      <div class="workspace">
+      <aside id="rail-left" class="rail rail-left" data-rail="left" aria-label="Scene panels">
+        <button type="button" class="rail-toggle" data-rail-toggle="left" aria-controls="rail-left" aria-expanded="true">
+          <span class="rail-toggle-glyph" aria-hidden="true">«</span>
+          <span class="rail-toggle-label">Scene</span>
+        </button>
+      <details id="debug-scene-panel" class="panel debug-scene-panel" data-collapsible="scene" aria-label="Debug scene diagnostics" open hidden>
+        <summary>
           <strong>Debug scene</strong>
           <span id="debug-scene-status">loading</span>
-        </header>
-        <p class="debug-scene-hint">Move the pointer to move the warm key light. Hotkeys: G grid · C chunks · L lighting · V vectors · P day cycle · H light follow · R reset.</p>
+        </summary>
+        <p class="debug-scene-hint">Move the pointer to move the warm key light. Click a placement to inspect it.</p>
+        <details class="keymap">
+          <summary>Keyboard</summary>
+          <ul>
+            <li><kbd>G</kbd> grid</li>
+            <li><kbd>C</kbd> chunks</li>
+            <li><kbd>A</kbd> anchors</li>
+            <li><kbd>F</kbd> footprints</li>
+            <li><kbd>B</kbd> bounds</li>
+            <li><kbd>S</kbd> sort order</li>
+            <li><kbd>L</kbd> lighting</li>
+            <li><kbd>V</kbd> shadow vectors</li>
+            <li><kbd>O</kbd> occluders</li>
+            <li><kbd>E</kbd> <kbd>W</kbd> <kbd>N</kbd> sun</li>
+            <li><kbd>P</kbd> day cycle</li>
+            <li><kbd>H</kbd> pointer light</li>
+            <li><kbd>R</kbd> reset camera</li>
+            <li><kbd>[</kbd> <kbd>]</kbd> fold rails</li>
+          </ul>
+        </details>
         <dl>
           <div><dt>Scene</dt><dd data-debug-value="scene">—</dd></div>
           <div><dt>World</dt><dd data-debug-value="world">—</dd></div>
@@ -58,78 +64,9 @@
           <div><dt>Overlays</dt><dd data-debug-value="overlays">—</dd></div>
           <div><dt>Selection</dt><dd data-debug-value="selection">—</dd></div>
         </dl>
-      </aside>
-      <aside id="debug-light-panel" class="debug-light-panel" aria-label="Lighting debug controls" hidden>
-        <header>
-          <strong>Debug light</strong>
-          <span id="debug-light-status">idle</span>
-        </header>
-        <p class="debug-scene-hint">Sun presets: E east · W west · N night. P plays the day cycle · H toggles cursor follow · V shadow vectors.</p>
-        <fieldset class="light-controls">
-          <legend>Day cycle</legend>
-          <div class="light-presets">
-            <button type="button" id="cycle-toggle">Play</button>
-          </div>
-          <label class="light-row"><span>Time</span><input type="range" min="0" max="24" step="0.1" data-cycle-time /><output data-cycle-clock>—</output></label>
-          <label class="light-row"><span>Day length</span><input type="range" min="10" max="300" step="10" data-cycle-day-seconds /><output data-cycle-speed>—</output></label>
-        </fieldset>
-        <fieldset class="light-controls">
-          <legend>Sun</legend>
-          <div class="light-presets">
-            <button type="button" data-sun-position="east">East</button>
-            <button type="button" data-sun-position="west">West</button>
-            <button type="button" data-sun-position="night">Night</button>
-          </div>
-          <label class="light-toggle"><input type="checkbox" data-light-setting="sun.enabled" /> Sun enabled</label>
-          <label class="light-row"><span>Azimuth</span><input type="range" min="0" max="360" step="1" data-light-setting="sun.azimuthDegrees" /><output data-light-output="sun.azimuthDegrees">—</output></label>
-          <label class="light-row"><span>Altitude</span><input type="range" min="5" max="85" step="1" data-light-setting="sun.elevationDegrees" /><output data-light-output="sun.elevationDegrees">—</output></label>
-          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="sun.intensity" /><output data-light-output="sun.intensity">—</output></label>
-          <label class="light-row"><span>Color</span><input type="color" data-light-setting="sun.color" /></label>
-          <label class="light-toggle"><input type="checkbox" data-light-setting="sun.castsShadows" /> Casts shadows</label>
-        </fieldset>
-        <fieldset class="light-controls">
-          <legend>Cursor light</legend>
-          <label class="light-toggle"><input type="checkbox" data-light-setting="cursor.follow" /> Follow pointer</label>
-          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="cursor.intensity" /><output data-light-output="cursor.intensity">—</output></label>
-          <label class="light-row"><span>Radius</span><input type="range" min="1" max="16" step="0.5" data-light-setting="cursor.radiusCells" /><output data-light-output="cursor.radiusCells">—</output></label>
-          <label class="light-row"><span>Height</span><input type="range" min="0" max="10" step="0.5" data-light-setting="cursor.heightCells" /><output data-light-output="cursor.heightCells">—</output></label>
-          <label class="light-row"><span>Color</span><input type="color" data-light-setting="cursor.color" /></label>
-          <label class="light-toggle"><input type="checkbox" data-light-setting="cursor.castsShadows" /> Casts shadows</label>
-        </fieldset>
-        <fieldset class="light-controls">
-          <legend>Ambient</legend>
-          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="ambient.intensity" /><output data-light-output="ambient.intensity">—</output></label>
-          <label class="light-row"><span>Color</span><input type="color" data-light-setting="ambient.color" /></label>
-          <label class="light-row"><span>Bands</span><input type="range" min="2" max="12" step="1" data-light-setting="quantizationBands" /><output data-light-output="quantizationBands">—</output></label>
-        </fieldset>
-        <fieldset class="light-controls">
-          <legend>Shadows</legend>
-          <label class="light-row"><span>Shader</span><select data-shadow-shader></select></label>
-          <label class="light-row"><span>Detail</span><input type="range" min="0" max="4" step="1" data-light-setting="shadow.detail" /><output data-light-output="shadow.detail">—</output></label>
-          <label class="light-row"><span>Softness</span><input type="range" min="0" max="0.5" step="0.02" data-light-setting="shadow.softness" /><output data-light-output="shadow.softness">—</output></label>
-        </fieldset>
-        <fieldset class="light-controls">
-          <legend>Debug</legend>
-          <label class="light-toggle"><input type="checkbox" data-debug-overlay="lightVectors" /> Shadow vectors</label>
-        </fieldset>
-        <dl>
-          <div><dt>Sun</dt><dd data-light-value="sun">—</dd></div>
-          <div><dt>Cursor</dt><dd data-light-value="cursor">—</dd></div>
-          <div><dt>Lights</dt><dd data-light-value="lights">—</dd></div>
-          <div><dt>Shadows</dt><dd data-light-value="shadows">—</dd></div>
-          <div><dt>Field</dt><dd data-light-value="field">—</dd></div>
-          <div><dt>Shader</dt><dd data-light-value="shader">—</dd></div>
-        </dl>
-      </aside>
-      <aside id="inspector-panel" class="inspector-panel" aria-label="Placement inspector" hidden>
-        <header>
-          <strong>Inspector</strong>
-          <button type="button" id="inspector-close" aria-label="Close inspector">×</button>
-        </header>
-        <div id="inspector-body"></div>
-      </aside>
-      <details class="debug-panel">
-        <summary>Debug overlays</summary>
+      </details>
+      <details class="panel debug-panel" data-collapsible="overlays">
+        <summary><strong>Debug overlays</strong></summary>
         <fieldset>
           <legend>Renderer diagnostics</legend>
           <label><input type="checkbox" data-debug-overlay="coordinates" checked /> Grid</label>
@@ -142,7 +79,104 @@
           <label><input type="checkbox" data-debug-overlay="occluders" /> Occluders</label>
         </fieldset>
       </details>
-      <p id="benchmark-status" class="benchmark-status" role="status" hidden></p>
+      <details id="inspector-panel" class="panel inspector-panel" data-collapsible="inspector" aria-label="Placement inspector" open hidden>
+        <summary>
+          <strong>Inspector</strong>
+          <button type="button" id="inspector-close" aria-label="Close inspector">×</button>
+        </summary>
+        <div id="inspector-body"></div>
+      </details>
+      </aside>
+      <section
+        id="city-viewport"
+        class="city-viewport"
+        aria-label="Pixel City coordinate prototype"
+        aria-describedby="viewport-help"
+      ></section>
+      <aside id="rail-right" class="rail rail-right" data-rail="right" aria-label="Lighting panels">
+        <button type="button" class="rail-toggle" data-rail-toggle="right" aria-controls="rail-right" aria-expanded="true">
+          <span class="rail-toggle-glyph" aria-hidden="true">»</span>
+          <span class="rail-toggle-label">Light</span>
+        </button>
+      <details id="debug-light-panel" class="panel debug-light-panel" data-collapsible="light" aria-label="Lighting debug controls" open hidden>
+        <summary>
+          <strong>Debug light</strong>
+          <span id="debug-light-status">idle</span>
+        </summary>
+        <details class="light-controls" data-collapsible="light.cycle" open>
+          <summary>Day cycle</summary>
+          <div class="light-presets">
+            <button type="button" id="cycle-toggle">Play</button>
+          </div>
+          <label class="light-row"><span>Time</span><input type="range" min="0" max="24" step="0.1" data-cycle-time /><output data-cycle-clock>—</output></label>
+          <label class="light-row"><span>Day length</span><input type="range" min="10" max="300" step="10" data-cycle-day-seconds /><output data-cycle-speed>—</output></label>
+        </details>
+        <details class="light-controls" data-collapsible="light.sun" open>
+          <summary>Sun</summary>
+          <div class="light-presets">
+            <button type="button" data-sun-position="east">East</button>
+            <button type="button" data-sun-position="west">West</button>
+            <button type="button" data-sun-position="night">Night</button>
+          </div>
+          <label class="light-toggle"><input type="checkbox" data-light-setting="sun.enabled" /> Sun enabled</label>
+          <label class="light-row"><span>Azimuth</span><input type="range" min="0" max="360" step="1" data-light-setting="sun.azimuthDegrees" /><output data-light-output="sun.azimuthDegrees">—</output></label>
+          <label class="light-row"><span>Altitude</span><input type="range" min="5" max="85" step="1" data-light-setting="sun.elevationDegrees" /><output data-light-output="sun.elevationDegrees">—</output></label>
+          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="sun.intensity" /><output data-light-output="sun.intensity">—</output></label>
+          <label class="light-row"><span>Color</span><input type="color" data-light-setting="sun.color" /></label>
+          <label class="light-toggle"><input type="checkbox" data-light-setting="sun.castsShadows" /> Casts shadows</label>
+        </details>
+        <details class="light-controls" data-collapsible="light.cursor" open>
+          <summary>Cursor light</summary>
+          <label class="light-toggle"><input type="checkbox" data-light-setting="cursor.follow" /> Follow pointer</label>
+          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="cursor.intensity" /><output data-light-output="cursor.intensity">—</output></label>
+          <label class="light-row"><span>Radius</span><input type="range" min="1" max="16" step="0.5" data-light-setting="cursor.radiusCells" /><output data-light-output="cursor.radiusCells">—</output></label>
+          <label class="light-row"><span>Height</span><input type="range" min="0" max="10" step="0.5" data-light-setting="cursor.heightCells" /><output data-light-output="cursor.heightCells">—</output></label>
+          <label class="light-row"><span>Color</span><input type="color" data-light-setting="cursor.color" /></label>
+          <label class="light-toggle"><input type="checkbox" data-light-setting="cursor.castsShadows" /> Casts shadows</label>
+        </details>
+        <details class="light-controls" data-collapsible="light.ambient" open>
+          <summary>Ambient</summary>
+          <label class="light-row"><span>Intensity</span><input type="range" min="0" max="1" step="0.02" data-light-setting="ambient.intensity" /><output data-light-output="ambient.intensity">—</output></label>
+          <label class="light-row"><span>Color</span><input type="color" data-light-setting="ambient.color" /></label>
+          <label class="light-row"><span>Bands</span><input type="range" min="2" max="12" step="1" data-light-setting="quantizationBands" /><output data-light-output="quantizationBands">—</output></label>
+        </details>
+        <details class="light-controls" data-collapsible="light.shadows" open>
+          <summary>Shadows</summary>
+          <label class="light-row"><span>Shader</span><select data-shadow-shader></select></label>
+          <label class="light-row"><span>Detail</span><input type="range" min="0" max="4" step="1" data-light-setting="shadow.detail" /><output data-light-output="shadow.detail">—</output></label>
+          <label class="light-row"><span>Softness</span><input type="range" min="0" max="0.5" step="0.02" data-light-setting="shadow.softness" /><output data-light-output="shadow.softness">—</output></label>
+        </details>
+        <details class="light-controls" data-collapsible="light.debug" open>
+          <summary>Debug</summary>
+          <label class="light-toggle"><input type="checkbox" data-debug-overlay="lightVectors" /> Shadow vectors</label>
+        </details>
+        <dl>
+          <div><dt>Sun</dt><dd data-light-value="sun">—</dd></div>
+          <div><dt>Cursor</dt><dd data-light-value="cursor">—</dd></div>
+          <div><dt>Lights</dt><dd data-light-value="lights">—</dd></div>
+          <div><dt>Shadows</dt><dd data-light-value="shadows">—</dd></div>
+          <div><dt>Field</dt><dd data-light-value="field">—</dd></div>
+          <div><dt>Shader</dt><dd data-light-value="shader">—</dd></div>
+        </dl>
+      </details>
+      </aside>
+      </div>
+      <footer class="app-footer">
+        <nav class="viewport-controls" aria-label="Camera controls">
+          <button type="button" data-camera-action="left" aria-label="Pan left">←</button>
+          <button type="button" data-camera-action="up" aria-label="Pan up">↑</button>
+          <button type="button" data-camera-action="down" aria-label="Pan down">↓</button>
+          <button type="button" data-camera-action="right" aria-label="Pan right">→</button>
+          <button type="button" data-camera-action="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" data-camera-action="zoom-in" aria-label="Zoom in">+</button>
+        </nav>
+        <p id="viewport-help" class="viewport-help">
+          Click an object to inspect it. Drag to pan and use the mouse wheel to zoom. Keyboard users
+          can use the camera controls.
+        </p>
+        <p id="selection-status" class="selection-status" role="status">Nothing selected</p>
+        <p id="benchmark-status" class="benchmark-status" role="status" hidden></p>
+      </footer>
       <noscript>Pixel City requires JavaScript to render the interactive city.</noscript>
     </main>
     <script type="module" src="/src/main.ts"></script>

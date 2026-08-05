@@ -1,4 +1,6 @@
 :root {
+  /* Width of a rail's panels, and so of the rail itself. */
+  --rail-width: 19rem;
   color: #edf5f2;
   background: #0a1116;
   font-family:
@@ -23,10 +25,154 @@ body {
   min-height: 100vh;
 }
 
+/**
+ * Header, workspace, footer — and inside the workspace, a rail on each side of
+ * the viewport. Every panel used to be `position: fixed` over the canvas, which
+ * meant the scene under review was the one thing nothing could be read against:
+ * the panels covered the buildings and each other, and the z-index order decided
+ * which control you could still reach. Docked rails take their width out of the
+ * canvas instead of out of the view.
+ */
 .app-shell {
   display: grid;
-  grid-template-rows: auto 1fr;
-  min-height: 100vh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+/**
+ * Left rail: what is on screen — scene counters, overlay switches, and the
+ * inspector for whatever is selected. Right rail: the light rig. Selection is
+ * scene data, so it reads under the scene handle, not under the light one.
+ */
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.6rem;
+  background: #0b1319;
+}
+
+/**
+ * Panels stacked in one rail are each taller than it. Scrolling the rail would
+ * hide one to read another, so every panel shrinks to its share and scrolls
+ * inside itself.
+ */
+.rail > .panel {
+  flex: 0 1 auto;
+  width: min(var(--rail-width), calc(100vw - 2rem));
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid #263a44;
+  border-radius: 0.3rem;
+  color: #d4e5e1;
+  background: #0d161c;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A folded panel is one title row; it has no share to give up. */
+.rail > .panel:not([open]) {
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+.rail-left {
+  --rail-width: 21rem;
+
+  border-right: 1px solid #1d2c34;
+}
+
+.rail-right {
+  border-left: 1px solid #1d2c34;
+}
+
+/* A rail whose panels are all hidden gives its width back to the viewport. */
+.rail:not(:has(> .panel:not([hidden]))) {
+  display: none;
+}
+
+.rail-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid #2b3d47;
+  border-radius: 0.2rem;
+  color: #7f9491;
+  background: #101c23;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rail-toggle-glyph {
+  display: inline-block;
+}
+
+.rail-toggle:hover,
+.rail-toggle:focus-visible {
+  border-color: #51d6c2;
+  color: #d4e5e1;
+}
+
+.rail-right .rail-toggle {
+  align-self: flex-end;
+}
+
+/* The arrow points the way the rail will move. */
+.rail-toggle[aria-expanded="false"] .rail-toggle-glyph {
+  transform: scaleX(-1);
+}
+
+/**
+ * Collapsed, a rail keeps only its handle — a strip the width of the arrow, so
+ * the scene can be looked at full-width without losing the way back.
+ */
+.rail[data-collapsed="true"] {
+  padding: 0.6rem 0.25rem;
+}
+
+.rail[data-collapsed="true"] > .panel {
+  display: none;
+}
+
+.rail[data-collapsed="true"] .rail-toggle {
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.4rem 0.15rem;
+}
+
+.rail[data-collapsed="true"] .rail-toggle-label {
+  writing-mode: vertical-rl;
+}
+
+/**
+ * A benchmark measures the cost of drawing a canvas of a given size, so the
+ * rails stand down for the run: the numbers stay comparable with every reading
+ * taken before the panels were docked.
+ */
+body[data-benchmark="true"] .rail {
+  display: none;
+}
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid #263740;
+  background: #0e171d;
 }
 
 .app-header {
@@ -82,66 +228,80 @@ h1 {
 }
 
 .viewport-help {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 2;
-  max-width: min(26rem, calc(100vw - 2rem));
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid #334a55;
-  border-radius: 0.25rem;
-  color: #a9bbb8;
-  background: rgb(10 17 22 / 88%);
-  font-size: 0.75rem;
+  color: #7f9491;
+  font-size: 0.72rem;
 }
 
 .selection-status {
-  position: fixed;
-  top: 4.8rem;
-  left: 1rem;
-  z-index: 2;
-  max-width: min(32rem, calc(100vw - 2rem));
+  flex: 0 1 auto;
   margin: 0;
-  padding: 0.45rem 0.65rem;
-  border: 1px solid #6b5930;
-  border-radius: 0.25rem;
   color: #f6d98d;
-  background: rgb(10 17 22 / 88%);
-  font-size: 0.75rem;
-}
-
-.debug-scene-panel {
-  position: fixed;
-  top: 4.8rem;
-  left: 1rem;
-  z-index: 4;
-  width: min(24rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 6.5rem);
-  overflow: auto;
-  border: 1px solid #51d6c2;
-  border-radius: 0.3rem;
-  color: #d4e5e1;
-  background: rgb(8 15 20 / 94%);
-  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 25%);
   font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
 }
 
-.debug-scene-panel header,
-.debug-light-panel header {
+/**
+ * The debug scene panel carries a Selection row of its own, so the footer pill
+ * would just repeat it a second time.
+ */
+body[data-debug-scene="true"] .selection-status {
+  display: none;
+}
+
+/* Unless that row is folded away, leaving the footer the only place to read it. */
+body:has(.rail-left[data-collapsed="true"]) .selection-status,
+body:has(#debug-scene-panel:not([open])) .selection-status {
+  display: block;
+}
+
+/**
+ * Every panel is a `<details>`: its title bar is the summary, so a panel that
+ * is in the way folds to a single row without leaving the rail.
+ */
+.panel > summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 1rem;
   padding: 0.55rem 0.7rem;
-  border-bottom: 1px solid #2c5557;
+  border-bottom: 1px solid #263a44;
   color: #f6d98d;
+  background: #0d161c;
+  cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  list-style: none;
 }
 
-.debug-scene-panel header span,
-.debug-light-panel header span {
+.panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A folded panel is a title bar on its own, so it loses the divider. */
+.panel:not([open]) > summary {
+  border-bottom: 0;
+}
+
+/* Own marker: the native triangle sits outside the sticky row's padding. */
+.panel > summary strong::before,
+.light-controls > summary::before {
+  display: inline-block;
+  width: 0.9rem;
+  color: #5f7a80;
+  content: "▾";
+}
+
+.panel:not([open]) > summary strong::before,
+.light-controls:not([open]) > summary::before {
+  content: "▸";
+}
+
+.panel > summary span {
   color: #8fa7a5;
   font-size: 0.62rem;
   letter-spacing: 0;
@@ -156,21 +316,39 @@ h1 {
   line-height: 1.35;
 }
 
-.debug-light-panel {
-  position: fixed;
-  top: 4.8rem;
-  right: 1rem;
-  z-index: 4;
-  width: min(19rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 6.5rem);
-  overflow: auto;
-  border: 1px solid #f6c453;
-  border-radius: 0.3rem;
-  color: #d4e5e1;
-  background: rgb(8 15 20 / 94%);
-  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 25%);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
+/**
+ * One keymap for the whole scene. It used to be two prose sentences in two
+ * panels, each listing a different half of the bindings.
+ */
+.keymap {
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid #213d43;
+  color: #8fa7a5;
+}
+
+.keymap summary {
+  cursor: pointer;
+}
+
+.keymap ul {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.25rem 0.6rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keymap kbd {
+  display: inline-block;
+  min-width: 1.1rem;
+  border: 1px solid #49636d;
+  border-radius: 0.15rem;
+  padding: 0 0.2rem;
+  color: #edf5f2;
+  background: #0e171d;
+  font: inherit;
+  text-align: center;
 }
 
 .light-controls {
@@ -183,12 +361,22 @@ h1 {
   border-bottom: 1px solid #213d43;
 }
 
-.light-controls legend {
+.light-controls > summary {
   padding: 0;
   color: #f6d98d;
+  cursor: pointer;
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  list-style: none;
+}
+
+.light-controls > summary::-webkit-details-marker {
+  display: none;
+}
+
+.light-controls:not([open]) {
+  padding-bottom: 0.35rem;
 }
 
 .light-presets {
@@ -208,13 +396,13 @@ h1 {
 
 .light-presets button:hover,
 .light-presets button:focus-visible {
-  border-color: #f6c453;
+  border-color: #51d6c2;
 }
 
 .light-row {
   display: grid;
   align-items: center;
-  grid-template-columns: 4.2rem 1fr 2.6rem;
+  grid-template-columns: 5rem 1fr 2.8rem;
   gap: 0.45rem;
   color: #8fa7a5;
 }
@@ -226,10 +414,10 @@ h1 {
   accent-color: #51d6c2;
 }
 
+/* A swatch, not a slider: full-width colour bars read as another track. */
 .light-row input[type="color"] {
-  grid-column: span 2;
-  width: 100%;
-  height: 1.4rem;
+  width: 2.6rem;
+  height: 1.2rem;
   padding: 0;
   border: 1px solid #49636d;
   border-radius: 0.15rem;
@@ -287,36 +475,7 @@ h1 {
   color: #edf5f2;
 }
 
-.inspector-panel {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 5;
-  width: min(23rem, calc(100vw - 2rem));
-  max-height: min(34rem, calc(100vh - 6.5rem));
-  overflow: auto;
-  border: 1px solid #b889d6;
-  border-radius: 0.3rem;
-  color: #d4e5e1;
-  background: rgb(8 15 20 / 94%);
-  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 25%);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.inspector-panel header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.55rem 0.7rem;
-  border-bottom: 1px solid #4a3c5c;
-  color: #d9c2ef;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.inspector-panel header button {
+.inspector-panel summary button {
   border: 1px solid #49636d;
   border-radius: 0.15rem;
   padding: 0 0.35rem;
@@ -327,9 +486,9 @@ h1 {
   line-height: 1.3;
 }
 
-.inspector-panel header button:hover,
-.inspector-panel header button:focus-visible {
-  border-color: #b889d6;
+.inspector-panel summary button:hover,
+.inspector-panel summary button:focus-visible {
+  border-color: #51d6c2;
 }
 
 .inspector-section {
@@ -343,7 +502,7 @@ h1 {
 
 .inspector-section h3 {
   margin: 0 0 0.35rem;
-  color: #d9c2ef;
+  color: #f6d98d;
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -389,21 +548,7 @@ h1 {
 }
 
 .debug-panel {
-  position: fixed;
-  top: 4.8rem;
-  right: 1rem;
-  z-index: 3;
-  width: 10rem;
-  border: 1px solid #334a55;
-  border-radius: 0.25rem;
   color: #a9bbb8;
-  background: rgb(10 17 22 / 92%);
-  font-size: 0.75rem;
-}
-
-.debug-panel summary {
-  padding: 0.5rem 0.65rem;
-  cursor: pointer;
 }
 
 .debug-panel fieldset {
@@ -430,28 +575,18 @@ h1 {
   gap: 0.35rem;
 }
 
-body[data-light-panel="true"] .debug-panel {
-  right: 21rem;
-}
-
 /**
- * Bottom centre, above every panel: a benchmark result is the one thing the
- * run exists to report, and the top-left corner it used to sit in is behind
- * the debug scene panel whenever the two are asked for together.
+ * A benchmark result is the one thing the run exists to report, so it sits at
+ * the end of the footer where nothing can be drawn over it.
  */
 .benchmark-status {
-  position: fixed;
-  bottom: 1rem;
-  left: 50%;
-  z-index: 5;
-  transform: translateX(-50%);
+  flex: 0 0 auto;
   margin: 0;
-  padding: 0.45rem 0.65rem;
+  padding: 0.2rem 0.5rem;
   border: 1px solid #49636d;
   border-radius: 0.25rem;
   color: #b9d8d2;
-  background: rgb(10 17 22 / 92%);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
 }
 
 .benchmark-status[data-result="pass"] {
@@ -465,23 +600,28 @@ body[data-light-panel="true"] .debug-panel {
   color: #f0a893;
 }
 
+/**
+ * Pan arrows read left-to-right as one cluster, with the zoom pair set apart:
+ * six buttons in a three-wide grid used to wrap into `↑ ← ↓ / → − +`, which is
+ * neither a d-pad nor a row.
+ */
 .viewport-controls {
-  position: fixed;
-  bottom: 1rem;
-  left: 1rem;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(3, 2.25rem);
-  gap: 0.3rem;
+  flex: 0 0 auto;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.viewport-controls button[data-camera-action="zoom-out"] {
+  margin-left: 0.6rem;
 }
 
 .viewport-controls button {
-  min-width: 2.25rem;
-  min-height: 2.25rem;
+  min-width: 1.9rem;
+  min-height: 1.9rem;
   border: 1px solid #49636d;
   border-radius: 0.2rem;
   color: #edf5f2;
-  background: rgb(14 23 29 / 92%);
+  background: #101c23;
   cursor: pointer;
   font: inherit;
 }

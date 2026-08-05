@@ -1826,5 +1826,15 @@ export async function createGrayboxRenderer(
   app.canvas.setAttribute('aria-hidden', 'true');
   host.append(app.canvas);
 
+  // Pixi's `resizeTo` only listens for window resizes, and the host is a grid
+  // cell between two panel rails: it changes size when a rail opens, with the
+  // window untouched. Without this the canvas keeps the width it was born with
+  // and the scene sits stretched under the rails.
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      app.resize();
+    }).observe(host);
+  }
+
   return new PixiGrayboxRenderer(app, initialCamera);
 }
