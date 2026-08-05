@@ -80,6 +80,11 @@ export function projectMasses(masses, anchor, blockCells) {
           box.baseSteps * ELEVATION_STEP_PIXELS,
         halfWidth: (spanCells * TILE_WIDTH) / 4,
         halfHeight: (spanCells * TILE_HEIGHT) / 4,
+        // Where the box's near corner sits relative to its centre column. A
+        // square box puts it dead centre and an oblong one does not: the plan
+        // shape is a parallelogram, and its lowest point slides sideways by
+        // half the difference between the box's two plan dimensions.
+        skew: ((box.widthCells - box.heightCells) * TILE_WIDTH) / 4,
       };
     })
     .sort((left, right) => {
@@ -109,18 +114,31 @@ export function sampleMasses(masses, x, y) {
   let sawColumn = false;
   let belowEveryGroundLine = true;
   for (const mass of masses) {
-    const offsetX = Math.abs(x - mass.centerX);
-    if (offsetX > mass.halfWidth) {
+    const offsetX = x - mass.centerX;
+    if (Math.abs(offsetX) > mass.halfWidth) {
       continue;
     }
     sawColumn = true;
-    const halfDepth = mass.halfHeight - offsetX * (TILE_HEIGHT / TILE_WIDTH);
+    // Depth is measured from the near corner, which the skew locates. Measuring
+    // it from the centre column instead treats every box as square in plan and
+    // slides its ground line by half the difference between its plan
+    // dimensions — 16 px for an 8 x 6 building, in opposite directions on the
+    // two walls.
+    const halfDepth = mass.halfHeight - Math.abs(offsetX - mass.skew) * (TILE_HEIGHT / TILE_WIDTH);
     const groundY = mass.centerY + halfDepth;
     const rooflineY = groundY - mass.box.heightSteps * ELEVATION_STEP_PIXELS;
+    // How tall the box's plan shape stands at this column. Twice the near depth
+    // only for a square box: the near and far corners sit on opposite sides of
+    // the centre, so an oblong box reaches further at columns between them than
+    // doubling one side would allow. Understating it clips the far edge of
+    // every top face — 32 px into an 8 x 6 roof.
+    const planSpan =
+      2 * mass.halfHeight -
+      (Math.abs(offsetX - mass.skew) + Math.abs(offsetX + mass.skew)) * (TILE_HEIGHT / TILE_WIDTH);
     if (y <= groundY) {
       belowEveryGroundLine = false;
     }
-    if (y > groundY || y < rooflineY - 2 * halfDepth) {
+    if (y > groundY || y < rooflineY - planSpan) {
       continue;
     }
     if (y >= rooflineY) {
@@ -131,7 +149,8 @@ export function sampleMasses(masses, x, y) {
       return {
         claim: steps <= 0 ? 'ground' : 'wall',
         steps,
-        face: steps <= 0 ? 0x00 : x >= mass.centerX ? 0x80 : 0xff,
+        // The two walls part at the near corner, not at the centre column.
+        face: steps <= 0 ? 0x00 : x >= mass.centerX + mass.skew ? 0x80 : 0xff,
       };
     }
     return { claim: 'top', steps: mass.box.baseSteps + mass.box.heightSteps, face: 0x00 };

@@ -108,7 +108,7 @@ Delivered:
 
 Known open at exit:
 
-- Both prototype sprites draw a roof parapet no mass describes: 197 px on the corner store, 280 px on the tower, ~1.7% and ~1.9% of their art, reading as street level to every light. Modelling it was attempted and reverted; the audit reports it rather than hiding it.
+- Both prototype sprites draw a roof parapet no mass describes: 197 px on the corner store, 260 px on the tower, ~1.7% and ~1.8% of their art, reading as street level to every light. Modelling it was attempted and reverted; the audit reports it rather than hiding it.
 - Painter's order for masses breaks when a large box has a smaller box standing inside it. Fine for every current asset; needs a per-pixel depth test before one does.
 - `heightFrame` and `emissiveFrame` atlas references are not validated the way `frame` is, so a typo fails at runtime.
 - Blender orthographic depth/normal passes remain unbuilt and ungated. The audit is the trigger: build them when an asset cannot reach budget with boxes.
