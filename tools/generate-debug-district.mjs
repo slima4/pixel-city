@@ -109,6 +109,24 @@ placements.push(
   },
 );
 
+// The scale reference, standing where the comparisons are worth making: beside
+// the smallest building, beside a lamp, and beside the tallest thing here. It
+// is the only asset in the district whose job is to be looked at rather than to
+// light or shadow something, so it goes on open pavement each time.
+for (const [index, spot] of [
+  { x: 73, y: 75, beside: 'corner store' },
+  { x: 76, y: 72, beside: 'streetlamp' },
+  { x: 81, y: 76, beside: 'setback block' },
+].entries()) {
+  placements.push({
+    id: `pixel-art.person.${index}`,
+    assetId: 'prototype.person.v1',
+    position: { x: spot.x, y: spot.y, z: 0 },
+    orientation: 'se',
+    tags: ['debug-scene', 'scale-reference'],
+  });
+}
+
 for (let row = 0; row < neighborhood.rows; row += 1) {
   for (let column = 0; column < neighborhood.columns; column += 1) {
     placements.push({

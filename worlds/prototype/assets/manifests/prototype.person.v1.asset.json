@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.person.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "actor",
+  "defaultLayer": "actor",
+  "frame": { "atlasId": "prototype.pixelart.person.v1", "regionId": "person" },
+  "heightFrame": { "atlasId": "prototype.pixelart.person.v1.height", "regionId": "person" },
+  "logicalSize": { "width": 64, "height": 80 },
+  "anchor": { "x": 32, "y": 72 },
+  "visualBounds": { "x": 23, "y": 16, "width": 19, "height": 57 },
+  "interactionBounds": { "x": 23, "y": 16, "width": 19, "height": 57 },
+  "footprint": [{ "x": 0, "y": 0, "occupancy": "decorative" }],
+  "orientations": ["se"],
+  "mirrorSafe": false,
+  "variants": [],
+  "lighting": {
+    "castsShadow": true,
+    "shadowHeightSteps": 4,
+    "shadowMasses": [
+      {
+        "minX": 0.3,
+        "minY": 0.3,
+        "widthCells": 0.4,
+        "heightCells": 0.4,
+        "baseSteps": 0,
+        "heightSteps": 3.5
+      }
+    ]
+  },
+  "tags": ["prototype", "pixel-art", "actor", "scale-reference"]
+}

@@ -39,6 +39,7 @@ export const BAKED_BUILDINGS = [
     atlasId: 'prototype.pixelart.streetlamp.v1',
     label: 'streetlamp',
   },
+  { assetId: 'prototype.person.v1', atlasId: 'prototype.pixelart.person.v1', label: 'person' },
 ];
 
 export async function loadBakedManifest(assetId) {

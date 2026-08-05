@@ -53,10 +53,10 @@ describe('prototype content runtime contracts', () => {
     );
 
     expect(chunks).toHaveLength(10);
-    // Seventeen placeholder markers, the two authored pixel-art buildings, and
-    // the debug district: 400 paving tiles under ten buildings and ten
-    // streetlamps.
-    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(441);
+    // Twenty-one placeholder markers across the nine graybox chunks, and the
+    // pixel-art district: 400 paving and road tiles under ten buildings, ten
+    // streetlamps, and three standing scale references.
+    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(444);
   });
 
   it('resolves and caches only requested asset bundles', async () => {

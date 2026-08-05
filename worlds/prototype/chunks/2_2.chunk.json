@@ -4161,6 +4161,39 @@
       "tags": ["debug-scene"]
     },
     {
+      "id": "pixel-art.person.0",
+      "assetId": "prototype.person.v1",
+      "position": {
+        "x": 73,
+        "y": 75,
+        "z": 0
+      },
+      "orientation": "se",
+      "tags": ["debug-scene", "scale-reference"]
+    },
+    {
+      "id": "pixel-art.person.1",
+      "assetId": "prototype.person.v1",
+      "position": {
+        "x": 76,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "se",
+      "tags": ["debug-scene", "scale-reference"]
+    },
+    {
+      "id": "pixel-art.person.2",
+      "assetId": "prototype.person.v1",
+      "position": {
+        "x": 81,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "se",
+      "tags": ["debug-scene", "scale-reference"]
+    },
+    {
       "id": "pixel-art.neighborhood.0.0",
       "assetId": "prototype.apartment-tower.v1",
       "position": {

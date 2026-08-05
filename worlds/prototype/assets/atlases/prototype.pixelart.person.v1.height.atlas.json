@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.person.v1.height",
+  "image": "prototype.pixelart.person.v1.height.png",
+  "size": {
+    "width": 64,
+    "height": 80
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "person": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 64,
+        "height": 80
+      },
+      "logicalSize": {
+        "width": 64,
+        "height": 80
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}
