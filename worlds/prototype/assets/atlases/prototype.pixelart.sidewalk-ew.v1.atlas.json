@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.sidewalk-ew.v1",
+  "image": "prototype.pixelart.sidewalk-ew.v1.png",
+  "size": {
+    "width": 113,
+    "height": 65
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "sidewalk_ew": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 113,
+        "height": 65
+      },
+      "logicalSize": {
+        "width": 113,
+        "height": 65
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

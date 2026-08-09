@@ -115,7 +115,21 @@ Known open at exit:
 
 ## Phase 2 — Art-direction scale kit
 
-Status: Next
+Status: In progress
+
+Delivered so far:
+
+- A projection-derived scale reference for people, openings, vehicles, lanes, sidewalks, and asset envelopes
+- Automated asset-scale and lighting-map audits
+- A true-scale pedestrian and two-storey shophouse
+- A true-scale five-by-two metre sedan blockout and five-metre street-tree blockout
+- Reusable three-metre lane and two-metre sidewalk modules in both world axes
+- Shared floor, storefront, opening, vehicle, lane, and sidewalk dimensions used by the generators
+- A two-way modular intersection assembled in the mixed scale district
+- Four reusable zebra crossings and interrupted kerb runs that expose pedestrian routes without changing road occupancy
+- A mixed scale district that exposes the older undersized prototype buildings
+- A live, validated manifest editor for fitting footprints, bounds, shadow masses, and emitters against the rendered scene
+- Palette, material, baked-light, and emissive acceptance rules in `ART_DIRECTION.md`
 
 Deliverables:
 
@@ -170,7 +184,7 @@ Deliverables:
 
 ## Next working session
 
-Begin the bounded Phase 2 scale kit without expanding into city production: define scale references and acceptance rules for one person, one vehicle, one sidewalk/lane section, one floor/door module, and one tree. Approve palette and lighting constraints before drawing the intersection and small-building kits.
+Continue the bounded Phase 2 scale kit without expanding into city production. The scale reference, person, first building, acceptance rules, vehicle and tree blockouts, shared floor/door dimensions, street modules, crossings, kerbs, and intersection test are established. Review the intersection in every supported sun state, refine the vehicle and tree blockouts, and then produce the small-building orientation kit.
 
 The lighting foundation the kit draws against is Phase 2B, not Phase 2A. Two
 constraints it imposes on new art:

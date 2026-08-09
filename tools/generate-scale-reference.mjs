@@ -36,25 +36,38 @@ import { blockCorners, fillPolygon } from './lib/iso-shapes.mjs';
 import { ELEVATION_STEP_PIXELS, TILE_HEIGHT, TILE_WIDTH } from './lib/lighting-geometry.mjs';
 import { drawText, GLYPH_HEIGHT, textWidth } from './lib/pixel-font.mjs';
 import { encodePng } from './lib/png.mjs';
+import {
+  CAR_LENGTH_CELLS,
+  CAR_ROOF_STEPS,
+  CAR_WIDTH_CELLS,
+  DOOR_STEPS,
+  LANE_WIDTH_CELLS,
+  PERSON_STEPS,
+  SIDEWALK_WIDTH_CELLS,
+  STOREFRONT_STEPS,
+  STOREY_STEPS,
+  WINDOW_SILL_STEPS,
+  WINDOW_STEPS,
+} from './lib/scale-kit.mjs';
 
 const outputPath = resolve(import.meta.dirname, '../docs/world/scale-reference.png');
 
 /** Mirrors the table in ASSET_SPEC section 5. Steps, because pixels follow. */
 const HEIGHT_REFERENCES = [
-  { label: 'storefront', steps: 8 },
-  { label: 'storey', steps: 6 },
-  { label: 'door', steps: 4 },
-  { label: 'person', steps: 3.5 },
-  { label: 'car', steps: 3 },
-  { label: 'window', steps: 2.5, sillSteps: 2 },
+  { label: 'storefront', steps: STOREFRONT_STEPS },
+  { label: 'storey', steps: STOREY_STEPS },
+  { label: 'door', steps: DOOR_STEPS },
+  { label: 'person', steps: PERSON_STEPS },
+  { label: 'car', steps: CAR_ROOF_STEPS },
+  { label: 'window', steps: WINDOW_STEPS, sillSteps: WINDOW_SILL_STEPS },
 ];
 
 /** Plan footprints, in cells. */
 const PLAN_REFERENCES = [
   { label: 'cell', width: 1, height: 1 },
-  { label: 'lane', width: 3, height: 1 },
-  { label: 'sidewalk', width: 2, height: 1 },
-  { label: 'car', width: 5, height: 2 },
+  { label: 'lane', width: LANE_WIDTH_CELLS, height: 1 },
+  { label: 'sidewalk', width: SIDEWALK_WIDTH_CELLS, height: 1 },
+  { label: 'car', width: CAR_LENGTH_CELLS, height: CAR_WIDTH_CELLS },
 ];
 
 const ENVELOPE_CELLS = { width: 2, height: 2 };

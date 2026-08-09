@@ -1,7 +1,7 @@
 # Product Specification
 
-Status: Draft 0.1
-Phase: Architecture only
+Status: Draft 0.2
+Phase: Phase 2 art-direction scale kit in progress
 
 ## 1. Product statement
 

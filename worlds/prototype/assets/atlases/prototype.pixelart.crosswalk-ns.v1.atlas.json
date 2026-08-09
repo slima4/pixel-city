@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.crosswalk-ns.v1",
+  "image": "prototype.pixelart.crosswalk-ns.v1.png",
+  "size": {
+    "width": 273,
+    "height": 145
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "crosswalk_ns": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 273,
+        "height": 145
+      },
+      "logicalSize": {
+        "width": 273,
+        "height": 145
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

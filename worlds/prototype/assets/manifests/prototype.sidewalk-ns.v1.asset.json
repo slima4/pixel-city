@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.sidewalk-ns.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "infrastructure",
+  "defaultLayer": "ground",
+  "frame": { "atlasId": "prototype.pixelart.sidewalk-ns.v1", "regionId": "sidewalk_ns" },
+  "logicalSize": { "width": 113, "height": 65 },
+  "anchor": { "x": 56, "y": 32 },
+  "visualBounds": { "x": 8, "y": 8, "width": 97, "height": 49 },
+  "footprint": [
+    { "x": 0, "y": 0, "occupancy": "walkable" },
+    { "x": 1, "y": 0, "occupancy": "walkable" }
+  ],
+  "orientations": ["ne"],
+  "mirrorSafe": true,
+  "variants": [],
+  "tags": ["prototype", "pixel-art", "infrastructure", "sidewalk", "scale-module"]
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.kerb-north.v1",
+  "image": "prototype.pixelart.kerb-north.v1.png",
+  "size": {
+    "width": 81,
+    "height": 49
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "kerb_north": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 81,
+        "height": 49
+      },
+      "logicalSize": {
+        "width": 81,
+        "height": 49
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

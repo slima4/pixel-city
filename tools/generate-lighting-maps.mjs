@@ -23,7 +23,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import {
-  BAKED_BUILDINGS,
+  BAKED_ASSETS,
   loadBakedManifest,
   MAX_HEIGHT_STEPS,
   projectMasses,
@@ -38,14 +38,15 @@ function isEmissivePixel(r, g, b, a) {
   return a >= 128 && r >= 170 && g >= 70 && b < 110 && r - b >= 90 && r + g >= 270;
 }
 
-async function generateForBuilding(building) {
+async function generateForAsset(asset) {
   const {
     regionId,
     anchor,
     blockCells,
     masses: sourceMasses,
-  } = await loadBakedManifest(building.assetId);
-  const source = decodePng(await readFile(resolve(atlasRoot, `${building.atlasId}.png`)));
+    emissiveFrame,
+  } = await loadBakedManifest(asset.assetId);
+  const source = decodePng(await readFile(resolve(atlasRoot, `${asset.atlasId}.png`)));
   const { width, height, pixels } = source;
   const heightMap = Buffer.alloc(width * height * 4);
   const emissiveMap = Buffer.alloc(width * height * 4);
@@ -80,18 +81,17 @@ async function generateForBuilding(building) {
     }
   }
 
-  for (const [suffix, map] of [
-    ['height', heightMap],
-    ['emissive', emissiveMap],
-  ]) {
-    const imageName = `${building.atlasId}.${suffix}.png`;
+  const maps = [['height', heightMap]];
+  if (emissiveFrame !== undefined) maps.push(['emissive', emissiveMap]);
+  for (const [suffix, map] of maps) {
+    const imageName = `${asset.atlasId}.${suffix}.png`;
     await writeFile(resolve(atlasRoot, imageName), encodePng(width, height, map));
     await writeFile(
-      resolve(atlasRoot, `${building.atlasId}.${suffix}.atlas.json`),
+      resolve(atlasRoot, `${asset.atlasId}.${suffix}.atlas.json`),
       `${JSON.stringify(
         {
           schemaVersion: 1,
-          atlasId: `${building.atlasId}.${suffix}`,
+          atlasId: `${asset.atlasId}.${suffix}`,
           image: imageName,
           size: { width, height },
           pixelRatio: 1,
@@ -110,9 +110,11 @@ async function generateForBuilding(building) {
       )}\n`,
     );
   }
-  console.log(`generated height + emissive maps for ${building.atlasId}`);
+  console.log(
+    `generated height${emissiveFrame === undefined ? '' : ' + emissive'} maps for ${asset.atlasId}`,
+  );
 }
 
-for (const building of BAKED_BUILDINGS) {
-  await generateForBuilding(building);
+for (const asset of BAKED_ASSETS) {
+  await generateForAsset(asset);
 }

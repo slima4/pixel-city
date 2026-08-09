@@ -202,7 +202,7 @@ const lightingTime: LightingFixtureTime =
  * chunk 2,2, or the scale district's frontage in chunk 3,2 — centred on the
  * true-scale shophouse, with the scale-model buildings to its east.
  */
-const districtCenter = scaleScene ? { x: 106, y: 70, z: 0 } : { x: 71, y: 75, z: 0 };
+const districtCenter = scaleScene ? { x: 111, y: 74, z: 0 } : { x: 71, y: 75, z: 0 };
 type SunMode = 'east' | 'west' | 'night';
 const requestedSunMode = searchParameters.get('sun');
 const initialSunMode: SunMode =

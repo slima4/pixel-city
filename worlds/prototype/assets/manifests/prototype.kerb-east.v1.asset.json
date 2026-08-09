@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.kerb-east.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "infrastructure",
+  "defaultLayer": "ground_detail",
+  "frame": { "atlasId": "prototype.pixelart.kerb-east.v1", "regionId": "kerb_east" },
+  "logicalSize": { "width": 81, "height": 49 },
+  "anchor": { "x": 40, "y": 24 },
+  "visualBounds": { "x": 8, "y": 8, "width": 65, "height": 33 },
+  "footprint": [{ "x": 0, "y": 0, "occupancy": "decorative" }],
+  "orientations": ["ne"],
+  "mirrorSafe": true,
+  "variants": [],
+  "tags": ["prototype", "pixel-art", "kerb", "ground-detail", "scale-module"]
+}

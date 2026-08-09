@@ -1,5 +1,5 @@
 /**
- * Reports how much of each building's art its shadow masses fail to describe.
+ * Reports how much of each authored sprite its shadow masses fail to describe.
  *
  * The height map is the shadow receiver's only idea of where a pixel sits in
  * space, and a pixel no box claims bakes as zero — street level. That has
@@ -31,7 +31,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import {
-  BAKED_BUILDINGS,
+  BAKED_ASSETS,
   loadBakedManifest,
   projectMasses,
   sampleMasses,
@@ -46,10 +46,10 @@ const aboveSilhouetteBudget = 0.01;
 
 let failures = 0;
 
-for (const building of BAKED_BUILDINGS) {
-  const { anchor, blockCells, masses: sourceMasses } = await loadBakedManifest(building.assetId);
+for (const asset of BAKED_ASSETS) {
+  const { anchor, blockCells, masses: sourceMasses } = await loadBakedManifest(asset.assetId);
   const { width, height, pixels } = decodePng(
-    await readFile(resolve(atlasRoot, `${building.atlasId}.png`)),
+    await readFile(resolve(atlasRoot, `${asset.atlasId}.png`)),
   );
   const masses = projectMasses(sourceMasses, anchor, blockCells);
 
@@ -87,7 +87,7 @@ for (const building of BAKED_BUILDINGS) {
   const share = unmodelled / art;
   const overBudget = share > aboveSilhouetteBudget;
   failures += overBudget ? 1 : 0;
-  console.log(`\n${building.label} — ${building.atlasId} (${width}x${height})`);
+  console.log(`\n${asset.label} — ${asset.atlasId} (${width}x${height})`);
   console.log(`  art pixels          ${art}`);
   console.log(
     `  drawn pavement      ${pavement} (${((pavement / art) * 100).toFixed(1)}%) — expected`,
@@ -109,6 +109,6 @@ for (const building of BAKED_BUILDINGS) {
 }
 
 console.log(
-  `\n${failures === 0 ? 'pass' : `review — ${failures} building(s) over the ${(aboveSilhouetteBudget * 100).toFixed(0)}% budget`}`,
+  `\n${failures === 0 ? 'pass' : `review — ${failures} asset(s) over the ${(aboveSilhouetteBudget * 100).toFixed(0)}% budget`}`,
 );
 process.exitCode = failures === 0 ? 0 : 1;

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.sedan.v1",
+  "image": "prototype.pixelart.sedan.v1.png",
+  "size": {
+    "width": 241,
+    "height": 177
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "sedan": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 241,
+        "height": 177
+      },
+      "logicalSize": {
+        "width": 241,
+        "height": 177
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

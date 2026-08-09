@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.lane-ns.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "infrastructure",
+  "defaultLayer": "ground",
+  "frame": { "atlasId": "prototype.pixelart.lane-ns.v1", "regionId": "lane_ns" },
+  "logicalSize": { "width": 145, "height": 81 },
+  "anchor": { "x": 72, "y": 40 },
+  "visualBounds": { "x": 8, "y": 8, "width": 129, "height": 65 },
+  "footprint": [
+    { "x": 0, "y": 0, "occupancy": "road" },
+    { "x": 1, "y": 0, "occupancy": "road" },
+    { "x": 2, "y": 0, "occupancy": "road" }
+  ],
+  "orientations": ["ne"],
+  "mirrorSafe": true,
+  "variants": [],
+  "tags": ["prototype", "pixel-art", "infrastructure", "road", "scale-module"]
+}

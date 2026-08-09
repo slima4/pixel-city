@@ -16,8 +16,8 @@ export const TILE_HEIGHT = 32;
 
 const manifestRoot = resolve(import.meta.dirname, '../../worlds/prototype/assets/manifests');
 
-/** The buildings that carry baked lighting maps, and the atlas each lives in. */
-export const BAKED_BUILDINGS = [
+/** The authored sprites that carry baked lighting maps, and the atlas each lives in. */
+export const BAKED_ASSETS = [
   { assetId: 'prototype.corner-store.v1', atlasId: 'prototype.pixelart.v1', label: 'corner store' },
   {
     assetId: 'prototype.apartment-tower.v1',
@@ -45,6 +45,12 @@ export const BAKED_BUILDINGS = [
     atlasId: 'prototype.pixelart.shophouse.v1',
     label: 'shophouse',
   },
+  { assetId: 'prototype.sedan.v1', atlasId: 'prototype.pixelart.sedan.v1', label: 'sedan' },
+  {
+    assetId: 'prototype.street-tree.v1',
+    atlasId: 'prototype.pixelart.street-tree.v1',
+    label: 'street tree',
+  },
 ];
 
 export async function loadBakedManifest(assetId) {
@@ -63,6 +69,7 @@ export async function loadBakedManifest(assetId) {
       height: Math.max(...manifest.footprint.map(({ y }) => y)) + 1,
     },
     masses,
+    emissiveFrame: manifest.emissiveFrame,
   };
 }
 

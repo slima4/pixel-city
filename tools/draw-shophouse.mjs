@@ -30,6 +30,7 @@ import { resolve } from 'node:path';
 import { fillPolygon } from './lib/iso-shapes.mjs';
 import { ELEVATION_STEP_PIXELS, TILE_HEIGHT, TILE_WIDTH } from './lib/lighting-geometry.mjs';
 import { encodePng } from './lib/png.mjs';
+import { DOOR_STEPS, STOREFRONT_STEPS, STOREY_STEPS } from './lib/scale-kit.mjs';
 
 const outputPath = resolve(
   import.meta.dirname,
@@ -38,8 +39,8 @@ const outputPath = resolve(
 
 /** Plan in whole metres, heights in elevation steps. */
 const PLAN = { widthCells: 8, depthCells: 6 };
-const GROUND_STOREY_STEPS = 8; // 4 m — a storefront, taller than the floor above
-const UPPER_STOREY_STEPS = 6; // 3 m
+const GROUND_STOREY_STEPS = STOREFRONT_STEPS; // 4 m — taller than the floor above
+const UPPER_STOREY_STEPS = STOREY_STEPS; // 3 m
 const PARAPET_STEPS = 1; // 0.5 m
 const BUILDING_STEPS = GROUND_STOREY_STEPS + UPPER_STOREY_STEPS + PARAPET_STEPS;
 
@@ -299,7 +300,7 @@ for (const face of ['se', 'sw']) {
         start + bay + 0.2,
         start + bay + 0.8,
         0,
-        4,
+        DOOR_STEPS,
         COLORS.door,
         COLORS.frame,
       );

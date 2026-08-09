@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.crosswalk-ew.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "infrastructure",
+  "defaultLayer": "ground_detail",
+  "frame": { "atlasId": "prototype.pixelart.crosswalk-ew.v1", "regionId": "crosswalk_ew" },
+  "logicalSize": { "width": 273, "height": 145 },
+  "anchor": { "x": 136, "y": 72 },
+  "visualBounds": { "x": 8, "y": 8, "width": 257, "height": 129 },
+  "footprint": [
+    { "x": 0, "y": 0, "occupancy": "decorative" },
+    { "x": 1, "y": 0, "occupancy": "decorative" },
+    { "x": 0, "y": 1, "occupancy": "decorative" },
+    { "x": 1, "y": 1, "occupancy": "decorative" },
+    { "x": 0, "y": 2, "occupancy": "decorative" },
+    { "x": 1, "y": 2, "occupancy": "decorative" },
+    { "x": 0, "y": 3, "occupancy": "decorative" },
+    { "x": 1, "y": 3, "occupancy": "decorative" },
+    { "x": 0, "y": 4, "occupancy": "decorative" },
+    { "x": 1, "y": 4, "occupancy": "decorative" },
+    { "x": 0, "y": 5, "occupancy": "decorative" },
+    { "x": 1, "y": 5, "occupancy": "decorative" }
+  ],
+  "orientations": ["ne"],
+  "mirrorSafe": true,
+  "variants": [],
+  "tags": ["prototype", "pixel-art", "crosswalk", "ground-detail", "scale-module"]
+}

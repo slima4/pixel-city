@@ -41,7 +41,9 @@
  * The ground line accepts anywhere between the diamond's centre and its lower
  * vertex. A building meets the ground across its whole footprint and bottoms
  * out at the vertex; a lamp post meets it at a point and bottoms out near the
- * centre. Both are ground contact.
+ * centre. Both are ground contact. Ground-detail overlays are exempt because a
+ * kerb or marking is deliberately allowed to occupy only one remote edge of
+ * its decorative footprint.
  *
  * Door, window, and storey sizes are not measurable here — nothing in a flat
  * PNG says which pixels are a door. Those stay a reference-sheet matter, and
@@ -279,7 +281,8 @@ for (const file of manifestFiles) {
   } else if (Math.abs(heightDelta) > heightToleranceSteps) {
     failures.push('height');
   }
-  if (Math.abs(groundLineDelta) > groundLineTolerancePixels) {
+  const groundLineApplicable = manifest.defaultLayer !== 'ground_detail';
+  if (groundLineApplicable && Math.abs(groundLineDelta) > groundLineTolerancePixels) {
     failures.push('ground line');
   }
 
@@ -299,6 +302,7 @@ for (const file of manifestFiles) {
     drawnSteps,
     heightDelta,
     groundLineDelta,
+    groundLineApplicable,
     failures,
     rows,
   });
@@ -317,12 +321,14 @@ for (const report of reports) {
     `  footprint           ${report.cells.width}x${report.cells.height} cells, declared ${report.heightSteps.toFixed(2)} steps`,
   );
   console.log(
-    `  drawn height        ${report.drawnSteps.toFixed(1)} steps (${meters} m)` +
-      (report.heightSteps === 0
-        ? ` — declares no height${report.failures.includes('undeclared height') ? ' BUT STANDS UP' : ''}`
-        : ` — ${report.heightDelta >= 0 ? '+' : ''}${report.heightDelta.toFixed(1)} vs declared${
-            report.failures.includes('height') ? ' OVER TOLERANCE' : ''
-          }`),
+    report.groundLineApplicable
+      ? `  drawn height        ${report.drawnSteps.toFixed(1)} steps (${meters} m)` +
+          (report.heightSteps === 0
+            ? ` — declares no height${report.failures.includes('undeclared height') ? ' BUT STANDS UP' : ''}`
+            : ` — ${report.heightDelta >= 0 ? '+' : ''}${report.heightDelta.toFixed(1)} vs declared${
+                report.failures.includes('height') ? ' OVER TOLERANCE' : ''
+              }`)
+      : '  drawn height        flat ground-detail overlay',
   );
   console.log(
     `  outside envelope    ${report.outside}/${report.standing} standing (${(report.outsideShare * 100).toFixed(1)}%)` +
@@ -333,8 +339,10 @@ for (const report of reports) {
           }`),
   );
   console.log(
-    `  ground line         ${report.groundLineDelta >= 0 ? '+' : ''}${report.groundLineDelta.toFixed(0)} px outside the contact band` +
-      (report.failures.includes('ground line') ? ' OUT OF TOLERANCE' : ''),
+    report.groundLineApplicable
+      ? `  ground line         ${report.groundLineDelta >= 0 ? '+' : ''}${report.groundLineDelta.toFixed(0)} px outside the contact band` +
+          (report.failures.includes('ground line') ? ' OUT OF TOLERANCE' : '')
+      : '  ground line         not applicable to ground-detail overlay',
   );
   if (printMap) {
     console.log('  . inside envelope   X outside   _ below the contact line\n');
