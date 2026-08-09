@@ -231,25 +231,6 @@ for (const [index, x] of [96, 101, 105, 118, 123, 127].entries()) {
   });
 }
 
-// The first non-building scale-kit pair. The sedan occupies the full 5 x 2 m
-// reference footprint in the near lane; the tree uses a 2 x 2 m pavement bay.
-// Keeping both away from the legacy scale-model frontage makes their size read
-// against the true-scale shophouse and person instead of against known errors.
-placements.push({
-  id: 'scale.sedan',
-  assetId: 'prototype.sedan.v1',
-  position: { x: 99, y: 75, z: 0 },
-  orientation: 'ne',
-  tags: ['scale-scene', 'scale-reference'],
-});
-placements.push({
-  id: 'scale.street-tree',
-  assetId: 'prototype.street-tree.v1',
-  position: { x: 118, y: 81, z: 0 },
-  orientation: 'ne',
-  tags: ['scale-scene', 'scale-reference'],
-});
-
 const minimumX = chunk.x * chunkSizeCells;
 const minimumY = chunk.y * chunkSizeCells;
 for (const placement of placements) {
@@ -280,18 +261,13 @@ const claim = (id, x, y) => {
   footprints.set(key, id);
 };
 const buildingById = new Map(frontage.map((building) => [`scale.${building.id}`, building]));
-const scaleKitFootprints = new Map([
-  ['prototype.sedan.v1', { widthCells: 5, depthCells: 2 }],
-  ['prototype.street-tree.v1', { widthCells: 2, depthCells: 2 }],
-]);
 for (const placement of placements) {
   if (placement.id.startsWith('scale.surface.') || placement.id.startsWith('scale.detail.')) {
     continue;
   }
   const building = buildingById.get(placement.id);
-  const kitFootprint = scaleKitFootprints.get(placement.assetId);
-  const width = building?.widthCells ?? kitFootprint?.widthCells ?? 1;
-  const depth = building?.depthCells ?? kitFootprint?.depthCells ?? 1;
+  const width = building?.widthCells ?? 1;
+  const depth = building?.depthCells ?? 1;
   for (let dx = 0; dx < width; dx += 1) {
     for (let dy = 0; dy < depth; dy += 1) {
       claim(placement.id, placement.position.x + dx, placement.position.y + dy);

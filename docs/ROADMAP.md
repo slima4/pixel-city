@@ -122,7 +122,6 @@ Delivered so far:
 - A projection-derived scale reference for people, openings, vehicles, lanes, sidewalks, and asset envelopes
 - Automated asset-scale and lighting-map audits
 - A true-scale pedestrian and two-storey shophouse
-- A true-scale five-by-two metre sedan blockout and five-metre street-tree blockout
 - Reusable three-metre lane and two-metre sidewalk modules in both world axes
 - Shared floor, storefront, opening, vehicle, lane, and sidewalk dimensions used by the generators
 - A two-way modular intersection assembled in the mixed scale district
@@ -184,7 +183,7 @@ Deliverables:
 
 ## Next working session
 
-Continue the bounded Phase 2 scale kit without expanding into city production. The scale reference, person, first building, acceptance rules, vehicle and tree blockouts, shared floor/door dimensions, street modules, crossings, kerbs, and intersection test are established. Review the intersection in every supported sun state, refine the vehicle and tree blockouts, and then produce the small-building orientation kit.
+Continue the bounded Phase 2 scale kit without expanding into city production. The scale reference, person, first building, acceptance rules, shared floor/door dimensions, street modules, crossings, kerbs, and intersection test are established. Vehicle and vegetation candidates were removed after visual review; establish their replacement art direction before adding either asset family again. Then produce the small-building orientation kit and review the complete intersection kit in every supported sun state.
 
 The lighting foundation the kit draws against is Phase 2B, not Phase 2A. Two
 constraints it imposes on new art:

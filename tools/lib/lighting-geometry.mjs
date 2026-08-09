@@ -45,12 +45,6 @@ export const BAKED_ASSETS = [
     atlasId: 'prototype.pixelart.shophouse.v1',
     label: 'shophouse',
   },
-  { assetId: 'prototype.sedan.v1', atlasId: 'prototype.pixelart.sedan.v1', label: 'sedan' },
-  {
-    assetId: 'prototype.street-tree.v1',
-    atlasId: 'prototype.pixelart.street-tree.v1',
-    label: 'street tree',
-  },
 ];
 
 export async function loadBakedManifest(assetId) {

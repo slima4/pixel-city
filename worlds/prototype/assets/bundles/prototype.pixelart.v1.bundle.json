@@ -16,13 +16,11 @@
     "../manifests/prototype.pavement.v1.asset.json",
     "../manifests/prototype.person.v1.asset.json",
     "../manifests/prototype.road.v1.asset.json",
-    "../manifests/prototype.sedan.v1.asset.json",
     "../manifests/prototype.setback-block.v1.asset.json",
     "../manifests/prototype.shophouse.v1.asset.json",
     "../manifests/prototype.sidewalk-ew.v1.asset.json",
     "../manifests/prototype.sidewalk-ns.v1.asset.json",
-    "../manifests/prototype.streetlamp.v1.asset.json",
-    "../manifests/prototype.street-tree.v1.asset.json"
+    "../manifests/prototype.streetlamp.v1.asset.json"
   ],
   "atlasSources": [
     "../atlases/prototype.pixelart.v1.atlas.json",
@@ -54,10 +52,6 @@
     "../atlases/prototype.pixelart.lane-ew.v1.atlas.json",
     "../atlases/prototype.pixelart.lane-ns.v1.atlas.json",
     "../atlases/prototype.pixelart.sidewalk-ew.v1.atlas.json",
-    "../atlases/prototype.pixelart.sidewalk-ns.v1.atlas.json",
-    "../atlases/prototype.pixelart.sedan.v1.atlas.json",
-    "../atlases/prototype.pixelart.sedan.v1.height.atlas.json",
-    "../atlases/prototype.pixelart.street-tree.v1.atlas.json",
-    "../atlases/prototype.pixelart.street-tree.v1.height.atlas.json"
+    "../atlases/prototype.pixelart.sidewalk-ns.v1.atlas.json"
   ]
 }

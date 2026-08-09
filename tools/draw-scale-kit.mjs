@@ -1,9 +1,7 @@
 /**
- * Draws the generated Phase 2 scale-kit blockouts: vehicle and vegetation from
- * the same box geometry used by the lighting baker, planar road and sidewalk
- * modules, and transparent crossing and kerb overlays. Their job is to prove
- * scale, palette, materials, and lighting together before surface texture
- * makes any of those judgments harder.
+ * Draws the generated Phase 2 street modules and transparent crossing and kerb
+ * overlays. Vehicle and vegetation art are intentionally absent until their
+ * replacement direction is approved.
  *
  * Run: pnpm draw:scale-kit
  */
@@ -13,68 +11,12 @@ import { resolve } from 'node:path';
 import { fillPolygon } from './lib/iso-shapes.mjs';
 import { ELEVATION_STEP_PIXELS, TILE_HEIGHT, TILE_WIDTH } from './lib/lighting-geometry.mjs';
 import { encodePng } from './lib/png.mjs';
-import {
-  CAR_LENGTH_CELLS,
-  CAR_ROOF_STEPS,
-  CAR_WIDTH_CELLS,
-  LANE_WIDTH_CELLS,
-  SIDEWALK_WIDTH_CELLS,
-} from './lib/scale-kit.mjs';
+import { LANE_WIDTH_CELLS, SIDEWALK_WIDTH_CELLS } from './lib/scale-kit.mjs';
 
 const atlasRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/atlases');
 const margin = 8;
 
 const assets = [
-  {
-    atlasId: 'prototype.pixelart.sedan.v1',
-    regionId: 'sedan',
-    footprint: { width: CAR_LENGTH_CELLS, depth: CAR_WIDTH_CELLS },
-    masses: [
-      {
-        minX: 0,
-        minY: 0,
-        widthCells: CAR_LENGTH_CELLS,
-        heightCells: CAR_WIDTH_CELLS,
-        baseSteps: 0,
-        heightSteps: 1.25,
-        colors: { top: '#c89545', se: '#b77b32', sw: '#9a622b', edge: '#2f292b' },
-      },
-      {
-        minX: 1,
-        minY: 0.25,
-        widthCells: 3,
-        heightCells: 1.5,
-        baseSteps: 1.25,
-        heightSteps: CAR_ROOF_STEPS - 1.25,
-        colors: { top: '#a6826f', se: '#485660', sw: '#394750', edge: '#2f292b' },
-      },
-    ],
-  },
-  {
-    atlasId: 'prototype.pixelart.street-tree.v1',
-    regionId: 'street_tree',
-    footprint: { width: 2, depth: 2 },
-    masses: [
-      {
-        minX: 0.7,
-        minY: 0.7,
-        widthCells: 0.6,
-        heightCells: 0.6,
-        baseSteps: 0,
-        heightSteps: 5,
-        colors: { top: '#8b684c', se: '#76543d', sw: '#5f4437', edge: '#2f292b' },
-      },
-      {
-        minX: 0,
-        minY: 0,
-        widthCells: 2,
-        heightCells: 2,
-        baseSteps: 5,
-        heightSteps: 5,
-        colors: { top: '#78915d', se: '#4f714d', sw: '#344d3c', edge: '#2f292b' },
-      },
-    ],
-  },
   {
     atlasId: 'prototype.pixelart.lane-ew.v1',
     regionId: 'lane_ew',
@@ -208,7 +150,6 @@ function draw(asset) {
     y: anchor.y + (cellX + cellY) * (TILE_HEIGHT / 2) - steps * ELEVATION_STEP_PIXELS,
   });
 
-  let primaryBase;
   for (const mass of asset.masses ?? []) {
     const left = mass.minX - asset.footprint.width / 2;
     const top = mass.minY - asset.footprint.depth / 2;
@@ -220,7 +161,6 @@ function draw(asset) {
       project(right, bottom, mass.baseSteps),
       project(left, bottom, mass.baseSteps),
     ];
-    primaryBase ??= base;
     const lift = mass.heightSteps * ELEVATION_STEP_PIXELS;
     const roof = base.map(({ x, y }) => ({ x, y: y - lift }));
     const colors = Object.fromEntries(
@@ -229,30 +169,6 @@ function draw(asset) {
     fillPolygon(plot, [base[1], base[2], roof[2], roof[1]], colors.se, colors.edge);
     fillPolygon(plot, [base[2], base[3], roof[3], roof[2]], colors.sw, colors.edge);
     fillPolygon(plot, roof, colors.top, colors.edge);
-  }
-
-  // Wheels are material detail on the long visible body wall, not additional
-  // silhouette. Keeping them inside the body's box means the lighting map and
-  // scale audits still describe every pixel while the blockout reads as a car
-  // rather than as two unrelated boxes.
-  if (asset.regionId === 'sedan' && primaryBase !== undefined) {
-    const from = primaryBase[3];
-    const to = primaryBase[2];
-    for (const position of [0.2, 0.8]) {
-      const centerX = Math.round(from.x + (to.x - from.x) * position);
-      const groundY = Math.round(from.y + (to.y - from.y) * position);
-      for (let y = groundY - 9; y <= groundY; y += 1) {
-        for (let x = centerX - 6; x <= centerX + 6; x += 1) {
-          const edge = x === centerX - 6 || x === centerX + 6 || y === groundY - 9;
-          plot(x, y, rgba(edge ? '#2f292b' : '#36383d'));
-        }
-      }
-      for (let y = groundY - 6; y <= groundY - 3; y += 1) {
-        for (let x = centerX - 2; x <= centerX + 2; x += 1) {
-          plot(x, y, rgba('#968b82'));
-        }
-      }
-    }
   }
 
   for (const overlay of asset.overlays ?? []) {

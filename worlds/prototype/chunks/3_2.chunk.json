@@ -6055,28 +6055,6 @@
       },
       "orientation": "ne",
       "tags": ["scale-scene"]
-    },
-    {
-      "id": "scale.sedan",
-      "assetId": "prototype.sedan.v1",
-      "position": {
-        "x": 99,
-        "y": 75,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-reference"]
-    },
-    {
-      "id": "scale.street-tree",
-      "assetId": "prototype.street-tree.v1",
-      "position": {
-        "x": 118,
-        "y": 81,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-reference"]
     }
   ]
 }

@@ -65,7 +65,7 @@ Open `http://localhost:5173/?scene=debug` for the dedicated engine debug scene. 
 
 Open `http://localhost:5173/?scene=debug&fixture=pixelart` for the isolated authored corner-store and tall apartment region. It contains no dense stress objects, so the buildings and their movable lights are easy to inspect. Use the Sun buttons, or `E`/`W`/`N`, to switch east, west, and night lighting.
 
-Open `http://localhost:5173/?scene=scale` for the scale district: a modular intersection built to the sizes in [`docs/world/ASSET_SPEC.md`](docs/world/ASSET_SPEC.md) section 5, with a pedestrian standing in front of each building, plus the true-scale sedan and street tree. The prototype buildings were drawn before anything correctly sized existed to judge them against, and this is the scene that shows it.
+Open `http://localhost:5173/?scene=scale` for the scale district: a modular intersection built to the sizes in [`docs/world/ASSET_SPEC.md`](docs/world/ASSET_SPEC.md) section 5, with a pedestrian standing in front of each building. Vehicle and vegetation art are intentionally absent until their replacement direction is approved. The prototype buildings were drawn before anything correctly sized existed to judge them against, and this is the scene that shows it.
 
 The authored sprite lighting pipeline is documented in [`docs/PIXEL_LIGHTING_PIPELINE.md`](docs/PIXEL_LIGHTING_PIPELINE.md). The scale contract and the two asset audits are in [`docs/world/ASSET_SPEC.md`](docs/world/ASSET_SPEC.md) section 5.
 
