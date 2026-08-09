@@ -123,6 +123,14 @@ Delivered so far:
 - Automated asset-scale and lighting-map audits
 - A true-scale pedestrian and two-storey shophouse
 - Reusable three-metre lane and two-metre sidewalk modules in both world axes
+- A generated asphalt material study reduced to a deterministic, seamless,
+  project-palette road surface in both lane orientations
+- Separate chipped double-yellow, crosswalk-paint, and intersection-wear
+  overlays that leave the reusable asphalt and road occupancy unchanged
+- Material-derived concrete sidewalks with scale-authored slab joints and
+  separate pale kerbstone overlays at every uninterrupted road edge
+- Reusable 2 × 2 m sidewalk corners and four plain-concrete kerb-ramp
+  orientations aligned to every crossing endpoint
 - Shared floor, storefront, opening, vehicle, lane, and sidewalk dimensions used by the generators
 - A two-way modular intersection assembled in the mixed scale district
 - Four reusable zebra crossings and interrupted kerb runs that expose pedestrian routes without changing road occupancy

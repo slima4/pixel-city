@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.kerb-ramp-east.v1",
+  "image": "prototype.pixelart.kerb-ramp-east.v1.png",
+  "size": {
+    "width": 113,
+    "height": 65
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "kerb_ramp_east": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 113,
+        "height": 65
+      },
+      "logicalSize": {
+        "width": 113,
+        "height": 65
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

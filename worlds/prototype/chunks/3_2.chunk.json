@@ -1327,94 +1327,6 @@
       "tags": ["scale-scene", "scale-module"]
     },
     {
-      "id": "scale.surface.sidewalk-ew.106.71",
-      "assetId": "prototype.sidewalk-ew.v1",
-      "position": {
-        "x": 106,
-        "y": 71,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-module"]
-    },
-    {
-      "id": "scale.surface.sidewalk-ew.106.79",
-      "assetId": "prototype.sidewalk-ew.v1",
-      "position": {
-        "x": 106,
-        "y": 79,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-module"]
-    },
-    {
-      "id": "scale.surface.sidewalk-ew.107.71",
-      "assetId": "prototype.sidewalk-ew.v1",
-      "position": {
-        "x": 107,
-        "y": 71,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-module"]
-    },
-    {
-      "id": "scale.surface.sidewalk-ew.107.79",
-      "assetId": "prototype.sidewalk-ew.v1",
-      "position": {
-        "x": 107,
-        "y": 79,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-module"]
-    },
-    {
-      "id": "scale.surface.sidewalk-ew.114.71",
-      "assetId": "prototype.sidewalk-ew.v1",
-      "position": {
-        "x": 114,
-        "y": 71,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-module"]
-    },
-    {
-      "id": "scale.surface.sidewalk-ew.114.79",
-      "assetId": "prototype.sidewalk-ew.v1",
-      "position": {
-        "x": 114,
-        "y": 79,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-module"]
-    },
-    {
-      "id": "scale.surface.sidewalk-ew.115.71",
-      "assetId": "prototype.sidewalk-ew.v1",
-      "position": {
-        "x": 115,
-        "y": 71,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-module"]
-    },
-    {
-      "id": "scale.surface.sidewalk-ew.115.79",
-      "assetId": "prototype.sidewalk-ew.v1",
-      "position": {
-        "x": 115,
-        "y": 79,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene", "scale-module"]
-    },
-    {
       "id": "scale.surface.sidewalk-ew.116.71",
       "assetId": "prototype.sidewalk-ew.v1",
       "position": {
@@ -1981,6 +1893,50 @@
       "position": {
         "x": 114,
         "y": 87,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module"]
+    },
+    {
+      "id": "scale.surface.sidewalk-corner.106.71",
+      "assetId": "prototype.sidewalk-corner.v1",
+      "position": {
+        "x": 106,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module"]
+    },
+    {
+      "id": "scale.surface.sidewalk-corner.106.79",
+      "assetId": "prototype.sidewalk-corner.v1",
+      "position": {
+        "x": 106,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module"]
+    },
+    {
+      "id": "scale.surface.sidewalk-corner.114.71",
+      "assetId": "prototype.sidewalk-corner.v1",
+      "position": {
+        "x": 114,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module"]
+    },
+    {
+      "id": "scale.surface.sidewalk-corner.114.79",
+      "assetId": "prototype.sidewalk-corner.v1",
+      "position": {
+        "x": 114,
+        "y": 79,
         "z": 0
       },
       "orientation": "ne",
@@ -5105,6 +5061,501 @@
       "position": {
         "x": 108,
         "y": 79,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.kerb-ramp.south.106",
+      "assetId": "prototype.kerb-ramp-south.v1",
+      "position": {
+        "x": 106,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.kerb-ramp.north.106",
+      "assetId": "prototype.kerb-ramp-north.v1",
+      "position": {
+        "x": 106,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.kerb-ramp.south.114",
+      "assetId": "prototype.kerb-ramp-south.v1",
+      "position": {
+        "x": 114,
+        "y": 72,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.kerb-ramp.north.114",
+      "assetId": "prototype.kerb-ramp-north.v1",
+      "position": {
+        "x": 114,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.kerb-ramp.east.71",
+      "assetId": "prototype.kerb-ramp-east.v1",
+      "position": {
+        "x": 107,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.kerb-ramp.west.71",
+      "assetId": "prototype.kerb-ramp-west.v1",
+      "position": {
+        "x": 114,
+        "y": 71,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.kerb-ramp.east.79",
+      "assetId": "prototype.kerb-ramp-east.v1",
+      "position": {
+        "x": 107,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.kerb-ramp.west.79",
+      "assetId": "prototype.kerb-ramp-west.v1",
+      "position": {
+        "x": 114,
+        "y": 79,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.96",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 96,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.97",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 97,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.98",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 98,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.99",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 99,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.100",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 100,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.101",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 101,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.102",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 102,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.103",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 103,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.104",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 104,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.105",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 105,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.116",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 116,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.117",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 117,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.118",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 118,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.119",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 119,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.120",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 120,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.121",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 121,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.122",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 122,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.123",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 123,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.124",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 124,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.125",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 125,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.126",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 126,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ew.127",
+      "assetId": "prototype.road-marking-ew.v1",
+      "position": {
+        "x": 127,
+        "y": 73,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.64",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 64,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.65",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 65,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.66",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 66,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.67",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 67,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.68",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 68,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.69",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 69,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.70",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 70,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.81",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.82",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 82,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.83",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 83,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.84",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 84,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.85",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 85,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.86",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.road-marking.ns.87",
+      "assetId": "prototype.road-marking-ns.v1",
+      "position": {
+        "x": 108,
+        "y": 87,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["scale-scene", "scale-module", "street-detail"]
+    },
+    {
+      "id": "scale.detail.intersection-wear",
+      "assetId": "prototype.intersection-wear.v1",
+      "position": {
+        "x": 108,
+        "y": 73,
         "z": 0
       },
       "orientation": "ne",

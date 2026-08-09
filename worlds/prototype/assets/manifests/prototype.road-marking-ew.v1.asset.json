@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.road-marking-ew.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "infrastructure",
+  "defaultLayer": "ground_detail",
+  "frame": {
+    "atlasId": "prototype.pixelart.road-marking-ew.v1",
+    "regionId": "road_marking_ew"
+  },
+  "logicalSize": { "width": 241, "height": 129 },
+  "anchor": { "x": 120, "y": 64 },
+  "visualBounds": { "x": 8, "y": 8, "width": 225, "height": 113 },
+  "footprint": [
+    { "x": 0, "y": 0, "occupancy": "decorative" },
+    { "x": 0, "y": 1, "occupancy": "decorative" },
+    { "x": 0, "y": 2, "occupancy": "decorative" },
+    { "x": 0, "y": 3, "occupancy": "decorative" },
+    { "x": 0, "y": 4, "occupancy": "decorative" },
+    { "x": 0, "y": 5, "occupancy": "decorative" }
+  ],
+  "orientations": ["ne"],
+  "mirrorSafe": true,
+  "variants": [],
+  "tags": ["prototype", "pixel-art", "road-marking", "ground-detail", "scale-module"]
+}

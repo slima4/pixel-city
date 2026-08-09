@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.kerb-ramp-north.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "infrastructure",
+  "defaultLayer": "ground_detail",
+  "frame": {
+    "atlasId": "prototype.pixelart.kerb-ramp-north.v1",
+    "regionId": "kerb_ramp_north"
+  },
+  "logicalSize": { "width": 113, "height": 65 },
+  "anchor": { "x": 56, "y": 32 },
+  "visualBounds": { "x": 8, "y": 8, "width": 97, "height": 49 },
+  "footprint": [
+    { "x": 0, "y": 0, "occupancy": "decorative" },
+    { "x": 1, "y": 0, "occupancy": "decorative" }
+  ],
+  "orientations": ["ne"],
+  "mirrorSafe": false,
+  "variants": [],
+  "tags": ["prototype", "pixel-art", "kerb-ramp", "ground-detail", "scale-module"]
+}

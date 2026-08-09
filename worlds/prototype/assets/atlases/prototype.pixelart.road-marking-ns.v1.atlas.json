@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.road-marking-ns.v1",
+  "image": "prototype.pixelart.road-marking-ns.v1.png",
+  "size": {
+    "width": 241,
+    "height": 129
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "road_marking_ns": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 241,
+        "height": 129
+      },
+      "logicalSize": {
+        "width": 241,
+        "height": 129
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

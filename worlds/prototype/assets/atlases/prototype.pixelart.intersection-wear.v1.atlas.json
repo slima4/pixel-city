@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.intersection-wear.v1",
+  "image": "prototype.pixelart.intersection-wear.v1.png",
+  "size": {
+    "width": 401,
+    "height": 209
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "intersection_wear": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 401,
+        "height": 209
+      },
+      "logicalSize": {
+        "width": 401,
+        "height": 209
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

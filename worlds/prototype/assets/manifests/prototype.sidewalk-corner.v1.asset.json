@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.sidewalk-corner.v1",
+  "bundleId": "prototype.pixelart.v1",
+  "kind": "infrastructure",
+  "defaultLayer": "ground",
+  "frame": {
+    "atlasId": "prototype.pixelart.sidewalk-corner.v1",
+    "regionId": "sidewalk_corner"
+  },
+  "logicalSize": { "width": 145, "height": 81 },
+  "anchor": { "x": 72, "y": 40 },
+  "visualBounds": { "x": 8, "y": 8, "width": 129, "height": 65 },
+  "footprint": [
+    { "x": 0, "y": 0, "occupancy": "walkable" },
+    { "x": 1, "y": 0, "occupancy": "walkable" },
+    { "x": 0, "y": 1, "occupancy": "walkable" },
+    { "x": 1, "y": 1, "occupancy": "walkable" }
+  ],
+  "orientations": ["ne"],
+  "mirrorSafe": true,
+  "variants": [],
+  "tags": ["prototype", "pixel-art", "infrastructure", "sidewalk", "corner", "scale-module"]
+}

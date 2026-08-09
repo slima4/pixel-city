@@ -1,4 +1,4 @@
-/** Minimal non-interlaced 8-bit RGBA PNG reader and writer, no dependencies. */
+/** Minimal non-interlaced 8-bit RGB/RGBA PNG reader and RGBA writer, no dependencies. */
 import { deflateSync, inflateSync } from 'node:zlib';
 
 function crc32(buffer) {
@@ -24,9 +24,11 @@ export function pngChunk(type, data) {
 export function decodePng(buffer) {
   const width = buffer.readUInt32BE(16);
   const height = buffer.readUInt32BE(20);
-  if (buffer[24] !== 8 || buffer[25] !== 6 || buffer[28] !== 0) {
-    throw new Error('Expected non-interlaced 8-bit RGBA PNG.');
+  const colorType = buffer[25];
+  if (buffer[24] !== 8 || ![2, 6].includes(colorType) || buffer[28] !== 0) {
+    throw new Error('Expected a non-interlaced 8-bit RGB or RGBA PNG.');
   }
+  const bytesPerPixel = colorType === 6 ? 4 : 3;
   const idatParts = [];
   let position = 8;
   while (position < buffer.length) {
@@ -38,17 +40,17 @@ export function decodePng(buffer) {
     position += 12 + length;
   }
   const raw = inflateSync(Buffer.concat(idatParts));
-  const stride = width * 4;
-  const pixels = Buffer.alloc(height * stride);
+  const sourceStride = width * bytesPerPixel;
+  const decoded = Buffer.alloc(height * sourceStride);
   for (let y = 0; y < height; y += 1) {
-    const filter = raw[y * (stride + 1)];
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    const out = pixels.subarray(y * stride, (y + 1) * stride);
-    const previous = y > 0 ? pixels.subarray((y - 1) * stride, y * stride) : undefined;
-    for (let x = 0; x < stride; x += 1) {
-      const left = x >= 4 ? out[x - 4] : 0;
+    const filter = raw[y * (sourceStride + 1)];
+    const line = raw.subarray(y * (sourceStride + 1) + 1, (y + 1) * (sourceStride + 1));
+    const out = decoded.subarray(y * sourceStride, (y + 1) * sourceStride);
+    const previous = y > 0 ? decoded.subarray((y - 1) * sourceStride, y * sourceStride) : undefined;
+    for (let x = 0; x < sourceStride; x += 1) {
+      const left = x >= bytesPerPixel ? out[x - bytesPerPixel] : 0;
       const up = previous ? previous[x] : 0;
-      const upLeft = previous && x >= 4 ? previous[x - 4] : 0;
+      const upLeft = previous && x >= bytesPerPixel ? previous[x - bytesPerPixel] : 0;
       let value = line[x];
       if (filter === 1) {
         value += left;
@@ -66,6 +68,16 @@ export function decodePng(buffer) {
       }
       out[x] = value & 0xff;
     }
+  }
+  if (colorType === 6) {
+    return { width, height, pixels: decoded };
+  }
+  const pixels = Buffer.alloc(width * height * 4);
+  for (let source = 0, target = 0; source < decoded.length; source += 3, target += 4) {
+    pixels[target] = decoded[source];
+    pixels[target + 1] = decoded[source + 1];
+    pixels[target + 2] = decoded[source + 2];
+    pixels[target + 3] = 0xff;
   }
   return { width, height, pixels };
 }

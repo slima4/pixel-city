@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.sidewalk-corner.v1",
+  "image": "prototype.pixelart.sidewalk-corner.v1.png",
+  "size": {
+    "width": 145,
+    "height": 81
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "sidewalk_corner": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 145,
+        "height": 81
+      },
+      "logicalSize": {
+        "width": 145,
+        "height": 81
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

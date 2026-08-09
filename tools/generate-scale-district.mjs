@@ -106,8 +106,21 @@ const horizontalSidewalkRows = [
   roadway.horizontal.fromY - SIDEWALK_WIDTH_CELLS,
   roadway.horizontal.toY + 1,
 ];
+const crossingColumns = [roadway.vertical.fromX - SIDEWALK_WIDTH_CELLS, roadway.vertical.toX + 1];
+const crossingRows = horizontalSidewalkRows;
+const crossingGap = {
+  fromX: crossingColumns[0],
+  toX: crossingColumns[1] + SIDEWALK_WIDTH_CELLS - 1,
+  fromY: crossingRows[0],
+  toY: crossingRows[1] + SIDEWALK_WIDTH_CELLS - 1,
+};
 for (let x = ground.x; x < ground.x + ground.widthCells; x += 1) {
-  if (x >= roadway.vertical.fromX && x <= roadway.vertical.toX) continue;
+  if (
+    x >= roadway.vertical.fromX - SIDEWALK_WIDTH_CELLS &&
+    x <= roadway.vertical.toX + SIDEWALK_WIDTH_CELLS
+  ) {
+    continue;
+  }
   for (const y of horizontalSidewalkRows) {
     addSurface(`sidewalk-ew.${x}.${y}`, 'prototype.sidewalk-ew.v1', x, y, 1, SIDEWALK_WIDTH_CELLS);
   }
@@ -119,6 +132,22 @@ for (let y = ground.y; y < ground.y + ground.heightCells; y += 1) {
   }
   for (const x of [roadway.vertical.fromX - SIDEWALK_WIDTH_CELLS, roadway.vertical.toX + 1]) {
     addSurface(`sidewalk-ns.${x}.${y}`, 'prototype.sidewalk-ns.v1', x, y, SIDEWALK_WIDTH_CELLS, 1);
+  }
+}
+
+// Four explicit 2 x 2 m corner slabs replace straight sidewalk modules where
+// the two street axes meet. Ramp overlays can now attach to a stable corner
+// footprint without changing its walkable occupancy.
+for (const x of crossingColumns) {
+  for (const y of crossingRows) {
+    addSurface(
+      `sidewalk-corner.${x}.${y}`,
+      'prototype.sidewalk-corner.v1',
+      x,
+      y,
+      SIDEWALK_WIDTH_CELLS,
+      SIDEWALK_WIDTH_CELLS,
+    );
   }
 }
 
@@ -149,21 +178,72 @@ const addDetail = (id, assetId, x, y) => {
 // Four two-metre-wide crossings sit immediately outside the six-by-six road
 // intersection. Their footprints are decorative overlays: the lane modules
 // remain the authoritative road occupancy beneath them.
-addDetail('crosswalk.west', 'prototype.crosswalk-ew.v1', 106, roadway.horizontal.fromY);
-addDetail('crosswalk.east', 'prototype.crosswalk-ew.v1', 114, roadway.horizontal.fromY);
-addDetail('crosswalk.north', 'prototype.crosswalk-ns.v1', roadway.vertical.fromX, 71);
-addDetail('crosswalk.south', 'prototype.crosswalk-ns.v1', roadway.vertical.fromX, 79);
+addDetail(
+  'crosswalk.west',
+  'prototype.crosswalk-ew.v1',
+  crossingColumns[0],
+  roadway.horizontal.fromY,
+);
+addDetail(
+  'crosswalk.east',
+  'prototype.crosswalk-ew.v1',
+  crossingColumns[1],
+  roadway.horizontal.fromY,
+);
+addDetail('crosswalk.north', 'prototype.crosswalk-ns.v1', roadway.vertical.fromX, crossingRows[0]);
+addDetail('crosswalk.south', 'prototype.crosswalk-ns.v1', roadway.vertical.fromX, crossingRows[1]);
+
+// Each crossing terminates at a plain concrete 1987-style kerb ramp. Modern
+// tactile-warning panels are intentionally absent from this period kit.
+for (const x of crossingColumns) {
+  addDetail(
+    `kerb-ramp.south.${x}`,
+    'prototype.kerb-ramp-south.v1',
+    x,
+    crossingRows[0] + SIDEWALK_WIDTH_CELLS - 1,
+  );
+  addDetail(`kerb-ramp.north.${x}`, 'prototype.kerb-ramp-north.v1', x, crossingRows[1]);
+}
+for (const y of crossingRows) {
+  addDetail(
+    `kerb-ramp.east.${y}`,
+    'prototype.kerb-ramp-east.v1',
+    crossingColumns[0] + SIDEWALK_WIDTH_CELLS - 1,
+    y,
+  );
+  addDetail(`kerb-ramp.west.${y}`, 'prototype.kerb-ramp-west.v1', crossingColumns[1], y);
+}
+
+// A double-yellow centre line divides each pair of opposing lanes. It stops at
+// the crossing approaches and does not continue through the intersection.
+for (let x = ground.x; x < ground.x + ground.widthCells; x += 1) {
+  if (x >= crossingGap.fromX && x <= crossingGap.toX) continue;
+  addDetail(`road-marking.ew.${x}`, 'prototype.road-marking-ew.v1', x, roadway.horizontal.fromY);
+}
+for (let y = ground.y; y < ground.y + ground.heightCells; y += 1) {
+  if (y >= crossingGap.fromY && y <= crossingGap.toY) continue;
+  addDetail(`road-marking.ns.${y}`, 'prototype.road-marking-ns.v1', roadway.vertical.fromX, y);
+}
+
+// Wear is independent of the asphalt and markings. Other intersections can
+// omit or replace this decorative layer without changing road occupancy.
+addDetail(
+  'intersection-wear',
+  'prototype.intersection-wear.v1',
+  roadway.vertical.fromX,
+  roadway.horizontal.fromY,
+);
 
 // Kerbs stop for each crossing and for the open intersection. This explicit
 // interruption is the pedestrian contract: a continuous bright edge means
 // kerb; a break aligned with stripes means a place to cross.
 for (let x = ground.x; x < ground.x + ground.widthCells; x += 1) {
-  if (x >= 106 && x <= 115) continue;
+  if (x >= crossingGap.fromX && x <= crossingGap.toX) continue;
   addDetail(`kerb.north.${x}`, 'prototype.kerb-south.v1', x, 72);
   addDetail(`kerb.south.${x}`, 'prototype.kerb-north.v1', x, 79);
 }
 for (let y = ground.y; y < ground.y + ground.heightCells; y += 1) {
-  if (y >= 71 && y <= 80) continue;
+  if (y >= crossingGap.fromY && y <= crossingGap.toY) continue;
   addDetail(`kerb.west.${y}`, 'prototype.kerb-east.v1', 107, y);
   addDetail(`kerb.east.${y}`, 'prototype.kerb-west.v1', 114, y);
 }
