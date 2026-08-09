@@ -43,8 +43,13 @@ export const BAKED_ASSETS = [
   {
     assetId: 'prototype.shophouse.v1',
     atlasId: 'prototype.pixelart.shophouse.v1',
-    label: 'shophouse',
+    label: 'deterministic shophouse',
   },
+  ...['ne', 'se', 'sw', 'nw'].map((orientation) => ({
+    assetId: `prototype.shophouse-${orientation}.v3`,
+    atlasId: `prototype.pixelart.shophouse-${orientation}.v3`,
+    label: `${orientation.toUpperCase()} imagegen shophouse`,
+  })),
 ];
 
 export async function loadBakedManifest(assetId) {

@@ -78,7 +78,7 @@
       "x": 3,
       "y": 2,
       "source": "chunks/3_2.chunk.json",
-      "bundleIds": ["prototype.pixelart.v1"]
+      "bundleIds": ["prototype.pixelart.v1", "prototype.shophouse-ne.v3"]
     }
   ]
 }

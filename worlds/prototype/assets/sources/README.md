@@ -95,3 +95,50 @@ Historical constraint: Plain 1987 concrete ramp only. No modern tactile-warning 
 Constraints: No ramp shape, sidewalk slab joints, curb, asphalt, painted markings, cracks, potholes, weeds, litter, text, logo, signature, or watermark. Original design only.
 Avoid: photorealism, dramatic grooves, deep damage, terrazzo, large stones, glossy finish, obvious repeating motif.
 ```
+
+## Shophouse orientation study
+
+`prototype.shophouse-orientations.imagegen.v1.png` is a non-runtime reference
+sheet. The deterministic shophouse generator borrows its material hierarchy,
+storefront rhythm, service-side asymmetry, and roof vocabulary while retaining
+the exact project projection, palette, footprint, opening scale, and lighting
+masses.
+
+The four `prototype.shophouse-{ne,se,sw,nw}.imagegen.v1.png` files are isolated
+production sources generated from that sheet with the built-in image-generation
+tool on a removable green key. `pnpm build:shophouse-kit` applies binary alpha
+and nearest-neighbour normalization to the exact runtime canvas; the source
+files themselves are never loaded by the game. All four isolation prompts used
+the same production scaffold below, with the named orientation and the matching
+quadrant of the sheet substituted for `{orientation}` and `{quadrant}`.
+
+```text
+Use case: stylized-concept
+Asset type: final isolated {orientation}-oriented isometric pixel-art building sprite for Pixme City
+Primary request: create one production sprite matching the {quadrant} {orientation} shophouse in Image 1 as faithfully as possible. Preserve its aged brickwork, cast-stone trim, dark steel storefront or service elevation, patched flat roof, parapet, orientation-specific fixtures, and water tank on steel legs. The view must be independently authored, not mirrored.
+Input images: Image 1 is the authoritative visual-design reference sheet; use only the named building. Image 2 is the authoritative silhouette/projection/scale reference: preserve its exact 2:1 isometric camera, 8 x 6 metre footprint, two-storey height, straight roof mass, and anchor relationship. Image 3 is the authoritative door/window/storey scale reference.
+Scene/backdrop: perfectly flat uniform solid #00ff00 chroma-key background for removal, with no gradient, texture, shadow, floor, or reflection.
+Composition/framing: exactly one complete centered building with generous padding on every side and no crop.
+Style/medium: crisp hand-authored strategy-game pixel art, deliberate clustered pixels, hard edges, no antialiasing or smooth gradients.
+Lighting/mood: restrained baked key from screen upper-left, roof lightest, two walls separated by one compact value step, no cast or contact shadow.
+Color palette: muted project palette centered on #2f292b, #485660, #705045, #946a5a, #a6826f, and #968b82, with #e6aa50 only in sparse lit windows.
+Text: none; sign panels contain only irregular worn paint marks, never real brands.
+Constraints: one opaque sprite; exact two-storey scale; period-plausible 1987 details; no #00ff00 in the subject; no label, border, watermark, people, cars, trees, or street props.
+Avoid: multiple views, black or gradient background, modern fixtures, photorealism, smooth 3D rendering, soft edges, bloom, perspective drift, extra storeys, cropped edges.
+```
+
+```text
+Use case: stylized-concept
+Asset type: production reference sheet for an isometric pixel-art city building kit
+Primary request: redesign the provided dimensionally correct two-storey shophouse blockout as a professional fictional 1987 New York-inspired neighborhood corner commercial building, and show four independently authored world-facing orientations NE, SE, SW, and NW in one clean reference sheet.
+Input images: Image 1 is the geometry/projection edit reference whose 8 x 6 metre footprint, two-storey height, isometric camera, and rooftop tank proportions must be preserved; Image 2 is the authoritative pixel scale reference for doors, floors, windows, people, and plan footprints.
+Scene/backdrop: plain dark neutral studio sheet, four buildings separated with generous space, no surrounding street scene.
+Subject: modest mixed-use brick shophouse; taller glazed ground-floor storefront; recessed residential entry; compact masonry piers; painted sign band with abstract illegible marks only; metal fire escape appearing only on an appropriate side/rear elevation; patched flat roof, coping, vents, conduit, rooftop water tank; distinct service-side details so rotations are not mirrored copies.
+Style/medium: crisp hand-authored 1990s strategy-game pixel art, strict 2:1 isometric projection, readable clustered pixels, hard one-pixel edges, no antialiasing, no smooth gradients, restrained detail at native game scale.
+Composition/framing: four complete isolated isometric sprites arranged in a 2x2 sheet and clearly distinguished by small orientation labels outside the sprites; preserve the same footprint and overall volume in every orientation.
+Lighting/mood: soft ambient plus restrained baked key from screen upper-left in every orientation; roof lightest, visible walls separated by one compact value step, no long cast shadows.
+Color palette: project palette—ink #2f292b, asphalt neutral #36383d, cool shadow #485660, masonry shadow #705045, masonry mid #946a5a, masonry light #a6826f, concrete #968b82, warm emissive #e6aa50, signal red #a94b46 used sparingly.
+Materials/textures: aged red-brown brick clusters, limestone or cast-stone trim, dark painted steel, slightly dusty blue-gray glass, chipped paint, restrained grime at sills and base.
+Constraints: exact architectural scale must read beside a 64 px door and 56 px standing person; all four views share one building identity but have genuinely authored facade layouts; binary-looking alpha edges; period-plausible fixtures; fictional identity.
+Avoid: modern LED signs, contemporary storefronts, cars, trees, people, street furniture, real brands, copied NYC landmark identity, photorealism, 3D-render smoothness, gradients, bloom, atmospheric shadows, perspective distortion, mirrored signage, excessive noise, illegible silhouette, watermark.
+```

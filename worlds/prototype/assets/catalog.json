@@ -9,6 +9,22 @@
     {
       "bundleId": "prototype.pixelart.v1",
       "source": "bundles/prototype.pixelart.v1.bundle.json"
+    },
+    {
+      "bundleId": "prototype.shophouse-ne.v3",
+      "source": "bundles/prototype.shophouse-ne.v3.bundle.json"
+    },
+    {
+      "bundleId": "prototype.shophouse-nw.v3",
+      "source": "bundles/prototype.shophouse-nw.v3.bundle.json"
+    },
+    {
+      "bundleId": "prototype.shophouse-se.v3",
+      "source": "bundles/prototype.shophouse-se.v3.bundle.json"
+    },
+    {
+      "bundleId": "prototype.shophouse-sw.v3",
+      "source": "bundles/prototype.shophouse-sw.v3.bundle.json"
     }
   ]
 }

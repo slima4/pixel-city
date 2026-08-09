@@ -150,6 +150,37 @@ describe('prototype content runtime contracts', () => {
     );
   });
 
+  it('loads shophouse orientations independently instead of uploading the whole kit', async () => {
+    const fetchImplementation: typeof fetch = async (input) => {
+      const url = new URL(
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
+      return new Response(JSON.stringify(await readJson(`worlds${url.pathname}`)), { status: 200 });
+    };
+    const registry = new AssetRegistry(
+      new HttpAssetRepository(fetchImplementation),
+      new URL('https://example.test/prototype/assets/catalog.json'),
+    );
+
+    await registry.ensureBundles(['prototype.shophouse-ne.v3']);
+
+    expect(registry.loadedBundleIds).toEqual(['prototype.shophouse-ne.v3']);
+    expect(registry.getAsset('prototype.shophouse-ne.v3')?.orientations).toEqual(['ne']);
+    expect(registry.getAsset('prototype.shophouse-nw.v3')).toBeUndefined();
+
+    await registry.ensureBundles([
+      'prototype.shophouse-nw.v3',
+      'prototype.shophouse-se.v3',
+      'prototype.shophouse-sw.v3',
+    ]);
+    for (const orientation of ['nw', 'se', 'sw'] as const) {
+      expect(registry.getAsset(`prototype.shophouse-${orientation}.v3`)?.orientations).toEqual([
+        orientation,
+      ]);
+    }
+    expect(registry.loadedBundleIds).not.toContain('prototype.pixelart.v1');
+  });
+
   it('rejects a chunk request for an unknown asset bundle', async () => {
     const fetchImplementation: typeof fetch = async (input) => {
       const url = new URL(

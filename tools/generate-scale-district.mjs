@@ -256,7 +256,13 @@ for (let y = ground.y; y < ground.y + ground.heightCells; y += 1) {
  * overlap check below is only as honest as the footprints it is given.
  */
 const frontage = [
-  { id: 'shophouse', assetId: 'prototype.shophouse.v1', x: 97, widthCells: 8, depthCells: 6 },
+  {
+    id: 'shophouse',
+    assetId: 'prototype.shophouse-ne.v3',
+    x: 97,
+    widthCells: 8,
+    depthCells: 6,
+  },
   {
     id: 'corner-store',
     assetId: 'prototype.corner-store.v1',

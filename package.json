@@ -20,6 +20,7 @@
     "generate:scale-reference": "node tools/generate-scale-reference.mjs",
     "generate:district": "node tools/generate-debug-district.mjs",
     "draw:shophouse": "node tools/draw-shophouse.mjs",
+    "build:shophouse-kit": "node tools/build-shophouse-kit.mjs",
     "draw:scale-kit": "node tools/draw-scale-kit.mjs",
     "audit:asset-scale": "node tools/audit-asset-scale.mjs",
     "audit:lighting-maps": "node tools/audit-lighting-maps.mjs",

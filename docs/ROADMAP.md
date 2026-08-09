@@ -135,6 +135,9 @@ Delivered so far:
 - A two-way modular intersection assembled in the mixed scale district
 - Four reusable zebra crossings and interrupted kerb runs that expose pedestrian routes without changing road occupancy
 - A mixed scale district that exposes the older undersized prototype buildings
+- A four-orientation professional shophouse kit derived from the approved
+  visual study, normalized to the exact 449 × 584 scale envelope with binary
+  alpha and distinct public, side, and service elevations
 - A live, validated manifest editor for fitting footprints, bounds, shadow masses, and emitters against the rendered scene
 - Palette, material, baked-light, and emissive acceptance rules in `ART_DIRECTION.md`
 
@@ -191,7 +194,7 @@ Deliverables:
 
 ## Next working session
 
-Continue the bounded Phase 2 scale kit without expanding into city production. The scale reference, person, first building, acceptance rules, shared floor/door dimensions, street modules, crossings, kerbs, and intersection test are established. Vehicle and vegetation candidates were removed after visual review; establish their replacement art direction before adding either asset family again. Then produce the small-building orientation kit and review the complete intersection kit in every supported sun state.
+Continue the bounded Phase 2 scale kit without expanding into city production. The scale reference, person, first building, acceptance rules, shared floor/door dimensions, street modules, crossings, kerbs, and intersection test are established. Vehicle and vegetation candidates were removed after visual review; establish their replacement art direction before adding either asset family again. The four-view shophouse kit now establishes the building language and passes the scale envelope. The runtime does not yet rotate footprint, anchor, and receiver geometry together, so every view retains the common 8 × 6 lot contract and only NE is placed. Its detailed parapets and rooftop services exceed the box-only lighting receiver budget by 2.6–11.3%, so land the orientation transform and fit receiver geometry or build the deferred authored depth pass before accepting the remaining views. Then review the complete small-building and intersection kits in every supported sun state.
 
 The lighting foundation the kit draws against is Phase 2B, not Phase 2A. Two
 constraints it imposes on new art:
