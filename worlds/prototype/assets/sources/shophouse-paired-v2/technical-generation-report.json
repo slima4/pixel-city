@@ -5,12 +5,12 @@
     "height": 584
   },
   "receiver": {
-    "source": "approved paired geometry mock plus explicit height rules",
+    "source": "approved paired semantic map plus explicit height rules",
     "blenderProxyUsed": false,
     "maximumHeightSteps": 64
   },
   "emissive": {
-    "source": "paired geometry mock semantic yellow windows",
+    "source": "paired semantic map yellow windows",
     "pixels": 1993,
     "color": "#ffb347"
   }

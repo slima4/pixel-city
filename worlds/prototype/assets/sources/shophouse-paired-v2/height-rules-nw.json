@@ -6,9 +6,10 @@
   "shell": {
     "roofSteps": 17,
     "parapetTopSteps": 18,
-    "leftRoof": { "x": 4, "y": 151 },
-    "frontRoof": { "x": 224, "y": 269 },
-    "rightRoof": { "x": 445, "y": 151 }
+    "rooflineNote": "Where the wall stops, not where the parapet does. These three points are the shell mass (0.25 base, 17 steps, 7x7) projected from the anchor: y = 300 - |x - 224| / 2. Tracing the parapet cap instead reads every wall pixel ~2.2 steps low, and a wall encoded low unprojects into its own footprint and self-shadows.",
+    "leftRoof": { "x": 0, "y": 188 },
+    "frontRoof": { "x": 224, "y": 300 },
+    "rightRoof": { "x": 448, "y": 188 }
   },
   "tank": {
     "box": { "x": 126, "y": 34, "right": 232, "bottom": 194 },

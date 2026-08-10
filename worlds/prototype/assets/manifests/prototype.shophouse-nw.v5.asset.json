@@ -295,32 +295,8 @@
         "minY": 0,
         "widthCells": 7,
         "heightCells": 7,
-        "baseSteps": 0,
+        "baseSteps": 0.25,
         "heightSteps": 17
-      },
-      {
-        "minX": 6.8,
-        "minY": 0.2,
-        "widthCells": 0.2,
-        "heightCells": 6.6,
-        "baseSteps": 17,
-        "heightSteps": 1
-      },
-      {
-        "minX": 0,
-        "minY": 0.2,
-        "widthCells": 0.2,
-        "heightCells": 6.6,
-        "baseSteps": 17,
-        "heightSteps": 1
-      },
-      {
-        "minX": 0,
-        "minY": 0,
-        "widthCells": 7,
-        "heightCells": 0.2,
-        "baseSteps": 17,
-        "heightSteps": 1
       },
       {
         "minX": 0,
@@ -331,41 +307,32 @@
         "heightSteps": 1
       },
       {
-        "occludes": false,
-        "minX": 3.42,
-        "minY": 2.68,
-        "widthCells": 1.9,
-        "heightCells": 1.9,
-        "baseSteps": 17,
-        "heightSteps": 2.25
-      },
-      {
-        "minX": 3.6,
-        "minY": 2.85,
-        "widthCells": 1.55,
+        "minX": 2.54,
+        "minY": 1.56,
+        "widthCells": 1.58,
         "heightCells": 1.55,
         "baseSteps": 19.25,
         "heightSteps": 5
       },
       {
-        "minX": 4.2,
-        "minY": 2,
-        "widthCells": 0.7,
-        "heightCells": 0.7,
+        "minX": 5.56,
+        "minY": 4.27,
+        "widthCells": 0.58,
+        "heightCells": 0.44,
         "baseSteps": 17,
         "heightSteps": 0.8
       },
       {
-        "minX": 2.1,
-        "minY": 0.65,
-        "widthCells": 0.75,
-        "heightCells": 0.75,
+        "minX": 2.43,
+        "minY": 4.34,
+        "widthCells": 0.54,
+        "heightCells": 0.59,
         "baseSteps": 17,
         "heightSteps": 0.8
       },
       {
-        "minX": 2.24,
-        "minY": 0,
+        "minX": 6.52,
+        "minY": 4.39,
         "widthCells": 0.16,
         "heightCells": 0.16,
         "baseSteps": 18,
