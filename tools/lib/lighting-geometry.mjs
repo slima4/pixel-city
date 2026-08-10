@@ -54,6 +54,41 @@ export const BAKED_ASSETS = [
   },
 ];
 
+/**
+ * Assets whose receiver map is produced somewhere other than this baker — a
+ * Blender export, or explicit screen-space height rules.
+ *
+ * They are audited but never generated: putting them in `BAKED_ASSETS` would
+ * make `generate-lighting-maps` overwrite the very maps under review. Keeping
+ * them out of the audit is what let a shophouse ship with its walls encoded
+ * 2.2 steps low and three more ship with their wall normals inverted.
+ */
+export const AUTHORED_RECEIVER_ASSETS = [
+  {
+    assetId: 'prototype.shophouse-ne.v4',
+    atlasId: 'prototype.pixelart.shophouse-ne.v4',
+    label: 'shophouse NE v4',
+  },
+  {
+    assetId: 'prototype.shophouse-se.v4',
+    atlasId: 'prototype.pixelart.shophouse-se.v4',
+    label: 'shophouse SE v4',
+  },
+  {
+    assetId: 'prototype.shophouse-sw.v4',
+    atlasId: 'prototype.pixelart.shophouse-sw.v4',
+    label: 'shophouse SW v4',
+  },
+  {
+    assetId: 'prototype.shophouse-nw.v5',
+    atlasId: 'prototype.pixelart.shophouse-nw.v5',
+    label: 'shophouse NW v5',
+  },
+];
+
+/** Everything the lighting audit measures, however its maps were made. */
+export const AUDITED_ASSETS = [...BAKED_ASSETS, ...AUTHORED_RECEIVER_ASSETS];
+
 export async function loadBakedManifest(assetId) {
   const manifest = JSON.parse(
     await readFile(resolve(manifestRoot, `${assetId}.asset.json`), 'utf8'),
@@ -74,6 +109,7 @@ export async function loadBakedManifest(assetId) {
       height: orientedBlock.height,
     },
     masses: masses.map((mass) => orientRectangleInBlock(mass, block, orientation)),
+    heightFrame: manifest.heightFrame,
     emissiveFrame: manifest.emissiveFrame,
   };
 }

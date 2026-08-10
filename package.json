@@ -32,7 +32,8 @@
     "test:watch": "vitest",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "audit:assets": "pnpm audit:asset-scale && pnpm audit:lighting-maps",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm audit:assets && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.6",
