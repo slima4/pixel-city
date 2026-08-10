@@ -164,6 +164,17 @@ The fixed isometric camera supports four world-facing orientations: `ne`, `se`, 
 - If mirroring is safe, the manifest must opt in explicitly.
 - Variants share a footprint and semantic purpose. If the footprint changes, create a separate asset ID.
 
+### Which turn the plan geometry takes
+
+Footprint cells, shadow masses, emitter offsets, and render-part sort offsets are stored in the canonical NE plan. The turn that puts them into the world comes from the **manifest**, not the placement:
+
+- **One declared orientation.** The art is drawn from that direction, so the plan turns to match it. A placement may only ask for that same orientation, and chunk loading rejects any other.
+- **Several declared orientations.** One sprite serves all of them — the renderer does not swap frames on orientation — so the plan stays canonical. Turning it would slide shadows and depth offsets off art that never moved.
+
+`assetPlanOrientation` in `@pixel-city/domain` is that rule. The runtime view-model, the lighting-map baker, and the scale audit all read it, so none of them can disagree about where an asset's geometry sits.
+
+A packaging tool that measures geometry off a finished orientation render rather than off the canonical blockout must bake `inverseOrientation(view)` into the manifest, so the runtime's turn lands the masses back where they were measured.
+
 ## 9. Atlas bundles
 
 Atlases should follow loading locality, not one global sheet:

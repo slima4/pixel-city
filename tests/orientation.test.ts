@@ -1,5 +1,8 @@
+import type { CardinalOrientation } from '@pixel-city/domain';
 import {
+  assetPlanOrientation,
   footprintBlock,
+  inverseOrientation,
   orientedBlockSize,
   orientFootprint,
   orientPointInBlock,
@@ -7,6 +10,8 @@ import {
   orientVector,
 } from '@pixel-city/domain';
 import { describe, expect, it } from 'vitest';
+
+const ORIENTATIONS: readonly CardinalOrientation[] = ['ne', 'se', 'sw', 'nw'];
 
 const footprint = Array.from({ length: 6 }, (_, y) =>
   Array.from({ length: 8 }, (_, x) => ({ x, y, occupancy: 'solid' as const })),
@@ -43,5 +48,41 @@ describe('orientation geometry', () => {
     expect(orientPointInBlock({ x: 0.5, y: 0.25 }, block, 'se')).toEqual({ x: 5.75, y: 0.5 });
     expect(orientVector({ x: 1, y: 0 }, 'se')).toEqual({ x: 0, y: 1 });
     expect(orientVector({ x: 1, y: 0 }, 'nw')).toEqual({ x: 0, y: -1 });
+  });
+
+  it('turns a single-view plan to its own direction and leaves a multi-view one alone', () => {
+    expect(assetPlanOrientation(['nw'])).toBe('nw');
+    expect(assetPlanOrientation(['se'])).toBe('se');
+    expect(assetPlanOrientation(['ne', 'se', 'sw', 'nw'])).toBe('ne');
+    expect(assetPlanOrientation([])).toBe('ne');
+  });
+
+  it.each(ORIENTATIONS)('undoes the %s turn so a baked plan survives the round trip', (turn) => {
+    // What the packaging tools rely on: bake the inverse, let the runtime turn
+    // it back, and the masses land exactly where they were measured.
+    const tank = { minX: 0.85, minY: 0.65, widthCells: 1.5, heightCells: 0.75 };
+    const baked = orientRectangleInBlock(tank, block, inverseOrientation(turn));
+    const restored = orientRectangleInBlock(
+      baked,
+      footprintBlock(orientFootprint(footprint, turn)),
+      turn,
+    );
+
+    expect(restored.minX).toBeCloseTo(tank.minX);
+    expect(restored.minY).toBeCloseTo(tank.minY);
+    expect(restored.widthCells).toBeCloseTo(tank.widthCells);
+    expect(restored.heightCells).toBeCloseTo(tank.heightCells);
+  });
+
+  it('refuses an orientation it cannot turn instead of returning undefined', () => {
+    const bogus = 'up' as CardinalOrientation;
+
+    expect(() => orientVector({ x: 1, y: 0 }, bogus)).toThrow(RangeError);
+    expect(() => orientPointInBlock({ x: 1, y: 0 }, block, bogus)).toThrow(RangeError);
+    expect(() => orientedBlockSize(block, bogus)).toThrow(RangeError);
+    expect(() =>
+      orientRectangleInBlock({ minX: 0, minY: 0, widthCells: 1, heightCells: 1 }, block, bogus),
+    ).toThrow(RangeError);
+    expect(() => orientFootprint(footprint, bogus)).toThrow(RangeError);
   });
 });

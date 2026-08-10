@@ -4,6 +4,7 @@ import {
   type ResolvedAssetBundle,
 } from '@pixel-city/content';
 import {
+  assetPlanOrientation,
   footprintBlock,
   orientFootprint,
   orientPointInBlock,
@@ -56,10 +57,16 @@ export function createGrayboxChunks(
         ]);
       }
 
+      // The turn comes from the manifest, not the placement. The two agree for
+      // a single-view asset — the check above enforces it — and a multi-view
+      // asset draws identical pixels at every orientation, so turning its plan
+      // would slide shadows and part offsets off art that never moved. The
+      // lighting bakers and the scale audit read the same rule.
+      const planOrientation = assetPlanOrientation(manifest.orientations);
       const block = footprintBlock(manifest.footprint);
-      const footprint = orientFootprint(manifest.footprint, placement.orientation);
+      const footprint = orientFootprint(manifest.footprint, planOrientation);
       const renderParts = manifest.renderParts?.map((part) => {
-        const offset = orientVector(part.sortOffset, placement.orientation);
+        const offset = orientVector(part.sortOffset, planOrientation);
         return { ...part, sortOffset: { ...offset, z: part.sortOffset.z } };
       });
       const lighting =
@@ -71,22 +78,18 @@ export function createGrayboxChunks(
                 ? {}
                 : {
                     shadowMasses: manifest.lighting.shadowMasses.map((mass) =>
-                      orientRectangleInBlock(mass, block, placement.orientation),
+                      orientRectangleInBlock(mass, block, planOrientation),
                     ),
                   }),
               ...(manifest.lighting.emitters === undefined
                 ? {}
                 : {
                     emitters: manifest.lighting.emitters.map((emitter) => {
-                      const offset = orientPointInBlock(
-                        emitter.offset,
-                        block,
-                        placement.orientation,
-                      );
+                      const offset = orientPointInBlock(emitter.offset, block, planOrientation);
                       const direction =
                         emitter.direction === undefined
                           ? undefined
-                          : orientVector(emitter.direction, placement.orientation);
+                          : orientVector(emitter.direction, planOrientation);
                       return {
                         ...emitter,
                         offset: { ...offset, z: emitter.offset.z },

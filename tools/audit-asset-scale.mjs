@@ -58,10 +58,11 @@ import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import {
+  assetPlanOrientation,
   footprintBlock,
   orientFootprint,
   orientRectangleInBlock,
-} from '../packages/domain/src/orientation.js';
+} from '../packages/domain/src/orientation.ts';
 
 import {
   ELEVATION_STEP_PIXELS,
@@ -198,8 +199,8 @@ for (const file of manifestFiles) {
   const height = region.packedSize.height;
   // A single-view asset is already authored for that world direction. Audit
   // the same turned plan the runtime and height-map baker use; multi-view
-  // assets retain their canonical NE contract until a placement selects one.
-  const orientation = manifest.orientations.length === 1 ? manifest.orientations[0] : 'ne';
+  // assets retain their canonical NE contract because their art never turns.
+  const orientation = assetPlanOrientation(manifest.orientations);
   const canonicalBlock = footprintBlock(manifest.footprint);
   const orientedFootprint = orientFootprint(manifest.footprint, orientation);
   const orientedLighting =

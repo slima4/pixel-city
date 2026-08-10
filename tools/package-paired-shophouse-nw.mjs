@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { orientRectangleInBlock } from '../packages/domain/src/orientation.js';
+import { inverseOrientation, orientRectangleInBlock } from '../packages/domain/src/orientation.ts';
 import { decodePng, encodePng } from './lib/png.mjs';
 
 const sourceRoot = resolve(
@@ -83,10 +83,20 @@ for (const [suffix, image] of [
   await writeFile(resolve(atlasRoot, `${atlasId}.atlas.json`), format(atlasDocument(atlasId)));
 }
 
-const footprintBlock = { minX: 0, minY: 0, width: 7, height: 7 };
+const footprintBlock = {
+  minX: 0,
+  minY: 0,
+  width: contract.footprint.widthCells,
+  height: contract.footprint.heightCells,
+};
+// The masses were measured off this view's own art, so they are already turned.
+// The runtime turns a single-view asset's plan by its declared orientation, so
+// bake the opposite turn here and the two cancel back to the measured layout.
+// Hardcoding one literal would break the moment this ran for another view.
+const preOrientation = inverseOrientation(contract.orientation);
 const clean = (value) => Number((Math.abs(value) < 1e-9 ? 0 : value).toFixed(10));
-const shadowMasses = contract.canonicalMasses.map(({ id: _id, ...source }) => {
-  const oriented = orientRectangleInBlock(source, footprintBlock, 'se');
+const shadowMasses = contract.orientedMasses.map(({ id: _id, ...source }) => {
+  const oriented = orientRectangleInBlock(source, footprintBlock, preOrientation);
   return {
     ...(oriented.occludes === false ? { occludes: false } : {}),
     minX: clean(oriented.minX),
@@ -97,8 +107,8 @@ const shadowMasses = contract.canonicalMasses.map(({ id: _id, ...source }) => {
     heightSteps: clean(oriented.heightSteps),
   };
 });
-const footprint = Array.from({ length: 7 }, (_, y) =>
-  Array.from({ length: 7 }, (_, x) => ({ x, y, occupancy: 'solid' })),
+const footprint = Array.from({ length: footprintBlock.height }, (_, y) =>
+  Array.from({ length: footprintBlock.width }, (_, x) => ({ x, y, occupancy: 'solid' })),
 ).flat();
 const visualBounds = registration.images.beauty;
 const manifest = {

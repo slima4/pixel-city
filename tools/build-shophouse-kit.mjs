@@ -8,7 +8,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { orientRectangleInBlock } from '../packages/domain/src/orientation.js';
+import { orientRectangleInBlock } from '../packages/domain/src/orientation.ts';
 import { decodePng, encodePng } from './lib/png.mjs';
 
 const sourceRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/sources/shophouse-v4');
@@ -78,7 +78,8 @@ function packagedMasses(orientation) {
     const mass = orientRectangleInBlock(source, footprintBlock, preOrientation);
     const clean = (value) => (Math.abs(value) < 1e-9 ? 0 : Number(value.toFixed(10)));
     return {
-      ...(mass.occludes ? {} : { occludes: false }),
+      // Omitted means occluding, so only an explicit false survives packaging.
+      ...(mass.occludes === false ? { occludes: false } : {}),
       minX: clean(mass.minX),
       minY: clean(mass.minY),
       widthCells: clean(mass.widthCells),

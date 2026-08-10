@@ -10,10 +10,11 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import {
+  assetPlanOrientation,
   footprintBlock,
   orientFootprint,
   orientRectangleInBlock,
-} from '../../packages/domain/src/orientation.js';
+} from '../../packages/domain/src/orientation.ts';
 
 export const ELEVATION_STEP_PIXELS = 16;
 export const MAX_HEIGHT_STEPS = 64;
@@ -61,7 +62,7 @@ export async function loadBakedManifest(assetId) {
   if (masses === undefined || masses.length === 0) {
     throw new Error(`Asset ${assetId} declares no shadow masses to bake.`);
   }
-  const orientation = manifest.orientations.length === 1 ? manifest.orientations[0] : 'ne';
+  const orientation = assetPlanOrientation(manifest.orientations);
   const block = footprintBlock(manifest.footprint);
   const footprint = orientFootprint(manifest.footprint, orientation);
   const orientedBlock = footprintBlock(footprint);

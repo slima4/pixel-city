@@ -125,6 +125,35 @@ describe('render view-model adapter', () => {
     });
   });
 
+  it('leaves a multi-view asset canonical, because its art does not turn either', () => {
+    // One sprite serves every orientation — the renderer never swaps frames on
+    // one — so turning the plan would drag the shadow and the depth offset off
+    // art that stayed put. A `se` placement here must change nothing.
+    const anyDirection: AssetManifest = {
+      ...manifest,
+      orientations: ['ne', 'se', 'sw', 'nw'],
+    };
+    const chunks = createGrayboxChunks(snapshot(), {
+      getAsset: (assetId) => (assetId === anyDirection.assetId ? anyDirection : undefined),
+    });
+
+    expect(chunks[0]?.placements[0]).toMatchObject({
+      footprint: anyDirection.footprint,
+      renderParts: [expect.objectContaining({ sortOffset: { x: 1, y: 0, z: 0 } })],
+      lighting: expect.objectContaining({
+        shadowMasses: [
+          expect.objectContaining({ minX: 0, minY: 0, widthCells: 2, heightCells: 1 }),
+        ],
+        emitters: [
+          expect.objectContaining({
+            offset: { x: 0.5, y: 0.25, z: 2 },
+            direction: { x: 1, y: 0 },
+          }),
+        ],
+      }),
+    });
+  });
+
   it('resolves atlas image URLs relative to their atlas metadata document', () => {
     const bundles = createGrayboxTextureBundles(['fixture.block.v1'], {
       getBundle: () => ({

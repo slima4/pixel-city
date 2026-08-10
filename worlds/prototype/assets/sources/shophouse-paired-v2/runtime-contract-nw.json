@@ -7,42 +7,16 @@
   "anchor": { "x": 224, "y": 464 },
   "footprint": { "widthCells": 7, "heightCells": 7 },
   "shadowHeightSteps": 25,
-  "canonicalMasses": [
+  "massFrame": "Plan cells measured off this view's own art, not the canonical NE plan.",
+  "orientedMasses": [
     {
       "id": "shell",
       "minX": 0,
       "minY": 0,
       "widthCells": 7,
       "heightCells": 7,
-      "baseSteps": 0,
+      "baseSteps": 0.25,
       "heightSteps": 17
-    },
-    {
-      "id": "parapet-south",
-      "minX": 0.2,
-      "minY": 0,
-      "widthCells": 6.6,
-      "heightCells": 0.2,
-      "baseSteps": 17,
-      "heightSteps": 1
-    },
-    {
-      "id": "parapet-north",
-      "minX": 0.2,
-      "minY": 6.8,
-      "widthCells": 6.6,
-      "heightCells": 0.2,
-      "baseSteps": 17,
-      "heightSteps": 1
-    },
-    {
-      "id": "parapet-west",
-      "minX": 0,
-      "minY": 0,
-      "widthCells": 0.2,
-      "heightCells": 7,
-      "baseSteps": 17,
-      "heightSteps": 1
     },
     {
       "id": "parapet-east",
@@ -54,46 +28,36 @@
       "heightSteps": 1
     },
     {
-      "id": "tank-support",
-      "occludes": false,
-      "minX": 2.68,
-      "minY": 1.68,
-      "widthCells": 1.9,
-      "heightCells": 1.9,
-      "baseSteps": 17,
-      "heightSteps": 2.25
-    },
-    {
       "id": "tank-body",
-      "minX": 2.85,
-      "minY": 1.85,
+      "minX": 1.56,
+      "minY": 2.88,
       "widthCells": 1.55,
-      "heightCells": 1.55,
+      "heightCells": 1.58,
       "baseSteps": 19.25,
       "heightSteps": 5
     },
     {
-      "id": "front-vent",
-      "minX": 2,
-      "minY": 2.1,
-      "widthCells": 0.7,
-      "heightCells": 0.7,
+      "id": "rear-vent",
+      "minX": 4.27,
+      "minY": 0.86,
+      "widthCells": 0.44,
+      "heightCells": 0.58,
       "baseSteps": 17,
       "heightSteps": 0.8
     },
     {
-      "id": "rear-vent",
-      "minX": 0.65,
-      "minY": 4.15,
-      "widthCells": 0.75,
-      "heightCells": 0.75,
+      "id": "front-vent",
+      "minX": 4.34,
+      "minY": 4.03,
+      "widthCells": 0.59,
+      "heightCells": 0.54,
       "baseSteps": 17,
       "heightSteps": 0.8
     },
     {
       "id": "pipe",
-      "minX": 0,
-      "minY": 4.6,
+      "minX": 4.39,
+      "minY": 0.32,
       "widthCells": 0.16,
       "heightCells": 0.16,
       "baseSteps": 18,
