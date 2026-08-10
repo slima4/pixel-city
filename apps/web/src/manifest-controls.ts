@@ -31,6 +31,12 @@ export interface ManifestControlsHost {
   massOverlay?: {
     current(): boolean;
     set(visible: boolean): void;
+    /**
+     * Reports changes made anywhere else — the overlay checkbox in the debug
+     * panel, or its `O` hotkey. Without this the panel's own box prints a stale
+     * state right beside the key legend that just changed it.
+     */
+    subscribe(listener: () => void): void;
   };
 }
 
@@ -173,19 +179,24 @@ function controlElement(control: ManifestControl, commit: Commit): HTMLElement {
           commit(value, control.path, true);
         }
       });
-      exact.addEventListener('input', () => {
+      // A value outside the control's own range cannot be committed, but going
+      // quiet about it reads as a dead input. Mark the box instead, so a typed
+      // number that the footprint will not allow says so while it is typed.
+      const acceptExact = (rebuild: boolean): void => {
         const value = Number.parseFloat(exact.value);
-        if (!Number.isFinite(value) || !exact.validity.valid) {
+        const usable = Number.isFinite(value) && exact.validity.valid;
+        exact.dataset.invalid = String(!usable && exact.value.trim().length > 0);
+        if (!usable) {
           return;
         }
         input.value = exact.value;
-        commit(value, control.path, false);
+        commit(value, control.path, rebuild);
+      };
+      exact.addEventListener('input', () => {
+        acceptExact(false);
       });
       exact.addEventListener('change', () => {
-        const value = Number.parseFloat(exact.value);
-        if (Number.isFinite(value) && exact.validity.valid) {
-          commit(value, control.path, true);
-        }
+        acceptExact(true);
       });
       pair.append(input, exact);
       row.append(pair);
@@ -307,13 +318,17 @@ function groupElement(
   }
 
   if (group.role === 'shadow-masses' && host.massOverlay !== undefined) {
+    const massOverlay = host.massOverlay;
     const overlay = document.createElement('label');
     overlay.className = 'manifest-overlay-toggle';
     const input = document.createElement('input');
     input.type = 'checkbox';
-    input.checked = host.massOverlay.current();
+    input.checked = massOverlay.current();
     input.addEventListener('change', () => {
-      host.massOverlay?.set(input.checked);
+      massOverlay.set(input.checked);
+    });
+    massOverlay.subscribe(() => {
+      input.checked = massOverlay.current();
     });
     const label = document.createElement('span');
     label.textContent = 'Show masses in scene';

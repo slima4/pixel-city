@@ -57,10 +57,10 @@ describe('prototype content runtime contracts', () => {
     // lighting district's 400 paving and road tiles under ten buildings, ten
     // streetlamps and three scale references; and the scale district's 605
     // modular surface and street-detail placements under four buildings, four
-    // pedestrians and six streetlamps. Vehicle and vegetation art are absent
+    // pedestrians and five streetlamps. Vehicle and vegetation art are absent
     // until their replacement direction is approved. The kit review chunk
     // adds the four directional shophouse placements on a shared depth line.
-    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(1067);
+    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(1066);
   });
 
   it('resolves and caches only requested asset bundles', async () => {

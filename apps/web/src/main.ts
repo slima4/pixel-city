@@ -214,7 +214,6 @@ const requestedSunMode = searchParameters.get('sun');
 const initialSunMode: SunMode =
   requestedSunMode === 'west' || requestedSunMode === 'night' ? requestedSunMode : 'east';
 const lightPanelActive =
-  debugScene &&
   (fixtureName === 'lighting' || districtScene) &&
   !benchmarkRequested &&
   searchParameters.get('animate') !== '1';
@@ -310,7 +309,7 @@ const lightSettings = {
     castsShadows: true,
   },
   cursor: {
-    follow: debugScene,
+    follow: debugScene || districtScene,
     intensity: 0.5,
     radiusCells: 4,
     heightCells: 4,
@@ -443,16 +442,24 @@ function inspectorShadowSection(inspection: Readonly<GrayboxPlacementInspection>
   const casts = lighting?.castsShadow === true;
   inspectorRow(list, 'Casts shadow', casts ? 'yes' : 'no', !casts);
   if (lighting?.shadowMasses !== undefined) {
+    // Quarter-cell masses print as 2.5399999999 without this.
+    const number = (value: number): string => String(Number(value.toFixed(2)));
     lighting.shadowMasses.forEach((mass, index) => {
-      const number = (value: number): string => String(Number(value.toFixed(2)));
       inspectorRow(
         list,
         `Mass ${index}`,
         `${number(mass.widthCells)}×${number(mass.heightCells)} cells at ${number(mass.minX)}, ${number(mass.minY)} · base ${number(mass.baseSteps)} · height ${number(mass.heightSteps)}${mass.occludes === false ? ' · lets light through' : ''}`,
       );
     });
-  } else if (lighting?.shadowHeightSteps !== undefined) {
-    inspectorRow(list, 'Flat height', `${lighting.shadowHeightSteps} steps over footprint`);
+  }
+  if (lighting?.shadowHeightSteps !== undefined) {
+    const superseded = lighting.shadowMasses !== undefined;
+    inspectorRow(
+      list,
+      'Fallback height',
+      `${lighting.shadowHeightSteps} steps over footprint${superseded ? ' · inactive while masses exist' : ''}`,
+      superseded,
+    );
   }
   if (casts) {
     inspectorRow(
@@ -1243,15 +1250,19 @@ try {
       camera = { target: districtCenter, zoom: shophouseKitScene ? 0.75 : 1 };
       renderer.setCamera(camera);
       const seed = createLightingFixtureState(0, 1, lightingTime);
+      // One pointer-driven light, so the fixture's rig collapses onto the
+      // camera target. Multiply compositing needs a stronger key than the old
+      // additive overlay to read against the night ambient base, and the
+      // production shophouse reaches 17 steps: below its parapet the light
+      // reveals nothing above the ground-floor threshold.
+      const CURSOR_LIGHT_HEIGHT_STEPS = 8;
       adoptLightingState({
         ...seed,
         lights: seed.lights.map((light) => ({
           ...light,
-          position: { ...districtCenter, z: light.position.z },
-          // Multiply compositing needs stronger key light than the old additive
-          // overlay to read against the night ambient base.
+          position: { ...districtCenter, z: CURSOR_LIGHT_HEIGHT_STEPS },
           intensity: 0.9,
-          radiusCells: 6,
+          radiusCells: 10,
         })),
       });
       applySunPreset(initialSunMode);
@@ -1405,7 +1416,6 @@ try {
     updateStatus(world.x, world.y);
 
     if (
-      debugScene &&
       (fixtureName === 'lighting' || districtScene) &&
       !benchmarkRequested &&
       lightSettings.cursor.follow &&
@@ -1536,7 +1546,11 @@ try {
     });
   }
 
-  if (debugScene) {
+  // The light panel and the pointer light are on wherever `lightPanelActive`
+  // is, which is more scenes than `?scene=debug`. Wiring these up only for the
+  // debug scene left the scale and kit scenes showing a panel of dead inputs,
+  // an empty shader dropdown, and a pointer light with no key to turn it off.
+  if (debugScene || lightPanelActive) {
     for (const control of document.querySelectorAll<HTMLButtonElement>('[data-sun-position]')) {
       control.addEventListener('click', () => {
         const nextMode = control.dataset.sunPosition;

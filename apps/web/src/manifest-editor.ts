@@ -234,6 +234,17 @@ function hundredth(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/**
+ * The room a mass has left, but never below what it already holds. A manifest
+ * can arrive with a mass reaching past its footprint — hand-edited, or written
+ * before the footprint shrank. A slider whose max sat under that value would
+ * park its thumb at the limit and print a number the manifest never said,
+ * leaving no way to drag the mass back inside.
+ */
+function sliderCeiling(room: number, value: number, floor: number): number {
+  return hundredth(Math.max(floor, room, value));
+}
+
 function presentationGroup(manifest: Readonly<AssetManifest>): ManifestControlGroup {
   return {
     title: 'Presentation',
@@ -382,6 +393,124 @@ function footprintGroup(manifest: Readonly<AssetManifest>): ManifestControlGroup
   };
 }
 
+function renderPartBlock(manifest: Readonly<AssetManifest>, index: number): ManifestControlGroup {
+  const parts = manifest.renderParts ?? [];
+  const part = parts[index];
+  if (part === undefined) {
+    throw new RangeError(`Missing render part ${index}.`);
+  }
+  const path = ['renderParts', index] as const;
+  return {
+    title: part.partId,
+    readouts: [['Frame', frameReadout(part.frame)]],
+    controls: [
+      { kind: 'text', label: 'Part ID', path: [...path, 'partId'], value: part.partId },
+      numberControl('Frame width', [...path, 'logicalSize', 'width'], part.logicalSize.width, {
+        min: 1,
+        step: 1,
+      }),
+      numberControl('Frame height', [...path, 'logicalSize', 'height'], part.logicalSize.height, {
+        min: 1,
+        step: 1,
+      }),
+      numberControl('Anchor x', [...path, 'anchor', 'x'], part.anchor.x, { min: 0, step: 1 }),
+      numberControl('Anchor y', [...path, 'anchor', 'y'], part.anchor.y, { min: 0, step: 1 }),
+      ...(part.visualBounds === undefined
+        ? []
+        : rectangleControls('Visual', [...path, 'visualBounds'], part.visualBounds)),
+      numberControl('Sort offset · X', [...path, 'sortOffset', 'x'], part.sortOffset.x, {
+        step: 1,
+      }),
+      numberControl('Sort offset · Y', [...path, 'sortOffset', 'y'], part.sortOffset.y, {
+        step: 1,
+      }),
+      numberControl('Sort offset · Z', [...path, 'sortOffset', 'z'], part.sortOffset.z, {
+        step: 1,
+      }),
+      ...(part.renderLayer === undefined
+        ? []
+        : [
+            {
+              kind: 'select' as const,
+              label: 'Layer',
+              path: [...path, 'renderLayer'],
+              value: part.renderLayer,
+              options: RENDER_LAYERS,
+            },
+          ]),
+      ...(part.sortBias === undefined
+        ? []
+        : [
+            numberControl('Sort bias', [...path, 'sortBias'], part.sortBias, {
+              min: -100,
+              max: 100,
+              step: 1,
+            }),
+          ]),
+    ],
+    buttons: [
+      part.visualBounds === undefined
+        ? {
+            label: '+ visual bounds',
+            title: 'Add visual bounds covering the complete part frame',
+            action: {
+              type: 'set' as const,
+              path: [...path, 'visualBounds'],
+              value: { x: 0, y: 0, ...part.logicalSize },
+            },
+          }
+        : {
+            label: '− visual bounds',
+            title: 'Remove visual bounds from this part',
+            action: { type: 'remove' as const, path: [...path, 'visualBounds'] },
+          },
+      part.renderLayer === undefined
+        ? {
+            label: '+ layer',
+            title: 'Override the asset layer for this part',
+            action: {
+              type: 'set' as const,
+              path: [...path, 'renderLayer'],
+              value: manifest.defaultLayer,
+            },
+          }
+        : {
+            label: '− layer',
+            title: 'Use the asset layer for this part',
+            action: { type: 'remove' as const, path: [...path, 'renderLayer'] },
+          },
+      part.sortBias === undefined
+        ? {
+            label: '+ sort bias',
+            title: 'Add a render-order bias to this part',
+            action: { type: 'set' as const, path: [...path, 'sortBias'], value: 0 },
+          }
+        : {
+            label: '− sort bias',
+            title: 'Remove the render-order bias from this part',
+            action: { type: 'remove' as const, path: [...path, 'sortBias'] },
+          },
+      {
+        label: '×',
+        title: `Remove render part ${part.partId}`,
+        action: removeListItem(['renderParts'], index, parts.length),
+      },
+    ],
+  };
+}
+
+function renderPartsGroup(manifest: Readonly<AssetManifest>): ManifestControlGroup {
+  const parts = manifest.renderParts ?? [];
+  return {
+    title: `Render parts · ${parts.length}`,
+    hint:
+      parts.length === 0
+        ? 'No split render geometry is declared.'
+        : 'Split sprites with independent depth offsets and optional layer ordering.',
+    blocks: parts.map((_part, index) => ({ ...renderPartBlock(manifest, index), open: true })),
+  };
+}
+
 function shadowMassBlock(manifest: Readonly<AssetManifest>, index: number): ManifestControlGroup {
   const path = ['lighting', 'shadowMasses', index] as const;
   const mass = manifest.lighting?.shadowMasses?.[index];
@@ -414,25 +543,25 @@ function shadowMassBlock(manifest: Readonly<AssetManifest>, index: number): Mani
       // measures a mass against.
       numberControl('Left · X', [...path, 'minX'], minX, {
         min: 0,
-        max: hundredth(Math.max(0, footprintWidth - widthCells)),
+        max: sliderCeiling(footprintWidth - widthCells, minX, 0),
         step: 0.01,
         slider: true,
       }),
       numberControl('Back · Y', [...path, 'minY'], minY, {
         min: 0,
-        max: hundredth(Math.max(0, footprintHeight - heightCells)),
+        max: sliderCeiling(footprintHeight - heightCells, minY, 0),
         step: 0.01,
         slider: true,
       }),
       numberControl('Width · X', [...path, 'widthCells'], widthCells, {
         min: 0.01,
-        max: hundredth(Math.max(0.01, footprintWidth - minX)),
+        max: sliderCeiling(footprintWidth - minX, widthCells, 0.01),
         step: 0.01,
         slider: true,
       }),
       numberControl('Depth · Y', [...path, 'heightCells'], heightCells, {
         min: 0.01,
-        max: hundredth(Math.max(0.01, footprintHeight - minY)),
+        max: sliderCeiling(footprintHeight - minY, heightCells, 0.01),
         step: 0.01,
         slider: true,
       }),
@@ -633,8 +762,19 @@ function lightingGroup(manifest: Readonly<AssetManifest>): ManifestControlGroup 
           masses.length > 0
             ? `Fit boxes to the visible volume. X/Y cover the footprint; Z is measured in elevation steps.${flatHeight === undefined ? '' : ` The ${flatHeight}-step flat fallback is inactive while masses exist.`}`
             : 'No boxes are defined. The flat fallback covers the complete footprint.',
+        readouts:
+          flatHeight === undefined
+            ? []
+            : [
+                [
+                  'Fallback status',
+                  masses.length > 0
+                    ? 'Inactive · shadow masses take priority'
+                    : 'Active · covers the complete footprint',
+                ],
+              ],
         controls:
-          masses.length === 0 && flatHeight !== undefined
+          flatHeight !== undefined
             ? [
                 numberControl(
                   'Fallback height · Z',
@@ -782,6 +922,7 @@ export function manifestControlGroups(
     },
     presentationGroup(manifest),
     geometryGroup(manifest),
+    renderPartsGroup(manifest),
     footprintGroup(manifest),
     lightingGroup(manifest),
   ];

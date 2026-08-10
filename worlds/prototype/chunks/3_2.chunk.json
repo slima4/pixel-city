@@ -6355,13 +6355,13 @@
     },
     {
       "id": "scale.shophouse",
-      "assetId": "prototype.shophouse-ne.v4",
+      "assetId": "prototype.shophouse-nw.v5",
       "position": {
         "x": 97,
         "y": 66,
         "z": 0
       },
-      "orientation": "ne",
+      "orientation": "nw",
       "tags": ["scale-scene"]
     },
     {
@@ -6369,7 +6369,7 @@
       "assetId": "prototype.person.v1",
       "position": {
         "x": 104,
-        "y": 72,
+        "y": 73,
         "z": 0
       },
       "orientation": "se",
@@ -6456,7 +6456,7 @@
       "id": "scale.streetlamp.1",
       "assetId": "prototype.streetlamp.v1",
       "position": {
-        "x": 101,
+        "x": 105,
         "y": 72,
         "z": 0
       },
@@ -6467,7 +6467,7 @@
       "id": "scale.streetlamp.2",
       "assetId": "prototype.streetlamp.v1",
       "position": {
-        "x": 105,
+        "x": 118,
         "y": 72,
         "z": 0
       },
@@ -6478,17 +6478,6 @@
       "id": "scale.streetlamp.3",
       "assetId": "prototype.streetlamp.v1",
       "position": {
-        "x": 118,
-        "y": 72,
-        "z": 0
-      },
-      "orientation": "ne",
-      "tags": ["scale-scene"]
-    },
-    {
-      "id": "scale.streetlamp.4",
-      "assetId": "prototype.streetlamp.v1",
-      "position": {
         "x": 123,
         "y": 72,
         "z": 0
@@ -6497,7 +6486,7 @@
       "tags": ["scale-scene"]
     },
     {
-      "id": "scale.streetlamp.5",
+      "id": "scale.streetlamp.4",
       "assetId": "prototype.streetlamp.v1",
       "position": {
         "x": 127,

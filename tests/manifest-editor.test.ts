@@ -161,8 +161,50 @@ describe('manifest control groups', () => {
       'Identity',
       'Presentation',
       'Geometry',
+      'Render parts · 0',
       'Footprint',
       'Lighting',
+    ]);
+  });
+
+  it('shows every declared render-part field', () => {
+    const withPart = writeManifestPath(
+      manifest,
+      ['renderParts'],
+      [
+        {
+          partId: 'front',
+          frame: { atlasId: 'fixture.atlas.v1', regionId: 'front' },
+          logicalSize: { width: 64, height: 96 },
+          anchor: { x: 32, y: 80 },
+          visualBounds: { x: 1, y: 2, width: 60, height: 90 },
+          sortOffset: { x: 0, y: 1, z: 2 },
+          renderLayer: 'overhead',
+          sortBias: 3,
+        },
+      ],
+    );
+    const group = manifestControlGroups(withPart).find(({ title }) =>
+      title.startsWith('Render parts'),
+    );
+    const part = group?.blocks?.[0];
+
+    expect(part?.readouts).toEqual([['Frame', 'fixture.atlas.v1 : front']]);
+    expect(part?.controls?.map(({ label }) => label)).toEqual([
+      'Part ID',
+      'Frame width',
+      'Frame height',
+      'Anchor x',
+      'Anchor y',
+      'Visual x',
+      'Visual y',
+      'Visual width',
+      'Visual height',
+      'Sort offset · X',
+      'Sort offset · Y',
+      'Sort offset · Z',
+      'Layer',
+      'Sort bias',
     ]);
   });
 
@@ -188,12 +230,22 @@ describe('manifest control groups', () => {
     );
   });
 
-  it('explains that masses supersede the flat fallback instead of showing two active shapes', () => {
+  it('shows the declared flat fallback and explains when masses supersede it', () => {
     const shadows = lightingPanel(manifest, 'Shadow masses');
 
     expect(shadows?.role).toBe('shadow-masses');
     expect(shadows?.hint).toContain('flat fallback is inactive');
-    expect(shadows?.controls).toEqual([]);
+    expect(shadows?.readouts).toEqual([
+      ['Fallback status', 'Inactive · shadow masses take priority'],
+    ]);
+    expect(shadows?.controls).toContainEqual(
+      expect.objectContaining({
+        kind: 'number',
+        label: 'Fallback height · Z',
+        path: ['lighting', 'shadowHeightSteps'],
+        value: 4,
+      }),
+    );
     expect(shadows?.buttons?.map(({ label }) => label)).toEqual(['+ mass', '− flat fallback']);
   });
 

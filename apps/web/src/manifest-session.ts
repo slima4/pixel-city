@@ -71,6 +71,31 @@ export function createManifestSession(options: ManifestSessionOptions): Manifest
   const current = (assetId: string): AssetManifest | undefined =>
     working.get(assetId) ?? baseline(assetId);
 
+  const massOverlayInput = (): HTMLInputElement | null =>
+    document.querySelector<HTMLInputElement>('[data-debug-overlay="occluders"]');
+
+  /**
+   * The controls rebuild on every edit, so a per-build `addEventListener` would
+   * pile listeners onto a checkbox that outlives all of them. One DOM listener
+   * for the session calls whichever toggle is currently on screen instead.
+   */
+  let overlayListener: (() => void) | undefined;
+  let overlayListenerAttached = false;
+  const watchMassOverlay = (listener: () => void): void => {
+    overlayListener = listener;
+    if (overlayListenerAttached) {
+      return;
+    }
+    const input = massOverlayInput();
+    if (input === null) {
+      return;
+    }
+    overlayListenerAttached = true;
+    input.addEventListener('change', () => {
+      overlayListener?.();
+    });
+  };
+
   const buildSection = (assetId: string): HTMLElement | undefined => {
     const loaded = options.readManifest(assetId);
     if (loaded === undefined) {
@@ -99,8 +124,6 @@ export function createManifestSession(options: ManifestSessionOptions): Manifest
     copyButton.type = 'button';
     copyButton.textContent = 'Copy';
     copyButton.title = 'Copy this manifest as JSON';
-    const massOverlayInput = (): HTMLInputElement | null =>
-      document.querySelector<HTMLInputElement>('[data-debug-overlay="occluders"]');
 
     const setStatus = (message: string, state: 'clean' | 'edited' | 'invalid' | 'saved'): void => {
       status.textContent = message;
@@ -142,6 +165,9 @@ export function createManifestSession(options: ManifestSessionOptions): Manifest
           input.checked = visible;
           input.dispatchEvent(new Event('change', { bubbles: true }));
         },
+        // The `O` hotkey and the debug panel both write the same checkbox and
+        // dispatch `change` on it, so one listener there covers every writer.
+        subscribe: watchMassOverlay,
       },
     };
 

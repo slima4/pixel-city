@@ -258,7 +258,8 @@ for (let y = ground.y; y < ground.y + ground.heightCells; y += 1) {
 const frontage = [
   {
     id: 'shophouse',
-    assetId: 'prototype.shophouse-ne.v4',
+    assetId: 'prototype.shophouse-nw.v5',
+    orientation: 'nw',
     x: 97,
     widthCells: 7,
     depthCells: 7,
@@ -285,7 +286,7 @@ for (const building of frontage) {
     id: `scale.${building.id}`,
     assetId: building.assetId,
     position: { x: building.x, y: frontageY, z: 0 },
-    orientation: 'ne',
+    orientation: building.orientation ?? 'ne',
     tags: ['scale-scene'],
   });
   // One row in front of this building's own front face, and aligned to the
@@ -307,7 +308,7 @@ for (const building of frontage) {
 
 // Lamps along the kerb. Their 2.1 m head is barely above head height, which is
 // its own scale problem and worth seeing beside a pedestrian.
-for (const [index, x] of [96, 101, 105, 118, 123, 127].entries()) {
+for (const [index, x] of [96, 105, 118, 123, 127].entries()) {
   placements.push({
     id: `scale.streetlamp.${index}`,
     assetId: 'prototype.streetlamp.v1',

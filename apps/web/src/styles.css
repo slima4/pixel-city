@@ -654,6 +654,12 @@ body:has(#debug-scene-panel:not([open])) .selection-status {
   text-align: right;
 }
 
+/* Typed but outside the footprint's legal range, so it was not committed. */
+.manifest-number-pair input[data-invalid="true"] {
+  border-color: #e2694f;
+  color: #ffb9a6;
+}
+
 .manifest-row input[type="number"],
 .manifest-row input[type="text"],
 .manifest-row select {
