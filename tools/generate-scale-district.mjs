@@ -258,10 +258,10 @@ for (let y = ground.y; y < ground.y + ground.heightCells; y += 1) {
 const frontage = [
   {
     id: 'shophouse',
-    assetId: 'prototype.shophouse-ne.v3',
+    assetId: 'prototype.shophouse-ne.v4',
     x: 97,
-    widthCells: 8,
-    depthCells: 6,
+    widthCells: 7,
+    depthCells: 7,
   },
   {
     id: 'corner-store',

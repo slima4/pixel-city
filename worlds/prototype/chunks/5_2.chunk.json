@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pixme.prototype",
+  "chunk": {
+    "x": 5,
+    "y": 2
+  },
+  "placements": [
+    {
+      "id": "shophouse-review.nw",
+      "assetId": "prototype.shophouse-nw.v5",
+      "position": {
+        "x": 163,
+        "y": 91,
+        "z": 0
+      },
+      "orientation": "nw",
+      "tags": ["shophouse-review", "orientation-nw"]
+    },
+    {
+      "id": "shophouse-review.sw",
+      "assetId": "prototype.shophouse-sw.v4",
+      "position": {
+        "x": 168,
+        "y": 86,
+        "z": 0
+      },
+      "orientation": "sw",
+      "tags": ["shophouse-review", "orientation-sw"]
+    },
+    {
+      "id": "shophouse-review.ne",
+      "assetId": "prototype.shophouse-ne.v4",
+      "position": {
+        "x": 173,
+        "y": 81,
+        "z": 0
+      },
+      "orientation": "ne",
+      "tags": ["shophouse-review", "orientation-ne"]
+    },
+    {
+      "id": "shophouse-review.se",
+      "assetId": "prototype.shophouse-se.v4",
+      "position": {
+        "x": 178,
+        "y": 76,
+        "z": 0
+      },
+      "orientation": "se",
+      "tags": ["shophouse-review", "orientation-se"]
+    }
+  ]
+}

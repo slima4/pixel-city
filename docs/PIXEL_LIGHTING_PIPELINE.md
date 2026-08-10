@@ -107,16 +107,30 @@ as thin bright lines.
 
 ## Authoring
 
-`lighting.shadowMasses` on the manifest drives both the runtime field and the
-baked maps. `pnpm generate:lighting-maps` bakes `<atlas>.height.png` and
-`<atlas>.emissive.png` from the color art plus those masses;
-`pnpm audit:lighting-maps` reports how much drawn art no mass describes, which
-is the art that silently bakes as street level.
+Simple assets may still use `lighting.shadowMasses` to drive both the runtime
+field and baked maps. Geometry-authored assets instead follow
+[`ADR 0005`](architecture/decisions/0005-geometry-first-asset-pipeline.md): the
+approved blockout exports per-pixel world Z, surface axis, and top-down caster
+data before color art exists. The beauty pass registers to that export and does
+not become an alternate source of height.
 
-What a box list cannot describe, the baker cannot bake — an overhanging cornice,
-a sloped roof, a railing. An orthographic depth pass from a 3D blockout is the
-answer when that becomes the limiting factor; the audit is what says whether it
-has.
+`pnpm generate:lighting-maps` remains the box-path fallback.
+`pnpm audit:lighting-maps` reports art that no declared geometry describes,
+which would otherwise read as street level.
+
+What a box list cannot describe, the box baker cannot bake — an overhanging
+cornice, a sloped roof, a railing. The detailed-building path now starts from an
+orthographic geometry blockout rather than waiting to reverse-engineer one from
+finished art.
+
+The approved NW shophouse-v5 adds a paired-source variant for generated art.
+One generation contains both the beauty and a geometry-identical technical
+twin. The twin is flattened to a small exact semantic palette with no shading,
+dithering, or material texture; explicit position/height rules convert those
+IDs into the packed receiver and emissive maps. The beauty never supplies
+height directly. This path is accepted only when silhouette registration and
+the scale audit pass, and it does not authorize monocular-depth inference from
+finished artwork.
 
 ## Acceptance
 

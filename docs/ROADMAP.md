@@ -111,7 +111,7 @@ Known open at exit:
 - Both prototype sprites draw a roof parapet no mass describes: 197 px on the corner store, 260 px on the tower, ~1.7% and ~1.8% of their art, reading as street level to every light. Modelling it was attempted and reverted; the audit reports it rather than hiding it.
 - Painter's order for masses breaks when a large box has a smaller box standing inside it. Fine for every current asset; needs a per-pixel depth test before one does.
 - `heightFrame` and `emissiveFrame` atlas references are not validated the way `frame` is, so a typo fails at runtime.
-- Blender orthographic depth/normal passes remain unbuilt and ungated. The audit is the trigger: build them when an asset cannot reach budget with boxes.
+- The geometry-authored shophouse-v4 proves the full ADR 0005 path for NE, SE, and SW. The approved NW v5 experiment proves a second controlled path: generate the beauty beside a geometry-identical semantic twin, quantize the twin to an exact palette, then derive its receiver, face tags, emissive mask, and caster contract from explicit rules rather than color-art inference.
 
 ## Phase 2 — Art-direction scale kit
 
@@ -135,9 +135,18 @@ Delivered so far:
 - A two-way modular intersection assembled in the mixed scale district
 - Four reusable zebra crossings and interrupted kerb runs that expose pedestrian routes without changing road occupancy
 - A mixed scale district that exposes the older undersized prototype buildings
-- A four-orientation professional shophouse kit derived from the approved
-  visual study, normalized to the exact 449 × 584 scale envelope with binary
-  alpha and distinct public, side, and service elevations
+- A four-orientation shophouse visual study that exposed why independently
+  beautified views cannot become a production kit by normalizing their frames
+  and fitting geometry afterward
+- A Blender NW registration prototype proving the study's art is closer to a
+  7 × 7-cell, 17-step shell with a 24-step tank than its estimated 8 × 6-cell,
+  15/20-step manifest
+- A replacement 7 × 7 shophouse-v4 kit taken through blockout, technical-map,
+  and registered beauty approval gates, with four independently loadable
+  runtime bundles generated from one canonical geometry source
+- An approved NW shophouse-v5 beauty/semantic pair with 98.4% silhouette
+  overlap, an exact 11-color technical palette, a 24.25-step receiver, and an
+  independently loadable runtime bundle that passes the scale audit
 - A live, validated manifest editor for fitting footprints, bounds, shadow masses, and emitters against the rendered scene
 - Palette, material, baked-light, and emissive acceptance rules in `ART_DIRECTION.md`
 
@@ -194,14 +203,13 @@ Deliverables:
 
 ## Next working session
 
-Continue the bounded Phase 2 scale kit without expanding into city production. The scale reference, person, first building, acceptance rules, shared floor/door dimensions, street modules, crossings, kerbs, and intersection test are established. Vehicle and vegetation candidates were removed after visual review; establish their replacement art direction before adding either asset family again. The four-view shophouse kit now establishes the building language and passes the scale envelope. The runtime does not yet rotate footprint, anchor, and receiver geometry together, so every view retains the common 8 × 6 lot contract and only NE is placed. Its detailed parapets and rooftop services exceed the box-only lighting receiver budget by 2.6–11.3%, so land the orientation transform and fit receiver geometry or build the deferred authored depth pass before accepting the remaining views. Then review the complete small-building and intersection kits in every supported sun state.
+Validate shophouse-nw.v5 in the mixed scale and kit scenes under the accepted day, west-light, and night states. Once its semantic-derived receiver, caster field, and two emissive windows hold up in runtime, apply the paired-source workflow to the remaining orientations or return to the bounded Phase 2 vehicle or vegetation replacement instead of expanding into city production.
 
 The lighting foundation the kit draws against is Phase 2B, not Phase 2A. Two
 constraints it imposes on new art:
 
-- A building's solid parts must be describable as axis-aligned boxes, or its
-  roofline and overhangs bake as street level. `pnpm audit:lighting-maps` says
-  how much of a sprite is unaccounted for.
+- Simple assets may use axis-aligned boxes. Detailed assets must export their
+  receiver and caster geometry from the approved blockout before color art.
 - Emissive belongs in its own mask, not in the color art.
 
 Performance claims come from `?benchmark=1`. Reading the live redraw figure while

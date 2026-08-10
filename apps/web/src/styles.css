@@ -571,11 +571,58 @@ body:has(#debug-scene-panel:not([open])) .selection-status {
   border-left: 1px solid #213d43;
 }
 
-.manifest-block h4 {
+.manifest-block > summary {
+  cursor: pointer;
   margin: 0 0 0.25rem;
   color: #b9d8d2;
   font-size: 0.66rem;
   font-weight: 400;
+}
+
+.manifest-block[open] > summary {
+  color: #edf5f2;
+}
+
+.manifest-hint {
+  margin: 0.3rem 0;
+  color: #78918f;
+  font-size: 0.62rem;
+  line-height: 1.35;
+}
+
+.manifest-overlay-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid #35616a;
+  border-radius: 0.2rem;
+  color: #edf5f2;
+  background: #10242a;
+  cursor: pointer;
+}
+
+.manifest-overlay-toggle input {
+  accent-color: #51d6c2;
+}
+
+.manifest-overlay-toggle kbd {
+  margin-left: auto;
+}
+
+.manifest-block dl {
+  gap: 0.15rem;
+  margin-bottom: 0.35rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.15rem;
+  background: rgb(14 23 29 / 70%);
+  font-variant-numeric: tabular-nums;
+}
+
+.manifest-block dl div {
+  grid-template-columns: 3.5rem 1fr;
+  gap: 0.3rem;
 }
 
 .manifest-row {
@@ -592,6 +639,19 @@ body:has(#debug-scene-panel:not([open])) .selection-status {
   min-width: 0;
   margin: 0;
   accent-color: #51d6c2;
+}
+
+.manifest-number-pair {
+  display: grid;
+  grid-template-columns: minmax(4rem, 1fr) 4.1rem;
+  grid-column: span 2;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.manifest-number-pair input[type="number"] {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .manifest-row input[type="number"],
@@ -660,6 +720,16 @@ body:has(#debug-scene-panel:not([open])) .selection-status {
   flex-wrap: wrap;
   gap: 0.3rem;
   margin-top: 0.4rem;
+}
+
+.manifest-actions {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin: 0 -0.1rem;
+  padding: 0.35rem 0.1rem;
+  border-bottom: 1px solid #213d43;
+  background: #081218;
 }
 
 .manifest-buttons button,

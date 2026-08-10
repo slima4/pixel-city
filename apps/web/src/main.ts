@@ -181,8 +181,10 @@ const requestedFixtureName = searchParameters.get('fixture');
 // content loaded from the world — so it takes the same path and differs only in
 // where the camera starts.
 const scaleScene = searchParameters.get('scene') === 'scale';
+const shophouseKitScene = searchParameters.get('scene') === 'kit';
 const districtScene =
   scaleScene ||
+  shophouseKitScene ||
   requestedFixtureName === 'pixelart' ||
   (debugScene && requestedFixtureName === null);
 const fixtureName = districtScene ? undefined : requestedFixtureName;
@@ -202,7 +204,11 @@ const lightingTime: LightingFixtureTime =
  * chunk 2,2, or the scale district's frontage in chunk 3,2 — centred on the
  * true-scale shophouse, with the scale-model buildings to its east.
  */
-const districtCenter = scaleScene ? { x: 111, y: 74, z: 0 } : { x: 71, y: 75, z: 0 };
+const districtCenter = shophouseKitScene
+  ? { x: 171, y: 84, z: 0 }
+  : scaleScene
+    ? { x: 111, y: 74, z: 0 }
+    : { x: 71, y: 75, z: 0 };
 type SunMode = 'east' | 'west' | 'night';
 const requestedSunMode = searchParameters.get('sun');
 const initialSunMode: SunMode =
@@ -438,10 +444,11 @@ function inspectorShadowSection(inspection: Readonly<GrayboxPlacementInspection>
   inspectorRow(list, 'Casts shadow', casts ? 'yes' : 'no', !casts);
   if (lighting?.shadowMasses !== undefined) {
     lighting.shadowMasses.forEach((mass, index) => {
+      const number = (value: number): string => String(Number(value.toFixed(2)));
       inspectorRow(
         list,
         `Mass ${index}`,
-        `${mass.widthCells}×${mass.heightCells} cells at ${mass.minX}, ${mass.minY} · base ${mass.baseSteps} · height ${mass.heightSteps}${mass.occludes === false ? ' · lets light through' : ''}`,
+        `${number(mass.widthCells)}×${number(mass.heightCells)} cells at ${number(mass.minX)}, ${number(mass.minY)} · base ${number(mass.baseSteps)} · height ${number(mass.heightSteps)}${mass.occludes === false ? ' · lets light through' : ''}`,
       );
     });
   } else if (lighting?.shadowHeightSteps !== undefined) {
@@ -1233,7 +1240,7 @@ try {
   } else {
     if (districtScene) {
       fixtureLabel = 'pixel-art district';
-      camera = { target: districtCenter, zoom: 1 };
+      camera = { target: districtCenter, zoom: shophouseKitScene ? 0.75 : 1 };
       renderer.setCamera(camera);
       const seed = createLightingFixtureState(0, 1, lightingTime);
       adoptLightingState({

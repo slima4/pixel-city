@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 2,
+  "logicalSize": {
+    "width": 449,
+    "height": 584
+  },
+  "receiver": {
+    "source": "approved paired geometry mock plus explicit height rules",
+    "blenderProxyUsed": false,
+    "maximumHeightSteps": 64
+  },
+  "emissive": {
+    "source": "paired geometry mock semantic yellow windows",
+    "pixels": 1993,
+    "color": "#ffb347"
+  }
+}

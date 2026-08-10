@@ -99,6 +99,8 @@ export function createManifestSession(options: ManifestSessionOptions): Manifest
     copyButton.type = 'button';
     copyButton.textContent = 'Copy';
     copyButton.title = 'Copy this manifest as JSON';
+    const massOverlayInput = (): HTMLInputElement | null =>
+      document.querySelector<HTMLInputElement>('[data-debug-overlay="occluders"]');
 
     const setStatus = (message: string, state: 'clean' | 'edited' | 'invalid' | 'saved'): void => {
       status.textContent = message;
@@ -129,6 +131,17 @@ export function createManifestSession(options: ManifestSessionOptions): Manifest
         working.set(assetId, next);
         options.applyManifest(assetId, next);
         reportEdits();
+      },
+      massOverlay: {
+        current: (): boolean => massOverlayInput()?.checked === true,
+        set: (visible: boolean): void => {
+          const input = massOverlayInput();
+          if (input === null || input.checked === visible) {
+            return;
+          }
+          input.checked = visible;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        },
       },
     };
 
@@ -183,7 +196,10 @@ export function createManifestSession(options: ManifestSessionOptions): Manifest
     actions.append(saveButton, resetButton, copyButton);
     renderManifestControls(controls, host);
     reportEdits();
-    section.append(heading, controls, actions, status);
+    // Editing a pair of tall mass blocks pushes a footer toolbar below the
+    // viewport precisely when it is needed. Keep the scene toggle and file
+    // actions above the controls; CSS pins them while the inspector scrolls.
+    section.append(heading, actions, status, controls);
     return section;
   };
 

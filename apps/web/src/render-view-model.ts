@@ -3,6 +3,13 @@ import {
   ContentValidationError,
   type ResolvedAssetBundle,
 } from '@pixel-city/content';
+import {
+  footprintBlock,
+  orientFootprint,
+  orientPointInBlock,
+  orientRectangleInBlock,
+  orientVector,
+} from '@pixel-city/domain';
 import type { GrayboxChunk, GrayboxTextureBundle } from '@pixel-city/renderer';
 import type { VisibleChunkSnapshot } from '@pixel-city/world';
 
@@ -49,6 +56,46 @@ export function createGrayboxChunks(
         ]);
       }
 
+      const block = footprintBlock(manifest.footprint);
+      const footprint = orientFootprint(manifest.footprint, placement.orientation);
+      const renderParts = manifest.renderParts?.map((part) => {
+        const offset = orientVector(part.sortOffset, placement.orientation);
+        return { ...part, sortOffset: { ...offset, z: part.sortOffset.z } };
+      });
+      const lighting =
+        manifest.lighting === undefined
+          ? undefined
+          : {
+              ...manifest.lighting,
+              ...(manifest.lighting.shadowMasses === undefined
+                ? {}
+                : {
+                    shadowMasses: manifest.lighting.shadowMasses.map((mass) =>
+                      orientRectangleInBlock(mass, block, placement.orientation),
+                    ),
+                  }),
+              ...(manifest.lighting.emitters === undefined
+                ? {}
+                : {
+                    emitters: manifest.lighting.emitters.map((emitter) => {
+                      const offset = orientPointInBlock(
+                        emitter.offset,
+                        block,
+                        placement.orientation,
+                      );
+                      const direction =
+                        emitter.direction === undefined
+                          ? undefined
+                          : orientVector(emitter.direction, placement.orientation);
+                      return {
+                        ...emitter,
+                        offset: { ...offset, z: emitter.offset.z },
+                        ...(direction === undefined ? {} : { direction }),
+                      };
+                    }),
+                  }),
+            };
+
       return {
         id: placement.id,
         assetId: placement.assetId,
@@ -56,15 +103,15 @@ export function createGrayboxChunks(
         kind: manifest.kind,
         renderLayer: placement.renderLayerOverride ?? manifest.defaultLayer,
         sortBias: placement.sortBias ?? 0,
-        footprint: manifest.footprint,
+        footprint,
         logicalSize: manifest.logicalSize,
         anchor: manifest.anchor,
         ...(manifest.visualBounds === undefined ? {} : { visualBounds: manifest.visualBounds }),
         ...(manifest.interactionBounds === undefined
           ? {}
           : { interactionBounds: manifest.interactionBounds }),
-        ...(manifest.renderParts === undefined ? {} : { renderParts: manifest.renderParts }),
-        ...(manifest.lighting === undefined ? {} : { lighting: manifest.lighting }),
+        ...(renderParts === undefined ? {} : { renderParts }),
+        ...(lighting === undefined ? {} : { lighting }),
         ...(manifest.frame === undefined ? {} : { frame: manifest.frame }),
         ...(manifest.tint === undefined ? {} : { tint: manifest.tint }),
         ...(manifest.heightFrame === undefined ? {} : { heightFrame: manifest.heightFrame }),

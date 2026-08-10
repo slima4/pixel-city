@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "prototype.shophouse-nw.v5",
+  "manifestSources": ["../manifests/prototype.shophouse-nw.v5.asset.json"],
+  "atlasSources": [
+    "../atlases/prototype.pixelart.shophouse-nw.v5.atlas.json",
+    "../atlases/prototype.pixelart.shophouse-nw.v5.height.atlas.json",
+    "../atlases/prototype.pixelart.shophouse-nw.v5.emissive.atlas.json"
+  ]
+}

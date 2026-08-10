@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "description": "Screen-space height rules authored against semantic-nw.paired.v2.png.",
+  "maximumHeightSteps": 64,
+  "elevationStepPixels": 16,
+  "shell": {
+    "roofSteps": 17,
+    "parapetTopSteps": 18,
+    "leftRoof": { "x": 4, "y": 151 },
+    "frontRoof": { "x": 224, "y": 269 },
+    "rightRoof": { "x": 445, "y": 151 }
+  },
+  "tank": {
+    "box": { "x": 126, "y": 34, "right": 232, "bottom": 194 },
+    "leftTop": { "x": 136, "y": 62 },
+    "frontTop": { "x": 181, "y": 86 },
+    "rightTop": { "x": 226, "y": 62 },
+    "topFaceBottomY": 87,
+    "bodyBottomY": 143,
+    "bodyBaseSteps": 19.25,
+    "topSteps": 24.25
+  },
+  "pipe": {
+    "box": { "x": 346, "y": 92, "right": 363, "bottom": 151 },
+    "baseSteps": 18,
+    "topSteps": 20.75
+  },
+  "rearVent": {
+    "box": { "x": 315, "y": 145, "right": 350, "bottom": 190 },
+    "centerX": 333,
+    "topFaceBottomY": 164,
+    "topSteps": 17.8
+  },
+  "frontVent": {
+    "box": { "x": 213, "y": 194, "right": 255, "bottom": 239 },
+    "centerX": 234,
+    "topFaceBottomY": 215,
+    "topSteps": 17.8
+  }
+}

@@ -142,19 +142,26 @@ Ground props, structures, vehicles, and actors share the world-object phase so d
 
 ## 9. Data pipeline
 
-Source files are readable JSON during the architecture phase. Production may use a compiled binary format, but source JSON remains authoritative.
+World and placement sources remain readable JSON. Geometry-authored visual assets add an editable blockout source; its exported manifest geometry and technical maps are derived together under [`ADR 0005`](decisions/0005-geometry-first-asset-pipeline.md).
 
 ```text
-source assets + manifests + world JSON
+dimension brief + geometry source
                   │
                   ▼
-        schema and semantic validation
+ blockout renders + technical maps + manifest geometry
                   │
                   ▼
-     atlas/map compiler with content hashes
+       registered pixel-art beauty pass
+                  │
+                  ├──────────── world JSON
+                  ▼
+        schema, semantic, and registration validation
                   │
                   ▼
-       deployable bundles and world index
+       atlas compiler with content hashes
+                  │
+                  ▼
+        deployable bundles and world index
 ```
 
 Schema validation checks shape. Semantic validation additionally checks unique IDs, valid references, bundle membership, occupied-cell conflicts, approved dimensions, and bounds.

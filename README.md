@@ -19,6 +19,7 @@ The project has completed **Phase 1: gray-box technical prototype**. Projection,
 11. [`docs/LIGHTING_SPEC.md`](docs/LIGHTING_SPEC.md) — quantized dynamic-lighting contracts, pixel rules, fixtures, and budgets.
 12. [`docs/architecture/decisions/0004-quantized-dynamic-lighting.md`](docs/architecture/decisions/0004-quantized-dynamic-lighting.md) — accepted technical lighting foundation and deferred production decisions.
 13. [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) — Phase 2 palette, material, baked-light, and asset acceptance rules.
+14. [`docs/architecture/decisions/0005-geometry-first-asset-pipeline.md`](docs/architecture/decisions/0005-geometry-first-asset-pipeline.md) — proposed blockout-first source of truth for scale, orientations, technical maps, and registered pixel art.
 
 ## Machine-readable contracts
 
@@ -66,6 +67,8 @@ Open `http://localhost:5173/?scene=debug` for the dedicated engine debug scene. 
 Open `http://localhost:5173/?scene=debug&fixture=pixelart` for the isolated authored corner-store and tall apartment region. It contains no dense stress objects, so the buildings and their movable lights are easy to inspect. Use the Sun buttons, or `E`/`W`/`N`, to switch east, west, and night lighting.
 
 Open `http://localhost:5173/?scene=scale` for the scale district: a modular intersection built to the sizes in [`docs/world/ASSET_SPEC.md`](docs/world/ASSET_SPEC.md) section 5, with a pedestrian standing in front of each building. Vehicle and vegetation art are intentionally absent until their replacement direction is approved. The prototype buildings were drawn before anything correctly sized existed to judge them against, and this is the scene that shows it.
+
+Open `http://localhost:5173/?scene=kit` to review the production shophouse views together on one isometric depth line. NE, SE, and SW remain on the 20-step geometry-authored v4 source. NW uses the approved paired-source v5 asset: a professional beauty and exact 11-color semantic twin drive its 24.25-step receiver, emissive mask, and caster contract. Every view keeps the same 7 × 7 footprint.
 
 The authored sprite lighting pipeline is documented in [`docs/PIXEL_LIGHTING_PIPELINE.md`](docs/PIXEL_LIGHTING_PIPELINE.md). The scale contract and the two asset audits are in [`docs/world/ASSET_SPEC.md`](docs/world/ASSET_SPEC.md) section 5.
 

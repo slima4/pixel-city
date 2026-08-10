@@ -58,6 +58,12 @@ import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import {
+  footprintBlock,
+  orientFootprint,
+  orientRectangleInBlock,
+} from '../packages/domain/src/orientation.js';
+
+import {
   ELEVATION_STEP_PIXELS,
   projectMasses,
   sampleMasses,
@@ -78,13 +84,6 @@ const heightToleranceSteps = 0.5;
 
 /** Pixels the drawn bottom may sit outside the diamond centre-to-vertex band. */
 const groundLineTolerancePixels = 4;
-
-function blockCells(footprint) {
-  return {
-    width: Math.max(...footprint.map(({ x }) => x)) + 1,
-    height: Math.max(...footprint.map(({ y }) => y)) + 1,
-  };
-}
 
 /** Height the manifest claims, in elevation steps above the footprint block. */
 function declaredHeightSteps(lighting) {
@@ -197,8 +196,29 @@ for (const file of manifestFiles) {
   const { image, region } = await loadRegion(manifest.frame);
   const width = region.packedSize.width;
   const height = region.packedSize.height;
-  const cells = blockCells(manifest.footprint);
-  const heightSteps = declaredHeightSteps(manifest.lighting);
+  // A single-view asset is already authored for that world direction. Audit
+  // the same turned plan the runtime and height-map baker use; multi-view
+  // assets retain their canonical NE contract until a placement selects one.
+  const orientation = manifest.orientations.length === 1 ? manifest.orientations[0] : 'ne';
+  const canonicalBlock = footprintBlock(manifest.footprint);
+  const orientedFootprint = orientFootprint(manifest.footprint, orientation);
+  const orientedLighting =
+    manifest.lighting?.shadowMasses === undefined
+      ? manifest.lighting
+      : {
+          ...manifest.lighting,
+          shadowMasses: manifest.lighting.shadowMasses.map((mass) =>
+            orientRectangleInBlock(mass, canonicalBlock, orientation),
+          ),
+        };
+  const orientedManifest = {
+    ...manifest,
+    footprint: orientedFootprint,
+    ...(orientedLighting === undefined ? {} : { lighting: orientedLighting }),
+  };
+  const orientedBlock = footprintBlock(orientedFootprint);
+  const cells = { width: orientedBlock.width, height: orientedBlock.height };
+  const heightSteps = declaredHeightSteps(orientedLighting);
 
   // The manifest anchor is in untrimmed logical space; the pixels are in the
   // packed region, so trimming has to come off before the two can be compared.
@@ -263,7 +283,7 @@ for (const file of manifestFiles) {
   const groundLineDelta =
     bottomRow > groundVertexY ? bottomRow - groundVertexY : Math.min(0, bottomRow - anchorY);
 
-  const declaredTop = declaredTopRow(manifest, anchorY, cells, heightSteps);
+  const declaredTop = declaredTopRow(orientedManifest, anchorY, cells, heightSteps);
   const heightDelta = (declaredTop - topRow) / ELEVATION_STEP_PIXELS;
   const drawnSteps = heightSteps + heightDelta;
 

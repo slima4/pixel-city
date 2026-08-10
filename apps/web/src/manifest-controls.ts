@@ -27,6 +27,11 @@ export interface ManifestControlsHost {
   current(): Readonly<AssetManifest>;
   /** Applies the edit; may reject it, leaving `current` where it was. */
   edit(next: AssetManifest): void;
+  /** Scene-only visibility for the geometry being authored. */
+  massOverlay?: {
+    current(): boolean;
+    set(visible: boolean): void;
+  };
 }
 
 /**
@@ -47,9 +52,12 @@ function labelledRow(label: string): { row: HTMLElement; caption: HTMLElement } 
   return { row, caption };
 }
 
-function numberInput(control: Extract<ManifestControl, { kind: 'number' }>): HTMLInputElement {
+function numberInput(
+  control: Extract<ManifestControl, { kind: 'number' }>,
+  type: 'range' | 'number' = control.slider === true ? 'range' : 'number',
+): HTMLInputElement {
   const input = document.createElement('input');
-  input.type = control.slider === true ? 'range' : 'number';
+  input.type = type;
   input.step = String(control.step);
   if (control.min !== undefined) {
     input.min = String(control.min);
@@ -130,20 +138,57 @@ function controlElement(control: ManifestControl, commit: Commit): HTMLElement {
   switch (control.kind) {
     case 'number': {
       const input = numberInput(control);
-      // A slider shows nothing of its own, so it needs the readout beside it; a
-      // spinner already prints the number in the box.
-      const output = document.createElement('output');
-      output.textContent = control.slider === true ? String(control.value) : '';
+      if (control.slider !== true) {
+        input.addEventListener('input', () => {
+          const value = Number.parseFloat(input.value);
+          if (Number.isFinite(value)) {
+            commit(value, control.path, false);
+          }
+        });
+        row.append(input);
+        return row;
+      }
+
+      // A range is fast for visual fitting; a number box beside it is exact
+      // and gives keyboard users arrow-key nudging. Keeping both avoids making
+      // authors choose between a friendly control and a precise one.
+      const pair = document.createElement('span');
+      pair.className = 'manifest-number-pair';
+      const exact = numberInput(control, 'number');
+      exact.setAttribute('aria-label', `${control.label} exact value`);
+      exact.title = `Exact value · arrow keys move by ${control.step}`;
       input.addEventListener('input', () => {
         const value = Number.parseFloat(input.value);
         if (Number.isFinite(value)) {
-          if (control.slider === true) {
-            output.textContent = input.value;
-          }
+          exact.value = input.value;
           commit(value, control.path, false);
         }
       });
-      row.append(input, output);
+      input.addEventListener('change', () => {
+        const value = Number.parseFloat(input.value);
+        if (Number.isFinite(value)) {
+          // Position and size limits depend on one another. Rebuild only after
+          // the held pointer is released, then the neighbouring slider gets
+          // its new legal range without interrupting this drag.
+          commit(value, control.path, true);
+        }
+      });
+      exact.addEventListener('input', () => {
+        const value = Number.parseFloat(exact.value);
+        if (!Number.isFinite(value) || !exact.validity.valid) {
+          return;
+        }
+        input.value = exact.value;
+        commit(value, control.path, false);
+      });
+      exact.addEventListener('change', () => {
+        const value = Number.parseFloat(exact.value);
+        if (Number.isFinite(value) && exact.validity.valid) {
+          commit(value, control.path, true);
+        }
+      });
+      pair.append(input, exact);
+      row.append(pair);
       return row;
     }
     case 'text': {
@@ -244,15 +289,38 @@ function groupElement(
   group: ManifestControlGroup,
   commit: Commit,
   run: (action: ManifestAction) => void,
+  host: ManifestControlsHost,
   nested: boolean,
 ): HTMLElement {
-  const section = document.createElement(nested ? 'div' : 'details');
+  const section = document.createElement('details');
   section.className = nested ? 'manifest-block' : 'manifest-group';
-  const heading = document.createElement(nested ? 'h4' : 'summary');
+  const heading = document.createElement('summary');
   heading.textContent = group.title;
   section.append(heading);
-  if (section instanceof HTMLDetailsElement) {
-    section.open = true;
+  section.open = nested ? group.open !== false : true;
+
+  if (group.hint !== undefined) {
+    const hint = document.createElement('p');
+    hint.className = 'manifest-hint';
+    hint.textContent = group.hint;
+    section.append(hint);
+  }
+
+  if (group.role === 'shadow-masses' && host.massOverlay !== undefined) {
+    const overlay = document.createElement('label');
+    overlay.className = 'manifest-overlay-toggle';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = host.massOverlay.current();
+    input.addEventListener('change', () => {
+      host.massOverlay?.set(input.checked);
+    });
+    const label = document.createElement('span');
+    label.textContent = 'Show masses in scene';
+    const key = document.createElement('kbd');
+    key.textContent = 'O';
+    overlay.append(input, label, key);
+    section.append(overlay);
   }
 
   if (group.readouts !== undefined) {
@@ -275,7 +343,7 @@ function groupElement(
 
   const buttons = buttonRow(group, run);
   for (const block of group.blocks ?? []) {
-    section.append(groupElement(block, commit, run, true));
+    section.append(groupElement(block, commit, run, host, true));
   }
   if (buttons !== undefined) {
     section.append(buttons);
@@ -302,7 +370,7 @@ export function renderManifestControls(container: HTMLElement, host: ManifestCon
 
   container.replaceChildren(
     ...manifestControlGroups(host.current()).map((group) =>
-      groupElement(group, commit, run, false),
+      groupElement(group, commit, run, host, false),
     ),
   );
 }

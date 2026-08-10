@@ -11,20 +11,24 @@
       "source": "bundles/prototype.pixelart.v1.bundle.json"
     },
     {
-      "bundleId": "prototype.shophouse-ne.v3",
-      "source": "bundles/prototype.shophouse-ne.v3.bundle.json"
+      "bundleId": "prototype.shophouse-ne.v4",
+      "source": "bundles/prototype.shophouse-ne.v4.bundle.json"
     },
     {
-      "bundleId": "prototype.shophouse-nw.v3",
-      "source": "bundles/prototype.shophouse-nw.v3.bundle.json"
+      "bundleId": "prototype.shophouse-nw.v4",
+      "source": "bundles/prototype.shophouse-nw.v4.bundle.json"
     },
     {
-      "bundleId": "prototype.shophouse-se.v3",
-      "source": "bundles/prototype.shophouse-se.v3.bundle.json"
+      "bundleId": "prototype.shophouse-nw.v5",
+      "source": "bundles/prototype.shophouse-nw.v5.bundle.json"
     },
     {
-      "bundleId": "prototype.shophouse-sw.v3",
-      "source": "bundles/prototype.shophouse-sw.v3.bundle.json"
+      "bundleId": "prototype.shophouse-se.v4",
+      "source": "bundles/prototype.shophouse-se.v4.bundle.json"
+    },
+    {
+      "bundleId": "prototype.shophouse-sw.v4",
+      "source": "bundles/prototype.shophouse-sw.v4.bundle.json"
     }
   ]
 }

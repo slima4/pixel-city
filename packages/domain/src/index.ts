@@ -6,6 +6,14 @@ export {
   zoomCameraAtViewportPoint,
 } from './camera.js';
 export { createIsometricProjection, type IsometricProjection } from './isometric-projection.js';
+export {
+  footprintBlock,
+  orientedBlockSize,
+  orientFootprint,
+  orientPointInBlock,
+  orientRectangleInBlock,
+  orientVector,
+} from './orientation.js';
 export type {
   CameraConstraints,
   CameraState,

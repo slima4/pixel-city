@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.shophouse.v4",
+  "projection": {
+    "tilePixels": {
+      "width": 64,
+      "height": 32
+    },
+    "elevationStepPixels": 16,
+    "maximumHeightSteps": 64
+  },
+  "footprint": {
+    "widthCells": 7,
+    "heightCells": 7
+  },
+  "orientations": [
+    {
+      "id": "nw",
+      "blockout": "blockout-nw.png",
+      "receiverMap": "receiver-nw.png",
+      "logicalSize": {
+        "width": 449,
+        "height": 584
+      },
+      "anchor": {
+        "x": 224,
+        "y": 464
+      },
+      "visualBounds": {
+        "x": 0,
+        "y": 112,
+        "width": 449,
+        "height": 464
+      }
+    },
+    {
+      "id": "ne",
+      "blockout": "blockout-ne.png",
+      "receiverMap": "receiver-ne.png",
+      "logicalSize": {
+        "width": 449,
+        "height": 584
+      },
+      "anchor": {
+        "x": 224,
+        "y": 464
+      },
+      "visualBounds": {
+        "x": 0,
+        "y": 112,
+        "width": 449,
+        "height": 464
+      }
+    },
+    {
+      "id": "se",
+      "blockout": "blockout-se.png",
+      "receiverMap": "receiver-se.png",
+      "logicalSize": {
+        "width": 449,
+        "height": 584
+      },
+      "anchor": {
+        "x": 224,
+        "y": 464
+      },
+      "visualBounds": {
+        "x": 0,
+        "y": 112,
+        "width": 449,
+        "height": 464
+      }
+    },
+    {
+      "id": "sw",
+      "blockout": "blockout-sw.png",
+      "receiverMap": "receiver-sw.png",
+      "logicalSize": {
+        "width": 449,
+        "height": 584
+      },
+      "anchor": {
+        "x": 224,
+        "y": 464
+      },
+      "visualBounds": {
+        "x": 0,
+        "y": 88,
+        "width": 449,
+        "height": 488
+      }
+    }
+  ],
+  "shadowMasses": [
+    {
+      "id": "building-shell",
+      "minX": 0,
+      "minY": 0,
+      "widthCells": 7,
+      "heightCells": 7,
+      "baseSteps": 0,
+      "heightSteps": 14,
+      "occludes": true
+    },
+    {
+      "id": "parapet-west",
+      "minX": 0,
+      "minY": 0,
+      "widthCells": 0.18,
+      "heightCells": 7,
+      "baseSteps": 14,
+      "heightSteps": 1,
+      "occludes": true
+    },
+    {
+      "id": "parapet-east",
+      "minX": 6.82,
+      "minY": 0,
+      "widthCells": 0.18,
+      "heightCells": 7,
+      "baseSteps": 14,
+      "heightSteps": 1,
+      "occludes": true
+    },
+    {
+      "id": "parapet-south",
+      "minX": 0.18,
+      "minY": 0,
+      "widthCells": 6.64,
+      "heightCells": 0.18,
+      "baseSteps": 14,
+      "heightSteps": 1,
+      "occludes": true
+    },
+    {
+      "id": "parapet-north",
+      "minX": 0.18,
+      "minY": 6.82,
+      "widthCells": 6.64,
+      "heightCells": 0.18,
+      "baseSteps": 14,
+      "heightSteps": 1,
+      "occludes": true
+    },
+    {
+      "id": "water-tank-support",
+      "minX": 3.75,
+      "minY": 1.75,
+      "widthCells": 1.5,
+      "heightCells": 1.5,
+      "baseSteps": 14,
+      "heightSteps": 2,
+      "occludes": false
+    },
+    {
+      "id": "water-tank-body",
+      "minX": 3.75,
+      "minY": 1.75,
+      "widthCells": 1.5,
+      "heightCells": 1.5,
+      "baseSteps": 16,
+      "heightSteps": 4,
+      "occludes": true
+    },
+    {
+      "id": "roof-vent-large",
+      "minX": 1.25,
+      "minY": 1.4,
+      "widthCells": 0.75,
+      "heightCells": 0.75,
+      "baseSteps": 14,
+      "heightSteps": 0.75,
+      "occludes": true
+    },
+    {
+      "id": "roof-vent-small",
+      "minX": 4.8,
+      "minY": 4.6,
+      "widthCells": 0.6,
+      "heightCells": 0.6,
+      "baseSteps": 14,
+      "heightSteps": 0.5,
+      "occludes": true
+    },
+    {
+      "id": "roof-pipe",
+      "minX": 5.9,
+      "minY": 1,
+      "widthCells": 0.15,
+      "heightCells": 0.15,
+      "baseSteps": 14,
+      "heightSteps": 2.25,
+      "occludes": true
+    }
+  ]
+}

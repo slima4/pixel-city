@@ -24,11 +24,37 @@ const manifest: AssetManifest = {
       frame: { atlasId: 'fixture.atlas.v1', regionId: 'cafe-back' },
       logicalSize: { width: 64, height: 96 },
       anchor: { x: 32, y: 80 },
-      sortOffset: { x: 0, y: 0, z: 0 },
+      sortOffset: { x: 1, y: 0, z: 0 },
     },
   ],
-  lighting: { castsShadow: true, shadowHeightSteps: 5 },
-  footprint: [{ x: 0, y: 0, occupancy: 'solid' }],
+  lighting: {
+    castsShadow: true,
+    shadowMasses: [
+      {
+        minX: 0,
+        minY: 0,
+        widthCells: 2,
+        heightCells: 1,
+        baseSteps: 0,
+        heightSteps: 5,
+      },
+    ],
+    emitters: [
+      {
+        id: 'door-light',
+        kind: 'spot',
+        offset: { x: 0.5, y: 0.25, z: 2 },
+        direction: { x: 1, y: 0 },
+        color: '#ffffff',
+        intensity: 1,
+        radiusCells: 3,
+      },
+    ],
+  },
+  footprint: [
+    { x: 0, y: 0, occupancy: 'solid' },
+    { x: 1, y: 0, occupancy: 'solid' },
+  ],
   orientations: ['se'],
   variants: [],
   tags: ['commerce'],
@@ -76,12 +102,25 @@ describe('render view-model adapter', () => {
       kind: 'building',
       renderLayer: 'structure',
       sortBias: 0,
-      footprint: manifest.footprint,
+      footprint: [
+        { x: 0, y: 0, occupancy: 'solid' },
+        { x: 0, y: 1, occupancy: 'solid' },
+      ],
       logicalSize: manifest.logicalSize,
       anchor: manifest.anchor,
       frame: manifest.frame,
-      renderParts: manifest.renderParts,
-      lighting: manifest.lighting,
+      renderParts: [expect.objectContaining({ sortOffset: { x: 0, y: 1, z: 0 } })],
+      lighting: expect.objectContaining({
+        shadowMasses: [
+          expect.objectContaining({ minX: 0, minY: 0, widthCells: 1, heightCells: 2 }),
+        ],
+        emitters: [
+          expect.objectContaining({
+            offset: { x: 0.75, y: 0.5, z: 2 },
+            direction: { x: 0, y: 1 },
+          }),
+        ],
+      }),
       tags: ['commerce', 'corner'],
     });
   });

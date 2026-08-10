@@ -1,86 +1,55 @@
 /**
- * Normalizes the four image-generated shophouse studies into runtime sprites.
- *
- * Image generation establishes the material and facade language, but it does
- * not establish scale. Every source is therefore fitted to the same logical
- * canvas and standing-art envelope as the exact 8 x 6 m projection blockout.
- * Sampling is nearest-neighbour and alpha is binary; no generated antialiasing
- * or chroma fringe enters the game atlas.
+ * Packages the approved geometry-authored shophouse-v4 sources for runtime.
+ * Beauty, receiver, footprint, bounds, and casters all derive from the same
+ * canonical brief; no image fitting or hand-authored height map is involved.
  *
  * Run: pnpm build:shophouse-kit
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
+import { orientRectangleInBlock } from '../packages/domain/src/orientation.js';
 import { decodePng, encodePng } from './lib/png.mjs';
 
-const sourceRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/sources');
+const sourceRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/sources/shophouse-v4');
 const atlasRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/atlases');
 const manifestRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/manifests');
-
-const LOGICAL_SIZE = { width: 449, height: 584 };
-const TARGET_BOUNDS = { x: 0, y: 56, width: 449, height: 521 };
-const ANCHOR = { x: 224, y: 464 };
+const bundleRoot = resolve(import.meta.dirname, '../worlds/prototype/assets/bundles');
+const brief = JSON.parse(await readFile(resolve(sourceRoot, 'dimensions.json'), 'utf8'));
+const contract = JSON.parse(await readFile(resolve(sourceRoot, 'technical-contract.json'), 'utf8'));
 const orientations = ['ne', 'se', 'sw', 'nw'];
+const domainRotationDegrees = { ne: 0, se: 90, sw: 180, nw: 270 };
+const orientationAtDegrees = { 0: 'ne', 90: 'se', 180: 'sw', 270: 'nw' };
+const footprintBlock = {
+  minX: 0,
+  minY: 0,
+  width: contract.footprint.widthCells,
+  height: contract.footprint.heightCells,
+};
 
-function alphaBounds(image) {
-  let minX = image.width;
-  let minY = image.height;
-  let maxX = -1;
-  let maxY = -1;
-  for (let y = 0; y < image.height; y += 1) {
-    for (let x = 0; x < image.width; x += 1) {
-      if (image.pixels[(y * image.width + x) * 4 + 3] < 128) continue;
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-    }
-  }
-  if (maxX < minX || maxY < minY) throw new Error('Shophouse source contains no opaque pixels.');
-  return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+function formatJson(document) {
+  const json = JSON.stringify(document, null, 2).replace(
+    /\[\n\s+("(?:[^"\\]|\\.)*"(?:,\n\s+"(?:[^"\\]|\\.)*")*)\n\s+\]/g,
+    (match, body) => {
+      const collapsed = `[${body.split(/,\n\s+/).join(', ')}]`;
+      return collapsed.length <= 100 ? collapsed : match;
+    },
+  );
+  return `${json}\n`;
 }
 
-function normalize(source) {
-  const bounds = alphaBounds(source);
-  const output = Buffer.alloc(LOGICAL_SIZE.width * LOGICAL_SIZE.height * 4);
-  for (let y = 0; y < TARGET_BOUNDS.height; y += 1) {
-    const sourceY =
-      bounds.y +
-      Math.min(bounds.height - 1, Math.floor((y * bounds.height) / TARGET_BOUNDS.height));
-    for (let x = 0; x < TARGET_BOUNDS.width; x += 1) {
-      const sourceX =
-        bounds.x + Math.min(bounds.width - 1, Math.floor((x * bounds.width) / TARGET_BOUNDS.width));
-      const sourceIndex = (sourceY * source.width + sourceX) * 4;
-      if (source.pixels[sourceIndex + 3] < 128) continue;
-      const outputIndex = ((TARGET_BOUNDS.y + y) * LOGICAL_SIZE.width + TARGET_BOUNDS.x + x) * 4;
-      output[outputIndex] = source.pixels[sourceIndex];
-      output[outputIndex + 1] = source.pixels[sourceIndex + 1];
-      output[outputIndex + 2] = source.pixels[sourceIndex + 2];
-      output[outputIndex + 3] = 0xff;
-    }
-  }
-  return { pixels: output, sourceBounds: bounds };
-}
-
-function footprint() {
-  return Array.from({ length: 6 }, (_, y) =>
-    Array.from({ length: 8 }, (_, x) => ({ x, y, occupancy: 'solid' })),
-  ).flat();
-}
-
-function atlasDocument(atlasId) {
+function atlasDocument(atlasId, size) {
   return {
     schemaVersion: 1,
     atlasId,
     image: `${atlasId}.png`,
-    size: LOGICAL_SIZE,
+    size,
     pixelRatio: 1,
     regions: {
       shophouse: {
         atlasPosition: { x: 0, y: 0 },
-        packedSize: LOGICAL_SIZE,
-        logicalSize: LOGICAL_SIZE,
+        packedSize: size,
+        logicalSize: size,
         sourceOffset: { x: 0, y: 0 },
         rotated: false,
       },
@@ -88,48 +57,80 @@ function atlasDocument(atlasId) {
   };
 }
 
-function manifestDocument(orientation, atlasId) {
+function footprint() {
+  return Array.from({ length: contract.footprint.heightCells }, (_, y) =>
+    Array.from({ length: contract.footprint.widthCells }, (_, x) => ({
+      x,
+      y,
+      occupancy: 'solid',
+    })),
+  ).flat();
+}
+
+function packagedMasses(orientation) {
+  const geometryRotation = brief.orientations.find(({ id }) => id === orientation).rotationDegrees;
+  const preRotation = (geometryRotation - domainRotationDegrees[orientation] + 360) % 360;
+  const preOrientation = orientationAtDegrees[preRotation];
+  if (preOrientation === undefined) {
+    throw new RangeError(`${orientation} geometry rotation is not a cardinal turn.`);
+  }
+  return contract.shadowMasses.map((source) => {
+    const mass = orientRectangleInBlock(source, footprintBlock, preOrientation);
+    const clean = (value) => (Math.abs(value) < 1e-9 ? 0 : Number(value.toFixed(10)));
+    return {
+      ...(mass.occludes ? {} : { occludes: false }),
+      minX: clean(mass.minX),
+      minY: clean(mass.minY),
+      widthCells: clean(mass.widthCells),
+      heightCells: clean(mass.heightCells),
+      baseSteps: clean(mass.baseSteps),
+      heightSteps: clean(mass.heightSteps),
+    };
+  });
+}
+
+function emissivePixels(beauty) {
+  const pixels = Buffer.alloc(beauty.pixels.length);
+  let count = 0;
+  for (let offset = 0; offset < beauty.pixels.length; offset += 4) {
+    const r = beauty.pixels[offset];
+    const g = beauty.pixels[offset + 1];
+    const b = beauty.pixels[offset + 2];
+    const windowGlow = (r === 244 && g === 171 && b === 66) || (r === 205 && g === 116 && b === 42);
+    if (!windowGlow) continue;
+    pixels[offset] = r;
+    pixels[offset + 1] = g;
+    pixels[offset + 2] = b;
+    pixels[offset + 3] = 255;
+    count += 1;
+  }
+  return { pixels, count };
+}
+
+function manifestDocument(orientation, atlasId, geometry) {
   return {
     schemaVersion: 1,
-    assetId: `prototype.shophouse-${orientation}.v3`,
-    bundleId: `prototype.shophouse-${orientation}.v3`,
+    assetId: `prototype.shophouse-${orientation}.v4`,
+    bundleId: `prototype.shophouse-${orientation}.v4`,
     kind: 'building',
     defaultLayer: 'structure',
     frame: { atlasId, regionId: 'shophouse' },
     heightFrame: { atlasId: `${atlasId}.height`, regionId: 'shophouse' },
     emissiveFrame: { atlasId: `${atlasId}.emissive`, regionId: 'shophouse' },
-    logicalSize: LOGICAL_SIZE,
-    anchor: ANCHOR,
-    visualBounds: TARGET_BOUNDS,
-    interactionBounds: TARGET_BOUNDS,
-    // The current runtime validates an authored view but does not rotate
-    // footprint, anchor, or receiver geometry. Keep one common lot contract
-    // until those three transforms can land atomically.
+    logicalSize: geometry.logicalSize,
+    anchor: geometry.anchor,
+    visualBounds: geometry.visualBounds,
+    interactionBounds: geometry.visualBounds,
     footprint: footprint(),
     orientations: [orientation],
     mirrorSafe: false,
     variants: [],
     lighting: {
       castsShadow: true,
-      shadowHeightSteps: 15,
-      shadowMasses: [
-        {
-          minX: 0,
-          minY: 0,
-          widthCells: 8,
-          heightCells: 6,
-          baseSteps: 0,
-          heightSteps: 15,
-        },
-        {
-          minX: 0.85,
-          minY: 0.65,
-          widthCells: 1.5,
-          heightCells: 1.5,
-          baseSteps: 15,
-          heightSteps: 5,
-        },
-      ],
+      shadowHeightSteps: Math.max(
+        ...contract.shadowMasses.map(({ baseSteps, heightSteps }) => baseSteps + heightSteps),
+      ),
+      shadowMasses: packagedMasses(orientation),
       emissive: { color: '#ffb347', intensity: 0.35 },
     },
     tags: [
@@ -137,33 +138,70 @@ function manifestDocument(orientation, atlasId) {
       'pixel-art',
       'building',
       'true-scale',
-      'production-direction',
-      'imagegen-derived',
+      'geometry-authored',
+      'imagegen-guided',
+      'registered',
     ],
   };
 }
 
 for (const orientation of orientations) {
-  const sourceName = `prototype.shophouse-${orientation}.imagegen.v1.png`;
-  const source = decodePng(await readFile(resolve(sourceRoot, sourceName)));
-  const { pixels, sourceBounds } = normalize(source);
-  const atlasId = `prototype.pixelart.shophouse-${orientation}.v3`;
+  const geometry = contract.orientations.find(({ id }) => id === orientation);
+  if (geometry === undefined) throw new Error(`Missing ${orientation} technical contract.`);
+  const beauty = decodePng(await readFile(resolve(sourceRoot, `beauty-${orientation}.v1.png`)));
+  const receiver = decodePng(await readFile(resolve(sourceRoot, geometry.receiverMap)));
+  if (
+    beauty.width !== geometry.logicalSize.width ||
+    beauty.height !== geometry.logicalSize.height ||
+    receiver.width !== beauty.width ||
+    receiver.height !== beauty.height
+  ) {
+    throw new RangeError(`${orientation} package sources do not match the technical contract.`);
+  }
+  for (let offset = 3; offset < beauty.pixels.length; offset += 4) {
+    if (beauty.pixels[offset] !== receiver.pixels[offset]) {
+      throw new Error(`${orientation} beauty silhouette differs from its receiver map.`);
+    }
+  }
+
+  const atlasId = `prototype.pixelart.shophouse-${orientation}.v4`;
+  const size = geometry.logicalSize;
+  const emissive = emissivePixels(beauty);
+  for (const [suffix, pixels] of [
+    ['', beauty.pixels],
+    ['.height', receiver.pixels],
+    ['.emissive', emissive.pixels],
+  ]) {
+    const outputId = `${atlasId}${suffix}`;
+    await writeFile(
+      resolve(atlasRoot, `${outputId}.png`),
+      encodePng(size.width, size.height, pixels),
+    );
+    await writeFile(
+      resolve(atlasRoot, `${outputId}.atlas.json`),
+      formatJson(atlasDocument(outputId, size)),
+    );
+  }
+
+  const assetId = `prototype.shophouse-${orientation}.v4`;
   await writeFile(
-    resolve(atlasRoot, `${atlasId}.png`),
-    encodePng(LOGICAL_SIZE.width, LOGICAL_SIZE.height, pixels),
+    resolve(manifestRoot, `${assetId}.asset.json`),
+    formatJson(manifestDocument(orientation, atlasId, geometry)),
   );
   await writeFile(
-    resolve(atlasRoot, `${atlasId}.atlas.json`),
-    `${JSON.stringify(atlasDocument(atlasId), null, 2)}\n`,
-  );
-  await writeFile(
-    resolve(manifestRoot, `prototype.shophouse-${orientation}.v3.asset.json`),
-    `${JSON.stringify(manifestDocument(orientation, atlasId), null, 2).replace(
-      /"orientations": \[\n\s+"(ne|se|sw|nw)"\n\s+\]/,
-      '"orientations": ["$1"]',
-    )}\n`,
+    resolve(bundleRoot, `${assetId}.bundle.json`),
+    formatJson({
+      schemaVersion: 1,
+      bundleId: assetId,
+      manifestSources: [`../manifests/${assetId}.asset.json`],
+      atlasSources: [
+        `../atlases/${atlasId}.atlas.json`,
+        `../atlases/${atlasId}.height.atlas.json`,
+        `../atlases/${atlasId}.emissive.atlas.json`,
+      ],
+    }),
   );
   console.log(
-    `${orientation.toUpperCase()} shophouse: ${source.width}x${source.height} source bounds ${sourceBounds.width}x${sourceBounds.height} -> ${LOGICAL_SIZE.width}x${LOGICAL_SIZE.height}`,
+    `${orientation.toUpperCase()} v4: ${size.width}x${size.height}, ${emissive.count} emissive pixels, ${contract.shadowMasses.length} geometry masses`,
   );
 }

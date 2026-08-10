@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "atlasId": "prototype.pixelart.shophouse-nw.v4.height",
+  "image": "prototype.pixelart.shophouse-nw.v4.height.png",
+  "size": {
+    "width": 449,
+    "height": 584
+  },
+  "pixelRatio": 1,
+  "regions": {
+    "shophouse": {
+      "atlasPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "packedSize": {
+        "width": 449,
+        "height": 584
+      },
+      "logicalSize": {
+        "width": 449,
+        "height": 584
+      },
+      "sourceOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false
+    }
+  }
+}

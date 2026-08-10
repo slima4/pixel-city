@@ -53,12 +53,25 @@ function groupTitles(document: Readonly<AssetManifest>): readonly string[] {
   return manifestControlGroups(document).map(({ title }) => title);
 }
 
+function lightingPanel(document: Readonly<AssetManifest>, title: string) {
+  return manifestControlGroups(document)
+    .at(-1)
+    ?.blocks?.find((block) => block.title.startsWith(title));
+}
+
+function massBlock(document: Readonly<AssetManifest>, index: number) {
+  return lightingPanel(document, 'Shadow masses')?.blocks?.[index];
+}
+
+function emitterEditorBlock(document: Readonly<AssetManifest>, index: number) {
+  return lightingPanel(document, 'Light emitters')?.blocks?.[index];
+}
+
 /** The action the emitter's Kind control commits for the named option. */
 function emitterKindAction(document: Readonly<AssetManifest>, kind: string): ManifestAction {
-  const control = manifestControlGroups(document)
-    .at(-1)
-    ?.blocks?.at(-1)
-    ?.controls?.find((candidate) => candidate.label === 'Kind');
+  const control = emitterEditorBlock(document, 0)?.controls?.find(
+    (candidate) => candidate.label === 'Kind',
+  );
   if (control?.kind !== 'options') {
     throw new Error('emitter kind is not an options control');
   }
@@ -153,7 +166,7 @@ describe('manifest control groups', () => {
     ]);
   });
 
-  it('gives every shadow mass and emitter its own block', () => {
+  it('groups shadow masses, emissive glow, and emitters by workflow', () => {
     const withEmitter = writeManifestPath(
       manifest,
       ['lighting', 'emitters', 0],
@@ -161,14 +174,61 @@ describe('manifest control groups', () => {
     );
     const lighting = manifestControlGroups(withEmitter).at(-1);
 
-    expect(lighting?.blocks?.map(({ title }) => title)).toEqual(['Mass 0', 'Mass 1', 'emitter-1']);
+    expect(lighting?.blocks?.map(({ title }) => title)).toEqual([
+      'Shadow masses · 2',
+      'Emissive glow',
+      'Light emitters · 1',
+    ]);
+    expect(lightingPanel(withEmitter, 'Shadow masses')?.blocks?.map(({ title }) => title)).toEqual([
+      'Mass 0',
+      'Mass 1',
+    ]);
+    expect(lightingPanel(withEmitter, 'Light emitters')?.blocks?.map(({ title }) => title)).toEqual(
+      ['emitter-1'],
+    );
+  });
+
+  it('explains that masses supersede the flat fallback instead of showing two active shapes', () => {
+    const shadows = lightingPanel(manifest, 'Shadow masses');
+
+    expect(shadows?.role).toBe('shadow-masses');
+    expect(shadows?.hint).toContain('flat fallback is inactive');
+    expect(shadows?.controls).toEqual([]);
+    expect(shadows?.buttons?.map(({ label }) => label)).toEqual(['+ mass', '− flat fallback']);
   });
 
   it('bounds a mass control by the footprint the validator measures it against', () => {
-    const lighting = manifestControlGroups(manifest).at(-1);
-    const width = lighting?.blocks?.[0]?.controls?.find(({ label }) => label === 'width');
+    const width = massBlock(manifest, 0)?.controls?.find(({ label }) => label === 'Width · X');
 
-    expect(width).toMatchObject({ kind: 'number', min: 0.01, max: 2 });
+    expect(width).toMatchObject({ kind: 'number', min: 0.01, max: 1.93 });
+  });
+
+  it('keeps mass position sliders inside the remaining footprint space', () => {
+    const left = massBlock(manifest, 0)?.controls?.find(({ label }) => label === 'Left · X');
+    const back = massBlock(manifest, 0)?.controls?.find(({ label }) => label === 'Back · Y');
+
+    expect(left).toMatchObject({ kind: 'number', min: 0, max: 0.3 });
+    expect(back).toMatchObject({ kind: 'number', min: 0, max: 0.3 });
+  });
+
+  it('offers a valid one-click fit to the complete footprint', () => {
+    const fit = massBlock(manifest, 1)?.buttons?.find(
+      ({ label }) => label === 'Fit footprint',
+    )?.action;
+    if (fit === undefined) {
+      throw new Error('no fit footprint action');
+    }
+
+    const next = applyManifestAction(manifest, fit);
+    expect(next.lighting?.shadowMasses?.[1]).toMatchObject({
+      minX: 0,
+      minY: 0,
+      widthCells: 2,
+      heightCells: 2,
+      baseSteps: 4,
+      heightSteps: 1.5,
+    });
+    expect(() => validateAssetManifest(next, 'test')).not.toThrow();
   });
 
   it('offers to add a lighting block to an asset that has none', () => {
@@ -183,10 +243,7 @@ describe('manifest control groups', () => {
     const point = writeManifestPath(manifest, ['lighting', 'emitters', 0], defaultLightEmitter(0));
     const spot = applyManifestAction(point, emitterKindAction(point, 'spot'));
     const labelsOf = (document: AssetManifest): readonly string[] =>
-      manifestControlGroups(document)
-        .at(-1)
-        ?.blocks?.at(-1)
-        ?.controls?.map(({ label }) => label) ?? [];
+      emitterEditorBlock(document, 0)?.controls?.map(({ label }) => label) ?? [];
 
     expect(labelsOf(point)).not.toContain('cone');
     expect(labelsOf(spot)).toContain('cone');
@@ -223,9 +280,7 @@ describe('manifest control groups', () => {
   it('drops the whole list when its last entry is removed', () => {
     const single = writeManifestPath(manifest, ['lighting', 'shadowMasses'], [defaultShadowMass()]);
     const removeButton = (document: AssetManifest, block: number): ManifestAction => {
-      const action = manifestControlGroups(document)
-        .at(-1)
-        ?.blocks?.[block]?.buttons?.at(-1)?.action;
+      const action = massBlock(document, block)?.buttons?.at(-1)?.action;
       if (action === undefined) {
         throw new Error('no remove button');
       }

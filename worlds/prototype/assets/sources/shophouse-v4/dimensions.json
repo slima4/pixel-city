@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.shophouse.v4",
+  "description": "Two-storey corner shophouse geometry brief; dimensions are authoritative, materials are placeholders.",
+  "lotCells": { "width": 7, "depth": 7 },
+  "levels": [
+    {
+      "id": "storefront",
+      "baseSteps": 0,
+      "heightSteps": 8,
+      "description": "Four-metre commercial ground floor"
+    },
+    {
+      "id": "upper-floor",
+      "baseSteps": 8,
+      "heightSteps": 6,
+      "description": "Three-metre upper floor"
+    }
+  ],
+  "parts": [
+    {
+      "id": "parapet",
+      "kind": "perimeter",
+      "minX": 0,
+      "minY": 0,
+      "widthCells": 7,
+      "depthCells": 7,
+      "baseSteps": 14,
+      "heightSteps": 1,
+      "thicknessCells": 0.18,
+      "receivesLight": true,
+      "occludesLight": true
+    },
+    {
+      "id": "water-tank-support",
+      "kind": "open-frame",
+      "minX": 3.75,
+      "minY": 1.75,
+      "widthCells": 1.5,
+      "depthCells": 1.5,
+      "baseSteps": 14,
+      "heightSteps": 2,
+      "memberCells": 0.09,
+      "receivesLight": true,
+      "occludesLight": false
+    },
+    {
+      "id": "water-tank-body",
+      "kind": "box",
+      "minX": 3.75,
+      "minY": 1.75,
+      "widthCells": 1.5,
+      "depthCells": 1.5,
+      "baseSteps": 16,
+      "heightSteps": 4,
+      "receivesLight": true,
+      "occludesLight": true
+    },
+    {
+      "id": "roof-vent-large",
+      "kind": "box",
+      "minX": 1.25,
+      "minY": 1.4,
+      "widthCells": 0.75,
+      "depthCells": 0.75,
+      "baseSteps": 14,
+      "heightSteps": 0.75,
+      "receivesLight": true,
+      "occludesLight": true
+    },
+    {
+      "id": "roof-vent-small",
+      "kind": "box",
+      "minX": 4.8,
+      "minY": 4.6,
+      "widthCells": 0.6,
+      "depthCells": 0.6,
+      "baseSteps": 14,
+      "heightSteps": 0.5,
+      "receivesLight": true,
+      "occludesLight": true
+    },
+    {
+      "id": "roof-pipe",
+      "kind": "post",
+      "minX": 5.9,
+      "minY": 1,
+      "widthCells": 0.15,
+      "depthCells": 0.15,
+      "baseSteps": 14,
+      "heightSteps": 2.25,
+      "receivesLight": true,
+      "occludesLight": true
+    }
+  ],
+  "openings": [
+    {
+      "id": "public-window-1",
+      "side": "east",
+      "offsetCells": 0.4,
+      "widthCells": 1.45,
+      "baseSteps": 0.25,
+      "heightSteps": 6.75,
+      "kind": "storefront"
+    },
+    {
+      "id": "public-window-2",
+      "side": "east",
+      "offsetCells": 2.05,
+      "widthCells": 1.45,
+      "baseSteps": 0.25,
+      "heightSteps": 6.75,
+      "kind": "storefront"
+    },
+    {
+      "id": "public-entry",
+      "side": "east",
+      "offsetCells": 3.7,
+      "widthCells": 1,
+      "baseSteps": 0.25,
+      "heightSteps": 4.5,
+      "kind": "door"
+    },
+    {
+      "id": "public-window-3",
+      "side": "east",
+      "offsetCells": 4.9,
+      "widthCells": 1.7,
+      "baseSteps": 0.25,
+      "heightSteps": 6.75,
+      "kind": "storefront"
+    },
+    {
+      "id": "side-window-1",
+      "side": "north",
+      "offsetCells": 0.45,
+      "widthCells": 1.5,
+      "baseSteps": 0.25,
+      "heightSteps": 6.5,
+      "kind": "storefront"
+    },
+    {
+      "id": "side-window-2",
+      "side": "north",
+      "offsetCells": 2.15,
+      "widthCells": 1.5,
+      "baseSteps": 0.25,
+      "heightSteps": 6.5,
+      "kind": "storefront"
+    },
+    {
+      "id": "side-window-3",
+      "side": "north",
+      "offsetCells": 3.85,
+      "widthCells": 1.5,
+      "baseSteps": 0.25,
+      "heightSteps": 6.5,
+      "kind": "storefront"
+    },
+    {
+      "id": "side-entry",
+      "side": "north",
+      "offsetCells": 5.55,
+      "widthCells": 1,
+      "baseSteps": 0.25,
+      "heightSteps": 4,
+      "kind": "door"
+    },
+    {
+      "id": "upper-east-1",
+      "side": "east",
+      "offsetCells": 0.55,
+      "widthCells": 0.7,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    },
+    {
+      "id": "upper-east-2",
+      "side": "east",
+      "offsetCells": 1.85,
+      "widthCells": 0.7,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    },
+    {
+      "id": "upper-east-3",
+      "side": "east",
+      "offsetCells": 3.15,
+      "widthCells": 0.7,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    },
+    {
+      "id": "upper-east-4",
+      "side": "east",
+      "offsetCells": 4.45,
+      "widthCells": 0.7,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    },
+    {
+      "id": "upper-east-5",
+      "side": "east",
+      "offsetCells": 5.75,
+      "widthCells": 0.7,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    },
+    {
+      "id": "upper-north-1",
+      "side": "north",
+      "offsetCells": 0.65,
+      "widthCells": 0.8,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    },
+    {
+      "id": "upper-north-2",
+      "side": "north",
+      "offsetCells": 2.25,
+      "widthCells": 0.8,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    },
+    {
+      "id": "upper-north-3",
+      "side": "north",
+      "offsetCells": 3.85,
+      "widthCells": 0.8,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    },
+    {
+      "id": "upper-north-4",
+      "side": "north",
+      "offsetCells": 5.45,
+      "widthCells": 0.8,
+      "baseSteps": 9.25,
+      "heightSteps": 3,
+      "kind": "window"
+    }
+  ],
+  "orientations": [
+    { "id": "nw", "rotationDegrees": 0 },
+    { "id": "ne", "rotationDegrees": 90 },
+    { "id": "se", "rotationDegrees": 180 },
+    { "id": "sw", "rotationDegrees": 270 }
+  ]
+}

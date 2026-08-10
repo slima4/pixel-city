@@ -67,6 +67,12 @@ export interface ManifestButton {
 
 export interface ManifestControlGroup {
   readonly title: string;
+  /** Short workflow guidance shown below the heading. */
+  readonly hint?: string;
+  /** Opens a nested collapsible block initially. Top-level groups always open. */
+  readonly open?: boolean;
+  /** Connects a group to editor chrome that is not manifest data. */
+  readonly role?: 'shadow-masses';
   /** Rows of static text: what the manifest says but this panel will not edit. */
   readonly readouts?: readonly (readonly [string, string])[];
   readonly controls?: readonly ManifestControl[];
@@ -224,6 +230,10 @@ function numberControl(
   return { kind: 'number', label, path, value, ...options };
 }
 
+function hundredth(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 function presentationGroup(manifest: Readonly<AssetManifest>): ManifestControlGroup {
   return {
     title: 'Presentation',
@@ -378,8 +388,21 @@ function shadowMassBlock(manifest: Readonly<AssetManifest>, index: number): Mani
   const massCount = manifest.lighting?.shadowMasses?.length ?? 0;
   const footprintWidth = Math.max(...manifest.footprint.map(({ x }) => x)) + 1;
   const footprintHeight = Math.max(...manifest.footprint.map(({ y }) => y)) + 1;
+  const minX = mass?.minX ?? 0;
+  const minY = mass?.minY ?? 0;
+  const widthCells = mass?.widthCells ?? 1;
+  const heightCells = mass?.heightCells ?? 1;
+  const baseSteps = mass?.baseSteps ?? 0;
+  const heightSteps = mass?.heightSteps ?? 1;
   return {
     title: `Mass ${index}`,
+    readouts: [
+      [
+        'Plan',
+        `X ${minX.toFixed(2)}–${(minX + widthCells).toFixed(2)} · Y ${minY.toFixed(2)}–${(minY + heightCells).toFixed(2)}`,
+      ],
+      ['Vertical', `Z ${baseSteps.toFixed(2)}–${(baseSteps + heightSteps).toFixed(2)} steps`],
+    ],
     controls: [
       {
         kind: 'checkbox',
@@ -389,37 +412,37 @@ function shadowMassBlock(manifest: Readonly<AssetManifest>, index: number): Mani
       },
       // Bounded by the footprint block, which is what the manifest validator
       // measures a mass against.
-      numberControl('minX', [...path, 'minX'], mass?.minX ?? 0, {
+      numberControl('Left · X', [...path, 'minX'], minX, {
         min: 0,
-        max: footprintWidth,
+        max: hundredth(Math.max(0, footprintWidth - widthCells)),
         step: 0.01,
         slider: true,
       }),
-      numberControl('minY', [...path, 'minY'], mass?.minY ?? 0, {
+      numberControl('Back · Y', [...path, 'minY'], minY, {
         min: 0,
-        max: footprintHeight,
+        max: hundredth(Math.max(0, footprintHeight - heightCells)),
         step: 0.01,
         slider: true,
       }),
-      numberControl('width', [...path, 'widthCells'], mass?.widthCells ?? 1, {
+      numberControl('Width · X', [...path, 'widthCells'], widthCells, {
         min: 0.01,
-        max: footprintWidth,
+        max: hundredth(Math.max(0.01, footprintWidth - minX)),
         step: 0.01,
         slider: true,
       }),
-      numberControl('depth', [...path, 'heightCells'], mass?.heightCells ?? 1, {
+      numberControl('Depth · Y', [...path, 'heightCells'], heightCells, {
         min: 0.01,
-        max: footprintHeight,
+        max: hundredth(Math.max(0.01, footprintHeight - minY)),
         step: 0.01,
         slider: true,
       }),
-      numberControl('base', [...path, 'baseSteps'], mass?.baseSteps ?? 0, {
+      numberControl('Base · Z', [...path, 'baseSteps'], baseSteps, {
         min: 0,
         max: 64,
         step: 0.25,
         slider: true,
       }),
-      numberControl('height', [...path, 'heightSteps'], mass?.heightSteps ?? 1, {
+      numberControl('Height · Z', [...path, 'heightSteps'], heightSteps, {
         min: 0,
         max: 64,
         step: 0.25,
@@ -427,6 +450,21 @@ function shadowMassBlock(manifest: Readonly<AssetManifest>, index: number): Mani
       }),
     ],
     buttons: [
+      {
+        label: 'Fit footprint',
+        title: `Make mass ${index} cover the complete ${footprintWidth} × ${footprintHeight} footprint`,
+        action: {
+          type: 'set',
+          path,
+          value: {
+            ...mass,
+            minX: 0,
+            minY: 0,
+            widthCells: footprintWidth,
+            heightCells: footprintHeight,
+          },
+        },
+      },
       {
         label: '×',
         title: `Remove mass ${index}`,
@@ -574,6 +612,8 @@ function lightingGroup(manifest: Readonly<AssetManifest>): ManifestControlGroup 
 
   const masses = lighting.shadowMasses ?? [];
   const emitters = lighting.emitters ?? [];
+  const flatHeight = lighting.shadowHeightSteps;
+  const emissive = lighting.emissive;
   return {
     title: 'Lighting',
     controls: [
@@ -583,96 +623,134 @@ function lightingGroup(manifest: Readonly<AssetManifest>): ManifestControlGroup 
         path: ['lighting', 'castsShadow'],
         value: lighting.castsShadow ?? false,
       },
-      // The flat height is what a mass-less asset casts from, and the schema
-      // requires it as soon as the asset casts at all.
-      ...(lighting.shadowHeightSteps === undefined
-        ? []
-        : [
-            numberControl(
-              'Flat height',
-              ['lighting', 'shadowHeightSteps'],
-              lighting.shadowHeightSteps,
-              { min: 0, max: 64, step: 1, slider: true },
-            ),
-          ]),
-      ...(lighting.emissive === undefined
-        ? []
-        : [
-            {
-              kind: 'color' as const,
-              label: 'Emissive',
-              path: ['lighting', 'emissive', 'color'],
-              value: lighting.emissive.color,
-            },
-            numberControl(
-              'Emissive level',
-              ['lighting', 'emissive', 'intensity'],
-              lighting.emissive.intensity,
-              { min: 0, max: 1, step: 0.01, slider: true },
-            ),
-          ]),
     ],
     blocks: [
-      ...masses.map((_mass, index) => shadowMassBlock(manifest, index)),
-      ...emitters.map((_emitter, index) => emitterBlock(manifest, index)),
-    ],
-    buttons: [
       {
-        label: '+ mass',
-        title: 'Add a shadow mass',
-        action: {
-          type: 'set',
-          path: ['lighting', 'shadowMasses', masses.length],
-          value: defaultShadowMass(),
-        },
+        title: `Shadow masses · ${masses.length}`,
+        role: 'shadow-masses',
+        open: true,
+        hint:
+          masses.length > 0
+            ? `Fit boxes to the visible volume. X/Y cover the footprint; Z is measured in elevation steps.${flatHeight === undefined ? '' : ` The ${flatHeight}-step flat fallback is inactive while masses exist.`}`
+            : 'No boxes are defined. The flat fallback covers the complete footprint.',
+        controls:
+          masses.length === 0 && flatHeight !== undefined
+            ? [
+                numberControl(
+                  'Fallback height · Z',
+                  ['lighting', 'shadowHeightSteps'],
+                  flatHeight,
+                  {
+                    min: 0,
+                    max: 64,
+                    step: 1,
+                    slider: true,
+                  },
+                ),
+              ]
+            : [],
+        blocks: masses.map((_mass, index) => ({
+          ...shadowMassBlock(manifest, index),
+          open: true,
+        })),
+        buttons: [
+          {
+            label: '+ mass',
+            title: 'Add a shadow mass',
+            action: {
+              type: 'set',
+              path: ['lighting', 'shadowMasses', masses.length],
+              value: defaultShadowMass(),
+            },
+          },
+          ...(flatHeight === undefined
+            ? [
+                {
+                  label: '+ flat fallback',
+                  title: 'Add a simple full-footprint shadow for assets without masses',
+                  action: {
+                    type: 'set' as const,
+                    path: ['lighting', 'shadowHeightSteps'],
+                    value: 4,
+                  },
+                },
+              ]
+            : [
+                {
+                  label: '− flat fallback',
+                  title: 'Remove the inactive flat fallback height',
+                  action: {
+                    type: 'remove' as const,
+                    path: ['lighting', 'shadowHeightSteps'],
+                  },
+                },
+              ]),
+        ],
       },
       {
-        label: '+ emitter',
-        title: 'Add a light emitter',
-        action: {
-          type: 'set',
-          path: ['lighting', 'emitters', emitters.length],
-          value: defaultLightEmitter(emitters.length),
-        },
+        title: 'Emissive glow',
+        open: false,
+        hint: 'A material glow visible at night. This does not illuminate nearby cells.',
+        controls:
+          emissive === undefined
+            ? []
+            : [
+                {
+                  kind: 'color' as const,
+                  label: 'Color',
+                  path: ['lighting', 'emissive', 'color'],
+                  value: emissive.color,
+                },
+                numberControl(
+                  'Intensity',
+                  ['lighting', 'emissive', 'intensity'],
+                  emissive.intensity,
+                  {
+                    min: 0,
+                    max: 1,
+                    step: 0.01,
+                    slider: true,
+                  },
+                ),
+              ],
+        buttons: [
+          emissive === undefined
+            ? {
+                label: '+ emissive glow',
+                title: 'Make this asset glow',
+                action: {
+                  type: 'set' as const,
+                  path: ['lighting', 'emissive'],
+                  value: { color: '#ffb347', intensity: 0.3 },
+                },
+              }
+            : {
+                label: '− emissive glow',
+                title: 'Stop this asset glowing',
+                action: { type: 'remove' as const, path: ['lighting', 'emissive'] },
+              },
+        ],
       },
-      ...(lighting.shadowHeightSteps === undefined
-        ? [
-            {
-              label: '+ flat height',
-              title: 'Cast from a flat height over the whole footprint',
-              action: {
-                type: 'set' as const,
-                path: ['lighting', 'shadowHeightSteps'],
-                value: 4,
-              },
+      {
+        title: `Light emitters · ${emitters.length}`,
+        open: false,
+        hint: 'Point and spot lights that illuminate nearby cells.',
+        blocks: emitters.map((_emitter, index) => ({
+          ...emitterBlock(manifest, index),
+          open: true,
+        })),
+        buttons: [
+          {
+            label: '+ emitter',
+            title: 'Add a light emitter',
+            action: {
+              type: 'set',
+              path: ['lighting', 'emitters', emitters.length],
+              value: defaultLightEmitter(emitters.length),
             },
-          ]
-        : [
-            {
-              label: '− flat height',
-              title: 'Remove the flat cast height',
-              action: { type: 'remove' as const, path: ['lighting', 'shadowHeightSteps'] },
-            },
-          ]),
-      ...(lighting.emissive === undefined
-        ? [
-            {
-              label: '+ emissive',
-              title: 'Make this asset glow',
-              action: {
-                type: 'set' as const,
-                path: ['lighting', 'emissive'],
-                value: { color: '#ffb347', intensity: 0.3 },
-              },
-            },
-          ]
-        : [
-            {
-              label: '− emissive',
-              title: 'Stop this asset glowing',
-              action: { type: 'remove' as const, path: ['lighting', 'emissive'] },
-            },
-          ]),
+          },
+        ],
+      },
     ],
   };
 }

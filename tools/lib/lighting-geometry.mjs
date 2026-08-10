@@ -9,6 +9,12 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
+import {
+  footprintBlock,
+  orientFootprint,
+  orientRectangleInBlock,
+} from '../../packages/domain/src/orientation.js';
+
 export const ELEVATION_STEP_PIXELS = 16;
 export const MAX_HEIGHT_STEPS = 64;
 export const TILE_WIDTH = 64;
@@ -45,11 +51,6 @@ export const BAKED_ASSETS = [
     atlasId: 'prototype.pixelart.shophouse.v1',
     label: 'deterministic shophouse',
   },
-  ...['ne', 'se', 'sw', 'nw'].map((orientation) => ({
-    assetId: `prototype.shophouse-${orientation}.v3`,
-    atlasId: `prototype.pixelart.shophouse-${orientation}.v3`,
-    label: `${orientation.toUpperCase()} imagegen shophouse`,
-  })),
 ];
 
 export async function loadBakedManifest(assetId) {
@@ -60,14 +61,18 @@ export async function loadBakedManifest(assetId) {
   if (masses === undefined || masses.length === 0) {
     throw new Error(`Asset ${assetId} declares no shadow masses to bake.`);
   }
+  const orientation = manifest.orientations.length === 1 ? manifest.orientations[0] : 'ne';
+  const block = footprintBlock(manifest.footprint);
+  const footprint = orientFootprint(manifest.footprint, orientation);
+  const orientedBlock = footprintBlock(footprint);
   return {
     regionId: manifest.frame.regionId,
     anchor: manifest.anchor,
     blockCells: {
-      width: Math.max(...manifest.footprint.map(({ x }) => x)) + 1,
-      height: Math.max(...manifest.footprint.map(({ y }) => y)) + 1,
+      width: orientedBlock.width,
+      height: orientedBlock.height,
     },
-    masses,
+    masses: masses.map((mass) => orientRectangleInBlock(mass, block, orientation)),
     emissiveFrame: manifest.emissiveFrame,
   };
 }

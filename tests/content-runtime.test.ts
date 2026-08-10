@@ -52,14 +52,15 @@ describe('prototype content runtime contracts', () => {
       ),
     );
 
-    expect(chunks).toHaveLength(11);
+    expect(chunks).toHaveLength(12);
     // Twenty-one placeholder markers across the nine graybox chunks; the
     // lighting district's 400 paving and road tiles under ten buildings, ten
     // streetlamps and three scale references; and the scale district's 605
     // modular surface and street-detail placements under four buildings, four
     // pedestrians and six streetlamps. Vehicle and vegetation art are absent
-    // until their replacement direction is approved.
-    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(1063);
+    // until their replacement direction is approved. The kit review chunk
+    // adds the four directional shophouse placements on a shared depth line.
+    expect(chunks.flatMap(({ placements }) => placements)).toHaveLength(1067);
   });
 
   it('resolves and caches only requested asset bundles', async () => {
@@ -162,22 +163,22 @@ describe('prototype content runtime contracts', () => {
       new URL('https://example.test/prototype/assets/catalog.json'),
     );
 
-    await registry.ensureBundles(['prototype.shophouse-ne.v3']);
+    await registry.ensureBundles(['prototype.shophouse-ne.v4']);
 
-    expect(registry.loadedBundleIds).toEqual(['prototype.shophouse-ne.v3']);
-    expect(registry.getAsset('prototype.shophouse-ne.v3')?.orientations).toEqual(['ne']);
-    expect(registry.getAsset('prototype.shophouse-nw.v3')).toBeUndefined();
+    expect(registry.loadedBundleIds).toEqual(['prototype.shophouse-ne.v4']);
+    expect(registry.getAsset('prototype.shophouse-ne.v4')?.orientations).toEqual(['ne']);
+    expect(registry.getAsset('prototype.shophouse-nw.v5')).toBeUndefined();
 
     await registry.ensureBundles([
-      'prototype.shophouse-nw.v3',
-      'prototype.shophouse-se.v3',
-      'prototype.shophouse-sw.v3',
+      'prototype.shophouse-nw.v5',
+      'prototype.shophouse-se.v4',
+      'prototype.shophouse-sw.v4',
     ]);
-    for (const orientation of ['nw', 'se', 'sw'] as const) {
-      expect(registry.getAsset(`prototype.shophouse-${orientation}.v3`)?.orientations).toEqual([
+    expect(registry.getAsset('prototype.shophouse-nw.v5')?.orientations).toEqual(['nw']);
+    for (const orientation of ['se', 'sw'] as const)
+      expect(registry.getAsset(`prototype.shophouse-${orientation}.v4`)?.orientations).toEqual([
         orientation,
       ]);
-    }
     expect(registry.loadedBundleIds).not.toContain('prototype.pixelart.v1');
   });
 

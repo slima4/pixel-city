@@ -11,6 +11,7 @@ This document is deliberately narrower than a city style guide. It establishes t
 - Silhouettes must remain legible at zoom 1 beside the standard person.
 - Texture and wear may break a flat surface, but may not obscure doors, windows, kerbs, vehicle roofs, or other scale references.
 - New kit assets are reviewed together in `?scene=scale`, never only as isolated sprites.
+- Structures and other geometry-sensitive assets begin with the measured blockout and registration gates in ADR 0005. Beauty art does not establish scale.
 
 ## 2. Working palette
 
@@ -56,11 +57,12 @@ Alpha is binary in authored color art unless a renderer effect explicitly requir
 Every authored kit asset must:
 
 1. State its footprint, elevation, openings, and orientation against `world/ASSET_SPEC.md` section 5.
-2. Pass `pnpm audit:asset-scale` and `pnpm audit:lighting-maps` where lighting maps apply.
-3. Use axis-aligned shadow masses that account for at least the current lighting-map budget, or record why a depth pass is required.
-4. Render beside the standard person and at least two unlike materials in the scale district.
-5. Remain identifiable at zoom 1 in east-sun, west-sun, and night states.
-6. Carry no real brand, copied building identity, or detail that contradicts the fictional 1987 setting.
-7. Regenerate without hand-editing derived atlases or lighting maps.
+2. For geometry-sensitive assets, pass blockout approval before the beauty pass and preserve its registered structural silhouette in every orientation.
+3. Pass `pnpm audit:asset-scale` and `pnpm audit:lighting-maps` where lighting maps apply.
+4. Generate receiver, face, caster, anchor, footprint, and bounds data together; never repair one derived output by hand.
+5. Render beside the standard person and at least two unlike materials in the scale district.
+6. Remain identifiable at zoom 1 in east-sun, west-sun, and night states.
+7. Carry no real brand, copied building identity, or detail that contradicts the fictional 1987 setting.
+8. Regenerate without hand-editing derived atlases or lighting maps.
 
 The intersection kit exits this gate only when one vehicle, one tree, lane and sidewalk modules, a door and floor module, and the shophouse read as one scene in every supported sun state.

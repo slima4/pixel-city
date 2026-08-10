@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "assetId": "prototype.shophouse-nw.v4",
+  "bundleId": "prototype.shophouse-nw.v4",
+  "kind": "building",
+  "defaultLayer": "structure",
+  "frame": {
+    "atlasId": "prototype.pixelart.shophouse-nw.v4",
+    "regionId": "shophouse"
+  },
+  "heightFrame": {
+    "atlasId": "prototype.pixelart.shophouse-nw.v4.height",
+    "regionId": "shophouse"
+  },
+  "emissiveFrame": {
+    "atlasId": "prototype.pixelart.shophouse-nw.v4.emissive",
+    "regionId": "shophouse"
+  },
+  "logicalSize": {
+    "width": 449,
+    "height": 584
+  },
+  "anchor": {
+    "x": 224,
+    "y": 464
+  },
+  "visualBounds": {
+    "x": 0,
+    "y": 112,
+    "width": 449,
+    "height": 464
+  },
+  "interactionBounds": {
+    "x": 0,
+    "y": 112,
+    "width": 449,
+    "height": 464
+  },
+  "footprint": [
+    {
+      "x": 0,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "occupancy": "solid"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "occupancy": "solid"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "occupancy": "solid"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "occupancy": "solid"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "occupancy": "solid"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "occupancy": "solid"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "occupancy": "solid"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "occupancy": "solid"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "occupancy": "solid"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "occupancy": "solid"
+    }
+  ],
+  "orientations": ["nw"],
+  "mirrorSafe": false,
+  "variants": [],
+  "lighting": {
+    "castsShadow": true,
+    "shadowHeightSteps": 20,
+    "shadowMasses": [
+      {
+        "minX": 0,
+        "minY": 0,
+        "widthCells": 7,
+        "heightCells": 7,
+        "baseSteps": 0,
+        "heightSteps": 14
+      },
+      {
+        "minX": 0,
+        "minY": 0,
+        "widthCells": 7,
+        "heightCells": 0.18,
+        "baseSteps": 14,
+        "heightSteps": 1
+      },
+      {
+        "minX": 0,
+        "minY": 6.82,
+        "widthCells": 7,
+        "heightCells": 0.18,
+        "baseSteps": 14,
+        "heightSteps": 1
+      },
+      {
+        "minX": 6.82,
+        "minY": 0.18,
+        "widthCells": 0.18,
+        "heightCells": 6.64,
+        "baseSteps": 14,
+        "heightSteps": 1
+      },
+      {
+        "minX": 0,
+        "minY": 0.18,
+        "widthCells": 0.18,
+        "heightCells": 6.64,
+        "baseSteps": 14,
+        "heightSteps": 1
+      },
+      {
+        "occludes": false,
+        "minX": 3.75,
+        "minY": 3.75,
+        "widthCells": 1.5,
+        "heightCells": 1.5,
+        "baseSteps": 14,
+        "heightSteps": 2
+      },
+      {
+        "minX": 3.75,
+        "minY": 3.75,
+        "widthCells": 1.5,
+        "heightCells": 1.5,
+        "baseSteps": 16,
+        "heightSteps": 4
+      },
+      {
+        "minX": 4.85,
+        "minY": 1.25,
+        "widthCells": 0.75,
+        "heightCells": 0.75,
+        "baseSteps": 14,
+        "heightSteps": 0.75
+      },
+      {
+        "minX": 1.8,
+        "minY": 4.8,
+        "widthCells": 0.6,
+        "heightCells": 0.6,
+        "baseSteps": 14,
+        "heightSteps": 0.5
+      },
+      {
+        "minX": 5.85,
+        "minY": 5.9,
+        "widthCells": 0.15,
+        "heightCells": 0.15,
+        "baseSteps": 14,
+        "heightSteps": 2.25
+      }
+    ],
+    "emissive": {
+      "color": "#ffb347",
+      "intensity": 0.35
+    }
+  },
+  "tags": [
+    "prototype",
+    "pixel-art",
+    "building",
+    "true-scale",
+    "geometry-authored",
+    "imagegen-guided",
+    "registered"
+  ]
+}
